@@ -26,6 +26,18 @@ export function makeScope(engine: SyncEngine, snap: StoreSnapshot) {
   // только автор (у старых заметок без автора владельца не определить — видят все)
   const noteVisible = (n: Note): boolean =>
     n.boardId ? visibleBoardIds.has(n.boardId) : !n.authorId || (identity !== null && n.authorId === identity.id)
+  // Участники доски: у закрытой доски — отмеченные и создатель, у открытой — все.
+  // Ответственными на доске можно ставить только их: люди разных проектов не видят друг друга.
+  const membersOfBoard = (boardId: ID | undefined) => {
+    const b = boardId ? (data.boards ?? []).find((x) => x.id === boardId && !x.deleted) : undefined
+    if (!b?.memberIds?.length) return activeMembers
+    const ids = new Set([...b.memberIds, ...(b.createdBy ? [b.createdBy] : [])])
+    return activeMembers.filter((m) => ids.has(m.id))
+  }
+  // Участники всех видимых досок (для общих фильтров календаря и «Повтора»)
+  const visibleMemberIds = new Set<ID>(identity ? [identity.id] : [])
+  for (const b of visibleBoards) for (const m of membersOfBoard(b.id)) visibleMemberIds.add(m.id)
+  const visibleMembers = activeMembers.filter((m) => visibleMemberIds.has(m.id))
   const liveColumns = data.columns.filter((c) => !c.deleted && visibleBoardIds.has(c.boardId))
 
   const getCard = (id: ID): Card | undefined => {
@@ -33,7 +45,7 @@ export function makeScope(engine: SyncEngine, snap: StoreSnapshot) {
     return c && !c.deleted && cardVisible(c) ? c : undefined
   }
 
-  return { engine, snap, data, activeMembers, identity, visibleBoards, visibleBoardIds, cardVisible, noteVisible, liveColumns, getCard }
+  return { engine, snap, data, activeMembers, membersOfBoard, visibleMembers, identity, visibleBoards, visibleBoardIds, cardVisible, noteVisible, liveColumns, getCard }
 }
 
 export type StoreCtx = ReturnType<typeof makeScope>

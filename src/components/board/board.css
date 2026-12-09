@@ -196,7 +196,7 @@
   background: var(--surface);
   /* Карточка как в Trello: без рамки, плоская тень, скругление 8px. */
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 7px;
   box-shadow: var(--shadow-card);
   padding: 8px 12px 6px;
   min-height: 36px;

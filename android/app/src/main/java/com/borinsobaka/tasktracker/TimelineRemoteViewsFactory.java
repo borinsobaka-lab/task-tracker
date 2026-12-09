@@ -40,7 +40,7 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
     static final String APP_URL = "https://borinsobaka-lab.github.io/task-tracker/";
     static final int RED = 0xFFDC2626;
     static final int ACCENT = 0xFF357A17;
-    static final int MEETING_COLOR = 0xFF1F2937; // тёмная полоса у встреч
+    static final int MEETING_COLOR = 0xFF1A73E8; // встречи синие, как в разделе «Календарь»
     static final int CARD_H_DP = 50; // высота карточки — для позиционирования красной линии
 
     // Кэш загруженного timeline.json, чтобы поминутный тик не дёргал сеть каждую минуту
@@ -277,6 +277,10 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
         // зачёркнутое название. Без времени.
         if (it.done) {
             RemoteViews dv = new RemoteViews(ctx.getPackageName(), R.layout.widget_item_task_done);
+            // У встречи вместо короткой полосы — синий левый край плашки
+            dv.setViewVisibility(R.id.item_bar, isMeeting ? View.GONE : View.VISIBLE);
+            dv.setViewVisibility(R.id.item_edge, isMeeting ? View.VISIBLE : View.GONE);
+            dv.setInt(R.id.item_edge, "setImageAlpha", 150);
             dv.setInt(R.id.item_bar, "setColorFilter", it.color);
             dv.setInt(R.id.item_bar, "setImageAlpha", 150);
             if (!isMeeting && it.priorityColor != null) {
@@ -297,8 +301,11 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
 
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_item_task);
 
-        // Полоса ответственности (цвет исполнителя; у встречи тёмная).
+        // Полоса ответственности (цвет исполнителя). У встречи её нет — вместо неё
+        // синий левый край плашки, как в разделе «Календарь».
         // Сюда доходят только невыполненные задачи (done обрабатывается выше).
+        rv.setViewVisibility(R.id.item_bar, isMeeting ? View.GONE : View.VISIBLE);
+        rv.setViewVisibility(R.id.item_edge, isMeeting ? View.VISIBLE : View.GONE);
         rv.setInt(R.id.item_bar, "setColorFilter", it.color);
         rv.setInt(R.id.item_bar, "setImageAlpha", 255);
 

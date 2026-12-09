@@ -234,6 +234,20 @@ public class MainActivity extends Activity {
         return t.isEmpty() ? null : t;
     }
 
+    // Сворачивание/возврат передаём WebView: страница получает visibilitychange
+    // и включает скачанную новую версию сайта (см. src/pwa.ts).
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (web != null) web.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
+    }
+
     @Override
     protected void onStop() {
         super.onStop();

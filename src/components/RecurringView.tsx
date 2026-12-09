@@ -205,6 +205,9 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
   const [duration, setDuration] = useState(series?.durationMin ?? 60)
   const [boardId, setBoardId] = useState<ID | undefined>(src?.boardId ?? store.boards[0]?.id)
   const [error, setError] = useState<string | null>(null)
+  // Ответственные — только участники выбранной доски (и уже назначенные, чтобы их можно было снять)
+  const boardPeople = store.membersOfBoard(boardId)
+  const pickable = [...boardPeople, ...store.members.filter((m) => assignees.includes(m.id) && !boardPeople.includes(m))]
 
   const buildRule = (): RecurrenceRule => {
     if (freq === 'weekly') return { freq, weekdays }
@@ -297,8 +300,8 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
           Ответственные
         </label>
         <div className="rec-members">
-          {store.members.length === 0 && <span className="muted">Сначала добавьте участников в настройках.</span>}
-          {store.members.map((m) => {
+          {pickable.length === 0 && <span className="muted">Сначала добавьте участников в настройках.</span>}
+          {pickable.map((m) => {
             const on = assignees.includes(m.id)
             return (
               <button

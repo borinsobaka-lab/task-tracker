@@ -48,24 +48,13 @@
             android:label="@string/usage_screen_title"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- Виджет «Лимиты Claude» (сессия 5 ч, неделя, неделя Fable) -->
-        <receiver
-            android:name=".UsageWidgetProvider"
-            android:exported="true"
-            android:label="@string/usage_screen_title">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/appwidget_usage_info" />
-        </receiver>
-
-        <!-- Виджет «Задачи Claude»: непросмотренные задачи Claude Code (в работе / готовые) -->
+        <!-- Виджет «Claude» во весь экран: сверху лимиты (сессия 5 ч, неделя, неделя Fable),
+             снизу непросмотренные задачи Claude Code (в работе / готовые).
+             Класс прежнего виджета задач — уже поставленный виджет сам станет общим. -->
         <receiver
             android:name=".ClaudeTasksWidgetProvider"
             android:exported="true"
-            android:label="@string/tasks_widget_title">
+            android:label="@string/claude_widget_title">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
