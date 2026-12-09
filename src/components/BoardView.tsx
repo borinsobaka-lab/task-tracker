@@ -36,7 +36,7 @@ import { ROLE_META, ROLE_ORDER } from '../columnRoles'
 import { QUADRANT_LABEL, priorityStripeColor } from '../eisenhower'
 import { COLUMN_COLORS, fmtDayMonth, hasContent, parseDateKey, toDateKey } from '../utils'
 import type { ViewProps } from '../viewProps'
-import { IcoCalendar, IcoCheck, IcoClose, IcoComment, IcoDescription, IcoMeeting, IcoMenu, IcoNone, IcoPaperclip, IcoSort } from '../icons'
+import { IcoCalendar, IcoCheck, IcoClose, IcoComment, IcoDescription, IcoMeeting, IcoMenu, IcoNone, IcoPaperclip, IcoPlus, IcoSort, ROLE_ICON } from '../icons'
 import { Avatar, AvatarStack, ProjectAvatar } from './Avatar'
 import { SubHeader } from './SubHeader'
 import { BoardPicker, parseBoardSel } from './BoardPicker'
@@ -371,7 +371,7 @@ function BoardColumn({
           <h3 className="board-col-title" title="Нажмите, чтобы переименовать" onClick={startEdit}>
             {column.role && (
               <span className="board-col-role" title={ROLE_META[column.role].label}>
-                {ROLE_META[column.role].emoji}
+                <RoleIcon role={column.role} />
               </span>
             )}
             {column.title}
@@ -459,7 +459,7 @@ function ColumnMenu({ column }: { column: Column }) {
                 aria-checked={column.role === r}
                 onClick={() => setRole(r)}
               >
-                <span className="col-menu-emoji">{ROLE_META[r].emoji}</span>
+                <span className="col-menu-emoji"><RoleIcon role={r} /></span>
                 {ROLE_META[r].label}
                 {column.role === r && <span className="col-menu-check"><IcoCheck size={16} /></span>}
               </button>
@@ -586,7 +586,7 @@ function QuickAssign({ card, members, assignees }: { card: Card; members: Member
         aria-label="Назначить ответственного"
         onClick={openPop}
       >
-        {assignees.length > 0 ? <AvatarStack members={assignees} size="sm" /> : <span className="card-add-avatar">+</span>}
+        {assignees.length > 0 ? <AvatarStack members={assignees} size="sm" /> : <span className="card-add-avatar"><IcoPlus size={13} strokeWidth={2.4} /></span>}
       </button>
       {pos && (
         <div className="card-assign-pop" role="menu" ref={popRef} style={{ right: pos.right, bottom: pos.bottom }}>
@@ -767,7 +767,7 @@ function AddCard({
   if (!open) {
     return (
       <button className="board-add-card-btn" onClick={() => setOpen(true)}>
-        <span className="board-add-plus" aria-hidden>+</span> Добавить карточку
+        <span className="board-add-plus" aria-hidden><IcoPlus size={16} /></span> Добавить карточку
       </button>
     )
   }
@@ -802,6 +802,11 @@ function AddCard({
 }
 
 // ---------- Иконки ----------
+
+function RoleIcon({ role }: { role: ColumnRole }) {
+  const Icon = ROLE_ICON[role]
+  return <Icon size={15} />
+}
 
 function CheckIcon() {
   return <IcoCheck size={13} color="currentColor" aria-hidden />

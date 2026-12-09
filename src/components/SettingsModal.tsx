@@ -6,7 +6,7 @@ import { notifyPermission, notifyTest, requestNotifyPermission } from '../notify
 import type { NotifyPermission } from '../notify'
 import { saveEncryptedToken } from '../auth'
 import { imageFileToAvatar, imageFileToIcon, MEMBER_COLORS } from '../utils'
-import { IcoCamera, IcoChevronRight, IcoClose, IcoX } from '../icons'
+import { IcoCamera, IcoChevronRight, IcoClose, IcoPlus, IcoX } from '../icons'
 import type { Member, Project } from '../types'
 import { Avatar } from './Avatar'
 import { SheetGrabber } from './SheetGrabber'
@@ -304,7 +304,7 @@ function ProjectsSection() {
         )}
       </div>
       <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => store.addProject()}>
-        + Добавить проект
+        <IcoPlus size={16} /> Добавить проект
       </button>
     </section>
   )

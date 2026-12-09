@@ -8,6 +8,13 @@ import './styles.css'
 // Копию доски с устройства начинаем читать сразу — параллельно с запуском React
 preloadBoardCache()
 
+// Раздел CRM удалён — убираем его старую копию с устройства
+try {
+  for (const k of Object.keys(localStorage)) if (k.startsWith('tt.crmCache.')) localStorage.removeItem(k)
+} catch {
+  /* нет доступа к localStorage — не важно */
+}
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />

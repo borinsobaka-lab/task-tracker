@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import type { CSSProperties } from 'react'
 import type { TLItem } from '../timelineShare'
 import { addDays, fmtDayMonth, fmtWeekday, minToTime, parseDateKey, timeToMin, toDateKey } from '../utils'
-import { IcoCheck, IcoMeeting } from '../icons'
+import { IcoCheck, IcoMeeting, IcoWarning } from '../icons'
 
 export interface TimelineHandle {
   scrollToToday: () => void
@@ -212,7 +212,7 @@ export const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(functi
           sec.isOverdueBlock ? (
             <div className="tl-day tl-overdue" key={sec.key}>
               <div className="tl-daylabel">
-                <span className="tl-day-name">⚠️</span>
+                <span className="tl-day-name"><IcoWarning size={16} /></span>
                 <span className="tl-day-date">просрочено</span>
               </div>
               <div className="tl-day-cards">{sec.items.map((it) => renderCard(it, !!sec.showDate))}</div>

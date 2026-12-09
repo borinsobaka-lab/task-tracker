@@ -520,7 +520,8 @@
 }
 
 .board-add-card-btn {
-  display: block;
+  display: flex;
+  align-items: center;
   width: 100%;
   text-align: left;
   padding: 6px 8px;
@@ -537,12 +538,8 @@
   color: var(--text);
 }
 .board-add-plus {
-  display: inline-block;
-  width: 16px;
-  margin-right: 4px;
-  font-size: 18px;
-  line-height: 1;
-  text-align: center;
+  display: inline-flex;
+  margin-right: 6px;
 }
 
 .card-composer {

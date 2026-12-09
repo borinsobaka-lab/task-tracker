@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useBoard } from '../store'
 import { BOARD_COLORS, BOARD_GRADIENTS, boardBgKey, findBoardBackground } from '../boardBackgrounds'
 import type { BoardBackground } from '../boardBackgrounds'
-import { IcoX } from '../icons'
+import { IcoCheck, IcoX } from '../icons'
 import { SheetGrabber } from './SheetGrabber'
 
 export function BoardBackgroundButton({ boardSel }: { boardSel: string }) {
@@ -54,9 +54,7 @@ function BoardBackgroundDialog({
       >
         {bg.emoji && <span className="bg-tile-emoji" aria-hidden>{bg.emoji}</span>}
         {active && (
-          <svg className="bg-tile-check" width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <IcoCheck size={28} strokeWidth={2.4} className="bg-tile-check" />
         )}
       </button>
     )

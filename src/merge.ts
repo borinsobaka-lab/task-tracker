@@ -3,7 +3,7 @@
 // удаления — через надгробия (deleted: true). После слияния доска нормализуется:
 // каждая живая карточка лежит ровно в одной живой колонке.
 
-import type { Attachment, BoardData, Card, ChecklistItem, Column, Comment, CrmData, CustomBoard, Deal, Member, ID, Note, Project, Series } from './types'
+import type { Attachment, BoardData, Card, ChecklistItem, Column, Comment, CustomBoard, Member, ID, Note, Project, Series } from './types'
 import { nowISO } from './utils'
 
 const TOMBSTONE_TTL_MS = 45 * 24 * 60 * 60 * 1000
@@ -120,27 +120,6 @@ function mergeRecords<T extends { updatedAt: string }>(
   return out
 }
 
-/** Сделка: поля — по LWW, комментарии сливаем по id (как у карточек), чтобы
- *  одновременные сообщения двух участников не терялись. */
-function mergeDeal(a: Deal, b: Deal): Deal {
-  const base = newer(a, b)
-  if (base.deleted) return base
-  const other = base === a ? b : a
-  const comments = mergeComments(base.comments, other.comments)
-  return comments ? { ...base, comments } : base
-}
-
-/** CRM: сделки, записи истории, компании и контакты сливаются независимо, каждая — по LWW. */
-function mergeCrm(a: CrmData | undefined, b: CrmData | undefined): CrmData | undefined {
-  if (!a && !b) return undefined
-  return {
-    deals: mergeRecords(a?.deals, b?.deals, mergeDeal),
-    records: mergeRecords(a?.records, b?.records),
-    partners: mergeRecords(a?.partners, b?.partners),
-    ...(a?.contacts || b?.contacts ? { contacts: mergeRecords(a?.contacts, b?.contacts) } : {}),
-  }
-}
-
 export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
   const members: Member[] = mergeById(local.members, remote.members)
   const columns: Column[] = mergeById(local.columns, remote.columns)
@@ -171,12 +150,7 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
     notes[id] = l && r ? mergeNote(l, r) : (l ?? r)!
   }
 
-  const bgs: NonNullable<BoardData['boardBackgrounds']> = {}
-  for (const k of new Set([...Object.keys(local.boardBackgrounds ?? {}), ...Object.keys(remote.boardBackgrounds ?? {})])) {
-    const l = local.boardBackgrounds?.[k]
-    const r = remote.boardBackgrounds?.[k]
-    bgs[k] = l && r ? newer(l, r) : (l ?? r)!
-  }
+  const bgs = mergeRecords(local.boardBackgrounds, remote.boardBackgrounds)
 
   return normalizeBoard({
     schemaVersion: 1,
@@ -188,7 +162,6 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
     ...((local.boards || remote.boards) ? { boards } : {}),
     ...(Object.keys(bgs).length ? { boardBackgrounds: bgs } : {}),
     notes,
-    ...((local.crm || remote.crm) ? { crm: mergeCrm(local.crm, remote.crm) } : {}),
     updatedAt: local.updatedAt >= remote.updatedAt ? local.updatedAt : remote.updatedAt,
   })
 }
@@ -284,7 +257,7 @@ export function normalizeBoard(input: BoardData): BoardData {
     notes[id] = n
   }
 
-  // Поля notes и crm оставляем отсутствующими, если их не было: по их отсутствию SyncEngine
+  // Поле notes оставляем отсутствующими, если их не было: по их отсутствию SyncEngine
   // узнаёт данные, сохранённые старой версией приложения (та при слиянии теряла поля,
   // которых не знала).
   const result = {
@@ -293,11 +266,12 @@ export function normalizeBoard(input: BoardData): BoardData {
     cards,
     series,
     ...(data.notes ? { notes } : {}),
-    ...(data.crm ? { crm: dropOldTombstones(data.crm, cutoff) } : {}),
   }
   // Журнал истории проекта убран из приложения — вычищаем его из старых данных,
   // чтобы не хранить и не тащить при загрузке.
   delete (result as { activity?: unknown }).activity
+  // Раздел CRM удалён — его данные из старых версий больше не храним
+  delete (result as { crm?: unknown }).crm
   return result
 }
 
@@ -334,26 +308,6 @@ function foldBoardColumns(data: BoardData): BoardData {
     return more ? { ...c, cardIds: [...c.cardIds.filter((id) => !more.includes(id)), ...more], updatedAt: ts } : c
   })
   return { ...data, columns, cards }
-}
-
-function dropOldTombstones(crm: CrmData, cutoff: number): CrmData {
-  const keep = <T extends { deleted?: boolean; updatedAt: string }>(m: Record<ID, T> | undefined): Record<ID, T> => {
-    const out: Record<ID, T> = {}
-    for (const [id, x] of Object.entries(m ?? {})) {
-      if (x.deleted) {
-        const t = Date.parse(x.updatedAt)
-        if (!Number.isNaN(t) && t < cutoff) continue
-      }
-      out[id] = x
-    }
-    return out
-  }
-  return {
-    deals: keep(crm.deals),
-    records: keep(crm.records),
-    partners: keep(crm.partners),
-    ...(crm.contacts ? { contacts: keep(crm.contacts) } : {}),
-  }
 }
 
 export function emptyBoard(): BoardData {

@@ -10,7 +10,7 @@ import type { Attachment, Card, CardKind, ChecklistItem, EisenhowerQuadrant, ID,
 import { fmtDayMonth, fmtFullDate, formatBytes, parseDateKey, toDateKey } from '../utils'
 import { QUADRANT_COLOR, QUADRANT_LABEL, QUADRANTS } from '../eisenhower'
 import { describeRule, ruleIsValid } from '../recurrence'
-import { IcoCalendar, IcoCheck, IcoChevronDown, IcoClose, IcoDescription, IcoMeeting, IcoNone, IcoPaperclip, IcoRecurring, IcoTimeBlock, IcoX } from '../icons'
+import { IcoCalendar, IcoCheck, IcoChevronDown, IcoClose, IcoDescription, IcoFile, IcoGallery, IcoLock, IcoMeeting, IcoNone, IcoPaperclip, IcoPlus, IcoRecurring, IcoTimeBlock, IcoX } from '../icons'
 import { Avatar } from './Avatar'
 import { RichTextEditor } from './RichTextEditor'
 import { RecurrenceFields } from './RecurrenceFields'
@@ -195,7 +195,7 @@ function BlockersSection({ card, onOpenCard }: { card: Card; onOpenCard?: (id: I
   return (
     <section className="cm-section cm-blockers">
       <span className="field-label">
-        <span className="inline-ico" aria-hidden>🔒</span>Блокировки
+        <span className="inline-ico" aria-hidden><IcoLock size={14} /></span>Блокировки
       </span>
       {blockers.length > 0 && (
         <div className="cm-blk-group">
@@ -874,7 +874,7 @@ function CardModalInner({
                 aria-label="Назначить участников"
                 onClick={() => setMembersOpen((o) => !o)}
               >
-                +
+                <IcoPlus size={16} />
               </button>
             </div>
             {membersOpen && (
@@ -1118,7 +1118,7 @@ function CardModalInner({
             {card.attachments.map((att) => (
               <div className="cm-att" key={att.id}>
                 <span className="cm-att-icon" aria-hidden="true">
-                  {isImageMime(att.mime) ? '🖼' : '📄'}
+                  {isImageMime(att.mime) ? <IcoGallery size={18} /> : <IcoFile size={18} />}
                 </span>
                 <button
                   type="button"

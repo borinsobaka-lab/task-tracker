@@ -6,7 +6,7 @@ import type { ChangeEvent, ReactNode } from 'react'
 import { useBoard } from '../store'
 import type { CustomBoard, ID } from '../types'
 import { imageFileToIcon, NO_PROJECT } from '../utils'
-import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoNone, IcoSettings, IcoX } from '../icons'
+import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoNone, IcoPlus, IcoSettings, IcoStar, IcoX } from '../icons'
 import { Avatar, ProjectAvatar } from './Avatar'
 import { SheetGrabber } from './SheetGrabber'
 
@@ -86,7 +86,7 @@ export function BoardPicker({ value, onChange }: { value: string; onChange: (sel
           <ProjectAvatar project={board} size="sm" />
         ) : (
           <span className="board-pick-ph" aria-hidden>
-            {sel.kind === 'none' ? '∅' : '★'}
+            {sel.kind === 'none' ? <IcoNone size={14} /> : <IcoStar size={14} />}
           </span>
         )}
         <span className="board-pick-label">{label}</span>
@@ -99,13 +99,13 @@ export function BoardPicker({ value, onChange }: { value: string; onChange: (sel
       )}
       {pos && (
         <div className="board-pick-pop" role="menu" ref={popRef} style={{ left: pos.left, top: pos.top }}>
-          {row('', sel.kind === 'all', <span className="board-pick-ph" aria-hidden>★</span>, 'Все задачи')}
+          {row('', sel.kind === 'all', <span className="board-pick-ph" aria-hidden><IcoStar size={14} /></span>, 'Все задачи')}
           {store.projects.length > 0 && <div className="board-pick-label-sep">Проекты</div>}
           {store.projects.map((p, i) =>
             row('p:' + p.id, sel.kind === 'project' && sel.id === p.id, <ProjectAvatar project={p} size="sm" />, p.name?.trim() || `Проект ${i + 1}`),
           )}
           {store.projects.length > 0 &&
-            row(NO_PROJECT, sel.kind === 'none', <span className="board-pick-ph" aria-hidden>∅</span>, 'Без проекта')}
+            row(NO_PROJECT, sel.kind === 'none', <span className="board-pick-ph" aria-hidden><IcoNone size={14} /></span>, 'Без проекта')}
           <div className="board-pick-label-sep">Доски</div>
           {store.boards.map((b) => row('b:' + b.id, sel.kind === 'board' && sel.id === b.id, <ProjectAvatar project={b} size="sm" />, b.name))}
           <button
@@ -116,7 +116,7 @@ export function BoardPicker({ value, onChange }: { value: string; onChange: (sel
               setEditor({})
             }}
           >
-            <span className="board-pick-ph" aria-hidden>+</span>
+            <span className="board-pick-ph" aria-hidden><IcoPlus size={14} /></span>
             <span className="board-pick-name">Создать доску</span>
           </button>
         </div>

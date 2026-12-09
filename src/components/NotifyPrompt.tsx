@@ -2,6 +2,7 @@
 // уведомления только по нажатию кнопки, поэтому предлагаем это сами — пока
 // разрешение ещё не дано и не запрещено. «Не сейчас» прячет плашку насовсем
 // (включить можно в настройках → «Уведомления»).
+import { IcoBell } from '../icons'
 import { useState } from 'react'
 import { getNotifyOn, getNotifyPromptDismissed, setNotifyOn, setNotifyPromptDismissed } from '../config'
 import { notifyPermission, notifyTest, requestNotifyPermission } from '../notify'
@@ -29,7 +30,7 @@ export function NotifyPrompt() {
   return (
     <div className="notify-prompt" role="status">
       <span className="notify-prompt-text">
-        <span aria-hidden>🔔</span> Показывать уведомления в начале задач и встреч?
+        <span className="inline-ico" aria-hidden><IcoBell size={16} /></span> Показывать уведомления в начале задач и встреч?
       </span>
       <span className="notify-prompt-actions">
         <button className="btn btn-primary btn-sm" onClick={enable}>

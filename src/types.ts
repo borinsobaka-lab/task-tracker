@@ -45,7 +45,7 @@ export interface Attachment {
   h?: number
 }
 
-/** Комментарий к задаче или сделке. HTML из редактора (санитизируется при выводе). */
+/** Комментарий к задаче. HTML из редактора (санитизируется при выводе). */
 export interface Comment {
   id: ID
   /** Автор — id участника. Может отсутствовать, если участник неизвестен. */
@@ -263,171 +263,6 @@ export interface Note {
   updatedAt: string
 }
 
-// ---------- CRM (раздел «CRM»: сделки, задачи и история, партнёры) ----------
-// Повторяет рабочую таблицу отдела продаж (листы «Сделки», «Задачи и история»,
-// «Партнёрства», «Обзор»). Неизвестное оставляем пустым: пустая сумма — «не
-// знаем», а 0 — настоящий ноль. Даты — 'YYYY-MM-DD'.
-
-/** Этап сделки (порядок и подписи — CRM_STAGES в crm.ts) */
-export type DealStage = 'new' | 'contact' | 'need' | 'solution' | 'proposal' | 'terms' | 'won' | 'lost' | 'paused'
-export type LeadSource = 'inbound' | 'outbound' | 'referral' | 'partner' | 'repeat' | 'event' | 'other'
-export type ContractStatus = 'none' | 'prep' | 'review' | 'signed'
-export type PaymentStatus = 'none' | 'invoiced' | 'partial' | 'paid'
-/** Актуальность данных: подтверждено / требует уточнения */
-export type DataQuality = 'confirmed' | 'unclear'
-
-export interface Deal {
-  id: ID
-  /** Постоянный ID сделки, который видят люди (например «А-1-10.26»). Не номер строки. */
-  code?: string
-  /** Компания / агентство */
-  company: string
-  /** Мероприятие клиента (в таблице — «Проект / мероприятие») */
-  event?: string
-  /** Проект в приложении (фильтр в шапке). Нет — сделку видят все. */
-  projectId?: ID
-  stage: DealStage
-  /** Сумма предложения, ₽ */
-  amount?: number
-  /** Ответственный — участник */
-  ownerId?: ID
-  nextStep?: string
-  /** Срок шага (для отложенной — дата возврата) */
-  nextStepDate?: string
-  /** Решение клиента до */
-  decisionDate?: string
-  /** Блокер / какое решение нужно от руководителя */
-  blocker?: string
-  lastContactDate?: string
-  /** Подтверждённый итог последнего контакта */
-  outcome?: string
-  /** Контактное лицо — запись из справочника «Контакты». contactName — его имя
-   *  (копия для поиска и таблиц, обновляется при переименовании контакта). */
-  contactId?: ID
-  contactName?: string
-  /** Телефон / email из старых версий (до справочника контактов) — переносится в контакт */
-  contactInfo?: string
-  source?: LeadSource
-  /** Потребность / модули */
-  needs?: string
-  eventDate?: string
-  /** Участники мероприятия, чел. (текст: «до 2000») */
-  attendees?: string
-  /** КП: ссылка и версия */
-  proposalLink?: string
-  proposalDate?: string
-  contractStatus?: ContractStatus
-  /** Сумма заказа, ₽ */
-  orderAmount?: number
-  /** Дата выигрыша / проигрыша */
-  closedDate?: string
-  paymentStatus?: PaymentStatus
-  /** Получено всего, ₽ — накопленная сумма, а не последний платёж */
-  paidTotal?: number
-  lastPaymentDate?: string
-  /** Причина проигрыша / паузы */
-  lossReason?: string
-  /** Основание / ссылка */
-  basis?: string
-  quality?: DataQuality
-  /** Компания / агентство — запись из раздела «Компании». company — её название
-   *  (копия для поиска и таблиц, обновляется при переименовании компании). */
-  partnerId?: ID
-  /** Обсуждение сделки — как комментарии к задаче */
-  comments?: Comment[]
-  createdBy?: ID
-  deleted?: boolean
-  createdAt: string
-  updatedAt: string
-}
-
-export type CrmRecordType = 'call' | 'email' | 'meeting' | 'proposal' | 'task' | 'payment' | 'stage' | 'other'
-export type CrmTaskStatus = 'planned' | 'doing' | 'done' | 'cancelled'
-
-/** Строка листа «Задачи и история»: контакт, задача или смена этапа. */
-export interface CrmRecord {
-  id: ID
-  dealId?: ID
-  partnerId?: ID
-  /** Дата записи / контакта */
-  date: string
-  type: CrmRecordType
-  /** Итог / подтверждённый факт */
-  result?: string
-  /** Следующее действие */
-  nextAction?: string
-  ownerId?: ID
-  /** Срок следующего действия */
-  due?: string
-  status: CrmTaskStatus
-  doneDate?: string
-  createdBy?: ID
-  deleted?: boolean
-  createdAt: string
-  updatedAt: string
-}
-
-export type PartnerStatus = 'contact' | 'discussion' | 'agreement' | 'active' | 'paused' | 'finished'
-
-/** Тип компании: клиент, агентство или партнёр (у партнёра — свои договорённости и шаги). */
-export type CompanyKind = 'client' | 'agency' | 'partner'
-
-/** Компания (раздел «Компании», бывшие «Партнёры»). Исторически тип называется Partner:
- *  в данных это crm.partners. Выручку партнёрство не приносит само — коммерческие
- *  проекты заводятся сделками со ссылкой на компанию. */
-export interface Partner {
-  id: ID
-  code?: string
-  name: string
-  /** Нет — старая запись раздела «Партнёры», считаем партнёром */
-  kind?: CompanyKind
-  /** Заметка о компании */
-  note?: string
-  contact?: string
-  /** Формат сотрудничества */
-  format?: string
-  status: PartnerStatus
-  /** Подтверждённые договорённости */
-  agreements?: string
-  nextStep?: string
-  ownerId?: ID
-  nextStepDate?: string
-  blocker?: string
-  basis?: string
-  lastContactDate?: string
-  quality?: DataQuality
-  projectId?: ID
-  deleted?: boolean
-  createdAt: string
-  updatedAt: string
-}
-
-/** Контакт (вкладка «Контакты»): человек со стороны клиента, агентства или партнёра. */
-export interface Contact {
-  id: ID
-  name: string
-  /** Должность / роль */
-  role?: string
-  phone?: string
-  email?: string
-  /** Компания из раздела «Компании» */
-  companyId?: ID
-  note?: string
-  projectId?: ID
-  createdBy?: ID
-  deleted?: boolean
-  createdAt: string
-  updatedAt: string
-}
-
-export interface CrmData {
-  deals: Record<ID, Deal>
-  records: Record<ID, CrmRecord>
-  partners: Record<ID, Partner>
-  /** Контакты (может отсутствовать в данных до справочника контактов) */
-  contacts?: Record<ID, Contact>
-}
-
 export interface BoardData {
   schemaVersion: 1
   members: Member[]
@@ -444,7 +279,5 @@ export interface BoardData {
   boardBackgrounds?: Record<string, { bg: string; updatedAt: string }>
   /** Заметки (может отсутствовать в старых данных) */
   notes?: Record<ID, Note>
-  /** CRM: сделки, задачи и история, партнёры (может отсутствовать в старых данных) */
-  crm?: CrmData
   updatedAt: string
 }
