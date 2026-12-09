@@ -163,7 +163,7 @@ export interface NoteActions {
   /** Новая заметка; boardId — сразу отнести к доске */
   addNote(boardId?: ID): ID
   /** boardId: null — снять доску (заметка становится личной) */
-  updateNote(id: ID, patch: { title?: string; md?: string; boardId?: ID | null }): void
+  updateNote(id: ID, patch: { title?: string; md?: string; boardId?: ID | null; tags?: string[] }): void
   /** Перевести старые HTML-заметки в Markdown (конвертер передаёт раздел «Заметки») */
   migrateNotesToMarkdown(convert: (html: string) => string): void
   /** Перевести старые HTML-описания задач, серий и комментарии в Markdown */
