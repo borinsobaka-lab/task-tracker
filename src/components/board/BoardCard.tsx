@@ -169,6 +169,21 @@ export function CardContent({ item, members, interactive }: { item: BoardItem; m
     overdue = !card.done && card.date < toDateKey(new Date())
   }
 
+  // Зеркало, у правила которого есть обратное соответствие для «Готово» этой доски:
+  // галочка = зеркало в «Готово» (исходная задача при этом едет в указанный этап)
+  const mirror = item.mirror
+  const myCols = mirror ? store.columnsOf(mirror.boardId) : []
+  const lastCol = myCols.length > 1 ? myCols[myCols.length - 1] : undefined
+  const backDone =
+    !!mirror && !!lastCol &&
+    !!store.boards.find((b) => b.id === mirror.boardId)?.automations?.find((r) => r.id === mirror.ruleId && r.enabled)?.back?.some((x) => x.from === lastCol.id && x.to)
+  const shownDone = !!card.done || (backDone && mirror!.columnId === lastCol!.id)
+  const toggleDone = () => {
+    if (!backDone) return store.setCardDone(card.id, !card.done)
+    const to = shownDone ? myCols[0] : lastCol!
+    store.moveCard(mirror!.id, to.id, store.cardsInColumn(to.id).length)
+  }
+
   const unreadNotifs = store.unreadForCard(card.id)
   const hasMeta =
     unreadNotifs > 0 ||
@@ -182,13 +197,13 @@ export function CardContent({ item, members, interactive }: { item: BoardItem; m
           // Как в Trello: кружок появляется при наведении, название сдвигается
           <button
             type="button"
-            className={'card-done-toggle' + (card.done ? ' on' : '')}
-            title={card.done ? 'Отметить невыполненной' : 'Отметить выполненной'}
-            aria-label={card.done ? 'Отметить невыполненной' : 'Отметить выполненной'}
+            className={'card-done-toggle' + (shownDone ? ' on' : '')}
+            title={shownDone ? 'Отметить невыполненной' : 'Отметить выполненной'}
+            aria-label={shownDone ? 'Отметить невыполненной' : 'Отметить выполненной'}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation()
-              store.setCardDone(card.id, !card.done)
+              toggleDone()
             }}
           >
             <CheckIcon />

@@ -110,6 +110,8 @@ export function applyAutomations(d: BoardData): void {
     // Выполненная задача, чьё зеркало лежит в «Готово» этой доски, не исчезает,
     // даже если для её этапа нет соответствия
     const doneHere = !gone && card.done && card.assigneeIds.includes(rule.assigneeId) && isLastColumn(d, m.columnId, m.boardId)
+    // Зеркало само отправило задачу в этот этап обратным соответствием — остаётся, где лежит
+    if (!gone && rule.enabled && card.assigneeIds.includes(rule.assigneeId) && placedByBack(rule, m, liveCols.get(card.columnId))) continue
     if (gone || (rule.enabled && rule.onUnmatch === 'remove' && !doneHere)) {
       detach(m)
       m.deleted = true
@@ -138,4 +140,38 @@ function stageMap(rule: AutomationRule, board: CustomBoard, liveCols: Map<ID, Co
 function isLastColumn(d: BoardData, columnId: ID, boardId: ID): boolean {
   const cols = d.columns.filter((c) => c.boardId === boardId && !c.deleted)
   return cols.length > 1 && cols[cols.length - 1].id === columnId
+}
+
+/** Зеркало лежит в этапе, обратное соответствие которого ведёт как раз в этап задачи */
+function placedByBack(rule: AutomationRule, m: Mirror, srcCol: Column | undefined): boolean {
+  return !!srcCol && !!rule.back?.some((b) => b.from === m.columnId && stageKey(b.to) === stageKey(srcCol.title))
+}
+
+function ruleOf(d: BoardData, m: Mirror): { rule: AutomationRule; board: CustomBoard } | undefined {
+  const board = d.boards?.find((b) => b.id === m.boardId && !b.deleted)
+  const rule = board?.automations?.find((r) => r.id === m.ruleId)
+  return board && rule ? { rule, board } : undefined
+}
+
+/**
+ * Обратная синхронизация: этап исходной доски, куда переезжает задача, когда её зеркало
+ * перенесли в этап `columnId` своей доски. undefined — соответствия нет.
+ */
+export function backTarget(d: BoardData, m: Mirror, columnId: ID): Column | undefined {
+  const r = ruleOf(d, m)
+  const card = d.cards[m.cardId]
+  if (!r?.rule.enabled || !card) return undefined
+  const b = r.rule.back?.find((x) => x.from === columnId && x.to)
+  if (!b) return undefined
+  return d.columns.find((c) => c.boardId === card.boardId && !c.deleted && stageKey(c.title) === stageKey(b.to))
+}
+
+/** Задача сдвинута через зеркало: запоминаем её новый этап, чтобы правило не перекинуло зеркало */
+export function settleMirror(d: BoardData, m: Mirror): void {
+  const r = ruleOf(d, m)
+  const card = d.cards[m.cardId]
+  const col = card && d.columns.find((c) => c.id === card.columnId && !c.deleted)
+  if (!r || !col) return
+  const liveCols = new Map(d.columns.filter((c) => !c.deleted).map((c) => [c.id, c]))
+  m.srcKey = matchRule(card, col, stageMap(r.rule, r.board, liveCols))?.key ?? stageKey(col.title)
 }

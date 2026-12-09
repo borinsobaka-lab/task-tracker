@@ -1824,6 +1824,49 @@ test('автоматизация: выполнил зеркало — задач
   await expect(col('Готово').locator('.board-card.mirror')).toHaveCount(0)
 })
 
+test('автоматизация: обратное соответствие — «Готово» у меня ставит исходную задачу в указанный этап', async ({ page }) => {
+  await seedBoards(page, ['Моя', 'Альфа'], [['c0', 'Задача на проверку', 1, 'boris']])
+  await page.getByRole('button', { name: 'Настроить доску' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Настройки доски' })
+  await dlg.getByRole('tab', { name: /Автоматизация/ }).click()
+  await dlg.getByRole('button', { name: 'Добавить правило' }).click()
+  const rule = dlg.getByRole('region', { name: 'Правило 1' })
+  // Моё «Готово» → на исходной доске «В работе» (на проверку)
+  await rule.getByRole('button', { name: 'Добавить обратное соответствие' }).click()
+  await rule.getByLabel('Этап зеркала').selectOption({ label: 'Готово' })
+  await rule.getByLabel('Этап задачи на исходной доске').selectOption({ label: 'В работе' })
+  await dlg.getByRole('button', { name: 'Сохранить' }).click()
+
+  const col = (title: string) => page.locator('.board-col', { has: page.locator('.board-col-title', { hasText: title }) })
+  const mirror = page.locator('.board-card.mirror', { hasText: 'Задача на проверку' })
+  await expect(col('Нужно сделать').locator('.board-card.mirror')).toBeVisible()
+
+  // Отметил выполненной у себя — зеркало в «Готово» и остаётся там
+  await mirror.hover()
+  await mirror.locator('.card-done-toggle').click()
+  const doneMirror = col('Готово').locator('.board-card.mirror', { hasText: 'Задача на проверку' })
+  await expect(doneMirror).toBeVisible()
+  await expect(doneMirror.locator('.card-done-toggle')).toHaveClass(/(^|\s)on(\s|$)/)
+  await page.waitForTimeout(300)
+  await expect(doneMirror).toBeVisible()
+
+  // На исходной доске задача в «В работе» и не выполнена
+  await page.locator('.board-pick-btn').click()
+  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Альфа' }).click()
+  const src = col('В работе').locator('.board-card', { hasText: 'Задача на проверку' })
+  await expect(src).toBeVisible()
+  await expect(src.locator('.card-done-toggle')).not.toHaveClass(/(^|\s)on(\s|$)/)
+
+  // Проверяющий вернул задачу в «Нужно сделать» — зеркало у меня тоже вернулось
+  await src.click()
+  await page.getByLabel('Этап', { exact: true }).selectOption({ label: 'Нужно сделать' })
+  await page.locator('.modal-close').click()
+  await page.locator('.board-pick-btn').click()
+  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Моя' }).click()
+  await expect(col('Нужно сделать').locator('.board-card.mirror', { hasText: 'Задача на проверку' })).toBeVisible()
+  await expect(col('Готово').locator('.board-card.mirror')).toHaveCount(0)
+})
+
 test('окно задачи: пустые участники, метки и срок скрыты; удаление — в меню «три точки»', async ({ page }) => {
   await createIdentity(page)
   await page.getByText('Добавить карточку').first().click()

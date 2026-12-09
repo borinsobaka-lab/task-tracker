@@ -60,8 +60,9 @@ export function AutomationEditor({
     <div className="auto">
       <p className="muted board-editor-hint">
         Задачи других досок, где ответственный — выбранный участник, появятся на этой доске
-        зеркалами в нужном этапе. Зеркало — та же задача: правки видны на обеих досках, а
-        перенос зеркала по этапам этой доски исходную задачу не двигает.
+        зеркалами в нужном этапе. Зеркало — та же задача: правки видны на обеих досках.
+        Обратные соответствия задают, куда переезжает исходная задача, когда зеркало
+        переносят по этапам этой доски.
       </p>
 
       {rules.map((r, n) => {
@@ -72,6 +73,9 @@ export function AutomationEditor({
         }
         const setStage = (i: number, patch: Partial<{ from: string; to: ID }>) =>
           update(r.id, { stages: r.stages.map((s, k) => (k === i ? { ...s, ...patch } : s)) })
+        const back = r.back ?? []
+        const setBack = (i: number, patch: Partial<{ from: ID; to: string }>) =>
+          update(r.id, { back: back.map((s, k) => (k === i ? { ...s, ...patch } : s)) })
         return (
           <section key={r.id} className={'auto-rule' + (r.enabled ? '' : ' off')} aria-label={`Правило ${n + 1}`}>
             <div className="auto-rule-head">
@@ -163,6 +167,55 @@ export function AutomationEditor({
                 Добавить соответствие
               </Button>
             </div>
+
+            <FieldLabel>Обратно: зеркало перенесли на этой доске</FieldLabel>
+            <div className="auto-stages">
+              {back.length > 0 && (
+                <div className="auto-stage-head muted">
+                  <span>Зеркало в этапе «{board.name}»</span>
+                  <span />
+                  <span>Задача на исходной доске в этап</span>
+                </div>
+              )}
+              {back.map((s, i) => {
+                const options = s.to && !stageOptions.some((t) => stageKey(t) === stageKey(s.to)) ? [s.to, ...stageOptions] : stageOptions
+                return (
+                  <div key={i} className="auto-stage-row">
+                    <select className="input auto-select" value={s.from} onChange={(e) => setBack(i, { from: e.target.value })} aria-label="Этап зеркала">
+                      {!ownStages.some((c) => c.id === s.from) && <option value="">— выберите —</option>}
+                      {ownStages.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.title}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="auto-arrow" aria-hidden><IcoArrowRight size={16} /></span>
+                    <select className="input auto-select" value={s.to} onChange={(e) => setBack(i, { to: e.target.value })} aria-label="Этап задачи на исходной доске">
+                      {!s.to && <option value="">— выберите —</option>}
+                      {options.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                    <IconButton icon={IcoX} size={16} label="Убрать обратное соответствие" onClick={() => update(r.id, { back: back.filter((_, k) => k !== i) })} />
+                  </div>
+                )
+              })}
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={IcoPlus}
+                className="auto-add-stage"
+                onClick={() => update(r.id, { back: [...back, { from: ownStages[0]?.id ?? '', to: stageOptions[0] ?? '' }] })}
+              >
+                Добавить обратное соответствие
+              </Button>
+            </div>
+            <p className="muted board-editor-hint">
+              Без обратного соответствия исходная задача остаётся на месте; только перенос зеркала
+              в «Готово» отмечает её выполненной и ставит в «Готово» исходной доски.
+            </p>
 
             <FieldLabel>Если задача больше не подходит</FieldLabel>
             <select
