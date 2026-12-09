@@ -8,6 +8,9 @@ import type { ReactNode } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import type { ChainedCommands, Editor, EditorOptions, Extensions } from '@tiptap/core'
 import { editorMarkdown, markdownExtension, richTextExtensions, taskListExtensions, toMarkdownValue } from './markdownKit'
+import { NoteAttachment, TrailingParagraph } from './NoteAttachmentNode'
+import { ImageButton, imagePasteDrop, InlineImagesProvider } from './inlineImages'
+import type { ImageHost } from './inlineImages'
 import './card/card.css'
 
 export { richTextExtensions } from './markdownKit'
@@ -18,20 +21,28 @@ export function RichTextEditor({
   value,
   onChange,
   placeholder,
+  images,
 }: {
   value: string
   onChange: (html: string) => void
   placeholder?: string
+  /** Фото в тексте: куда грузить и откуда показывать (вложения задачи) */
+  images?: ImageHost
 }) {
   // Описание хранится в Markdown; старый HTML переводится при открытии
   const md = useMemo(() => toMarkdownValue(value), [value])
+  const imagesRef = useRef(images)
+  imagesRef.current = images
+  const editorRef = useRef<Editor | null>(null)
   const editor = useSyncedEditor({
     value: md,
     onChange,
     serialize: editorMarkdown,
-    extensions: [...richTextExtensions(placeholder), ...taskListExtensions, markdownExtension()],
+    extensions: [...richTextExtensions(placeholder), ...taskListExtensions, NoteAttachment, TrailingParagraph, markdownExtension()],
+    editorProps: imagePasteDrop(() => editorRef.current, () => imagesRef.current),
   })
-  return (
+  editorRef.current = editor
+  const body = (
     <div className="rte">
       <EditorToolbar
         editor={editor}
@@ -40,6 +51,7 @@ export function RichTextEditor({
             <RteButton title="Чек-лист" active={!!editor?.isActive('taskList')} onClick={() => editor?.chain().focus().toggleTaskList().run()}>
               <IcoChecklist size={16} />
             </RteButton>
+            {images && <ImageButton editor={editor} host={images} />}
             <span className="rte-sep" />
           </>
         }
@@ -47,6 +59,7 @@ export function RichTextEditor({
       <EditorContent editor={editor} />
     </div>
   )
+  return images ? <InlineImagesProvider host={images}>{body}</InlineImagesProvider> : body
 }
 
 /**

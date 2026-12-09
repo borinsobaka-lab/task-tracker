@@ -778,6 +778,10 @@ function NoteEditor({
               <RteButton title="Чек-лист" active={!!editor?.isActive('taskList')} onClick={() => editor?.chain().focus().toggleTaskList().run()}>
                 <IcoChecklist size={17} />
               </RteButton>
+              {/* Фото — сразу выбор картинки, как в описании задачи и комментариях */}
+              <RteButton title="Фото" onClick={() => pick(photoInput)}>
+                <IcoGallery size={17} />
+              </RteButton>
               <span className="note-attach-wrap">
                 <RteButton title="Прикрепить фото или файл" active={attachOpen} onClick={() => setAttachOpen((v) => !v)}>
                   <IcoPaperclip size={17} />

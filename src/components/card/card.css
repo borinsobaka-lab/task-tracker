@@ -1526,3 +1526,19 @@
   gap: 4px;
   flex-shrink: 0;
 }
+
+/* Фото в тексте комментария */
+.comment-content img.inline-att {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  margin: 6px 0;
+  border-radius: 6px;
+  background: var(--fill);
+  cursor: zoom-in;
+  object-fit: contain;
+}
+.comment-content img.inline-att:not([src]) {
+  width: 160px;
+  height: 100px;
+}

@@ -9,6 +9,7 @@ import type { Card, ID } from '../../types'
 import { IcoDescription } from '../../icons'
 import { FieldLabel, Modal } from '../../ui'
 import { RichTextEditor } from '../RichTextEditor'
+import type { ImageHost } from '../inlineImages'
 import { CommentsPanel } from '../Comments'
 import { CardTitleBlock, CardTopBar } from './CardHeader'
 import { DateField, LabelsField, MembersField } from './CardMeta'
@@ -45,6 +46,14 @@ function CardModalInner({ card, onClose, onOpenCard }: { card: Card; onClose: ()
   // Файлы — только у задач: у встреч и блоков вложений нет
   const { uploads, upload } = useAttachmentUploads(card)
   const { dragActive, dropProps } = useFileDrop(isTask, (files) => void upload(files))
+
+  // Фото в описании и комментариях — во вложениях задачи
+  const images: ImageHost = {
+    attachments: card.attachments,
+    upload: (file, meta) => store.uploadAttachment(card.id, file, meta),
+    load: store.attachmentBlob,
+    download: (att) => store.downloadAttachment(att).catch((e) => alert(`Не удалось скачать файл: ${e instanceof Error ? e.message : String(e)}`)),
+  }
 
   // Задача открыта — её уведомления прочитаны (и те, что придут, пока она открыта)
   const unreadHere = store.unreadForCard(card.id)
@@ -87,14 +96,14 @@ function CardModalInner({ card, onClose, onOpenCard }: { card: Card; onClose: ()
 
           <section className="cm-section">
             <FieldLabel icon={IcoDescription}>Описание</FieldLabel>
-            <RichTextEditor value={card.description} onChange={(html) => store.updateCard(card.id, { description: html })} placeholder="Добавьте описание…" />
+            <RichTextEditor value={card.description} onChange={(html) => store.updateCard(card.id, { description: html })} placeholder="Добавьте описание…" images={images} />
           </section>
 
           {isTask && <ChecklistSection card={card} />}
           {isTask && <AttachmentsSection card={card} uploads={uploads} onFiles={(f) => void upload(f)} fileInputRef={fileInputRef} />}
 
         </div>
-        {isTask && <CommentsPanel card={card} />}
+        {isTask && <CommentsPanel card={card} images={images} />}
       </div>
     </Modal>
   )

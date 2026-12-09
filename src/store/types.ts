@@ -129,7 +129,8 @@ export interface CardActions {
   addDependency(blockerId: ID, blockedId: ID): void
   /** Убрать зависимость blockerId → blockedId. */
   removeDependency(blockerId: ID, blockedId: ID): void
-  uploadAttachment(cardId: ID, file: File): Promise<void>
+  /** meta — для картинки в тексте: заранее выданный id, миниатюра и размеры */
+  uploadAttachment(cardId: ID, file: File, meta?: { id: string; thumb?: string; w?: number; h?: number }): Promise<void>
   removeAttachment(cardId: ID, attId: ID): Promise<void>
   downloadAttachment(att: Attachment): Promise<void>
   /** Содержимое вложения (для показа картинок) */
