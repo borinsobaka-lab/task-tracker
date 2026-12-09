@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.webkit.CookieManager;
@@ -98,6 +101,14 @@ public class MainActivity extends Activity {
         });
 
         web.loadUrl(targetUrl(getIntent()));
+
+        // Уведомления о задачах и встречах: Android 13+ спрашивает разрешение
+        Notifier.ensureChannels(this);
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 1);
+        }
+        if (SyncSource.load(this) != null) NotifyJobService.schedule(this);
     }
 
     @Override
@@ -124,6 +135,35 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (web == null || !isAppHost(hostOf(web.getUrl()))) return; // не наша страница — игнорируем
                 applyIdentity(id, name);
+            });
+        }
+
+        /** Показать уведомление о событии задачи (приложение свёрнуто, но ещё работает). */
+        @JavascriptInterface
+        public void showNotification(final String id, final String title, final String body, final String cardId) {
+            runOnUiThread(() -> {
+                if (web == null || !isAppHost(hostOf(web.getUrl()))) return;
+                Notifier.show(MainActivity.this, Notifier.CH_EVENTS, "n:" + id, title, body, cardId);
+            });
+        }
+
+        /** Уведомления до этого момента уже показаны в приложении — в фоне их не повторяем. */
+        @JavascriptInterface
+        public void seenUntil(final String iso) {
+            runOnUiThread(() -> {
+                if (web == null || !isAppHost(hostOf(web.getUrl()))) return;
+                NotifyJobService.markSeenUntil(MainActivity.this, iso);
+            });
+        }
+
+        /** Откуда фоновая проверка читает данные (JSON) или пустая строка — вышли из аккаунта. */
+        @JavascriptInterface
+        public void setSyncSource(final String json) {
+            runOnUiThread(() -> {
+                if (web == null || !isAppHost(hostOf(web.getUrl()))) return;
+                SyncSource.save(MainActivity.this, json);
+                if (SyncSource.load(MainActivity.this) != null) NotifyJobService.schedule(MainActivity.this);
+                else NotifyJobService.cancel(MainActivity.this);
             });
         }
     }

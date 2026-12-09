@@ -1,0 +1,148 @@
+// Уведомления о событиях в задачах. recordNotifications сравнивает данные до и
+// после изменения (SyncEngine.update) и записывает события в BoardData.notifications:
+//  • назначили ответственным (или пригласили на встречу) — назначенному;
+//  • сменили этап, отметили выполненной, изменили описание, название или срок,
+//    написали комментарий — всем ответственным задачи;
+//  • упомянули в комментарии (@имя) — упомянутому, даже если он не ответственный.
+// Автору изменения уведомление не приходит. Частые правки одного поля одним
+// человеком (описание, название, срок) склеиваются в одно уведомление.
+
+import type { AppNotification, BoardData, Card, Comment, ID, NotifKind } from './types'
+import { fmtDayMonth, parseDateKey, plainSnippet, uid } from './utils'
+
+/** Сколько минут правки одного поля склеиваются в одно уведомление */
+const COALESCE_MS = 15 * 60 * 1000
+/** Сколько хранить уведомления */
+export const NOTIF_TTL_MS = 30 * 24 * 60 * 60 * 1000
+const MAX_NOTIFICATIONS = 1500
+const COALESCED: NotifKind[] = ['description', 'title', 'date']
+
+/** id упомянутых участников в HTML комментария (узлы @-упоминаний TipTap) */
+export function mentionedIds(html: string): ID[] {
+  const ids = new Set<ID>()
+  for (const m of html.matchAll(/<span[^>]*data-type="mention"[^>]*>/g)) {
+    const id = /data-id="([^"]+)"/.exec(m[0])?.[1]
+    if (id) ids.add(id)
+  }
+  return [...ids]
+}
+
+function colTitle(d: BoardData, id: ID): string {
+  return d.columns.find((c) => c.id === id)?.title ?? '—'
+}
+
+function dateLabel(c: Card): string {
+  if (!c.date) return 'срок снят'
+  let s = fmtDayMonth(parseDateKey(c.date))
+  if (c.endDate) s += ` – ${fmtDayMonth(parseDateKey(c.endDate))}`
+  if (c.start) s += `, ${c.start}`
+  return s
+}
+
+const liveComments = (c: Card | undefined): Comment[] => (c?.comments ?? []).filter((x) => !x.deleted)
+
+export function recordNotifications(prev: BoardData, next: BoardData, draft: BoardData, actorId: ID | null, ts: string): void {
+  if (!actorId) return
+  const events: Omit<AppNotification, 'id' | 'createdAt' | 'updatedAt'>[] = []
+  const add = (card: Card, kind: NotifKind, recipients: Iterable<ID>, text?: string) => {
+    const ids = [...new Set(recipients)].filter((id) => id !== actorId)
+    if (ids.length) events.push({ cardId: card.id, kind, actorId, recipientIds: ids, cardTitle: card.title.trim(), ...(text ? { text } : {}) })
+  }
+
+  for (const [id, n] of Object.entries(next.cards)) {
+    const p = prev.cards[id]
+    if (n === p || n.deleted || n.kind === 'block') continue
+    if (!p || p.deleted) {
+      // Новая задача: экземпляры серий создаются автоматически — о них не сообщаем
+      if (!n.seriesId) add(n, 'assigned', n.assigneeIds)
+      continue
+    }
+    const added = n.assigneeIds.filter((x) => !p.assigneeIds.includes(x))
+    const watchers = n.assigneeIds.filter((x) => !added.includes(x))
+    // Экземпляры серий меняются и автоматически (синхронизация с шаблоном) —
+    // по ним сообщаем только о комментариях
+    const auto = !!n.seriesId
+    if (!auto) add(n, 'assigned', added)
+
+    // Комментарии и упоминания
+    const before = new Set(liveComments(p).map((c) => c.id))
+    for (const c of liveComments(n)) {
+      if (before.has(c.id) || c.authorId !== actorId) continue
+      const mentioned = mentionedIds(c.html)
+      const text = plainSnippet(c.html, 140)
+      add(n, 'mention', mentioned, text)
+      add(n, 'comment', n.assigneeIds.filter((x) => !mentioned.includes(x)), text)
+    }
+    if (auto) continue
+
+    if (p.columnId !== n.columnId) add(n, 'stage', watchers, `${colTitle(prev, p.columnId)} → ${colTitle(next, n.columnId)}`)
+    if (!!p.done !== !!n.done) add(n, 'done', watchers, n.done ? 'Выполнена' : 'Снова не выполнена')
+    if (p.description !== n.description) add(n, 'description', watchers)
+    // Название черновика задаётся сразу после создания — это не переименование
+    if (p.title !== n.title && p.title.trim()) add(n, 'title', watchers, n.title.trim())
+    if (p.date !== n.date || p.start !== n.start || p.endDate !== n.endDate) add(n, 'date', watchers, dateLabel(n))
+  }
+  if (events.length === 0) return
+
+  const list = (draft.notifications ??= {})
+  const now = Date.parse(ts)
+  for (const e of events) {
+    // Частые правки одного поля одним человеком — обновляем недавнее уведомление
+    if (COALESCED.includes(e.kind)) {
+      const recent = Object.values(list).find(
+        (x) => x.cardId === e.cardId && x.kind === e.kind && x.actorId === e.actorId && !x.readBy?.length && now - Date.parse(x.createdAt) < COALESCE_MS,
+      )
+      if (recent) {
+        recent.recipientIds = [...new Set([...recent.recipientIds, ...e.recipientIds])]
+        recent.cardTitle = e.cardTitle
+        if (e.text) recent.text = e.text
+        recent.updatedAt = ts
+        continue
+      }
+    }
+    const id = uid()
+    list[id] = { id, ...e, createdAt: ts, updatedAt: ts }
+  }
+}
+
+/** Слияние двух версий уведомления: прочитавшие — объединение */
+export function mergeNotification(a: AppNotification, b: AppNotification): AppNotification {
+  const base = a.updatedAt >= b.updatedAt ? a : b
+  const readBy = [...new Set([...(a.readBy ?? []), ...(b.readBy ?? [])])]
+  return { ...base, ...(readBy.length ? { readBy } : {}) }
+}
+
+/** Убрать старые уведомления и ограничить их число */
+export function pruneNotifications(list: Record<ID, AppNotification> | undefined, nowMs = Date.now()): Record<ID, AppNotification> | undefined {
+  if (!list) return undefined
+  const live = Object.values(list)
+    .filter((n) => nowMs - Date.parse(n.createdAt) < NOTIF_TTL_MS)
+    .sort((x, y) => y.createdAt.localeCompare(x.createdAt))
+    .slice(0, MAX_NOTIFICATIONS)
+  if (live.length === Object.keys(list).length) return list
+  return Object.fromEntries(live.map((n) => [n.id, n]))
+}
+
+/** Что сделал автор: «Аня назначил(а) вас ответственным» */
+export function describeNotification(n: Pick<AppNotification, 'kind'>, meeting: boolean): string {
+  switch (n.kind) {
+    case 'assigned':
+      return meeting ? 'пригласил(а) вас на встречу' : 'назначил(а) вас ответственным'
+    case 'stage':
+      return 'сменил(а) этап'
+    case 'done':
+      return 'изменил(а) отметку «выполнено»'
+    case 'comment':
+      return 'написал(а) комментарий'
+    case 'mention':
+      return 'упомянул(а) вас в комментарии'
+    case 'description':
+      return 'изменил(а) описание'
+    case 'title':
+      return 'переименовал(а) задачу'
+    case 'date':
+      return meeting ? 'перенёс(ла) встречу' : 'изменил(а) срок'
+    case 'reminder':
+      return 'Скоро начало'
+  }
+}

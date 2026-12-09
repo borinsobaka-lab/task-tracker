@@ -19,6 +19,12 @@ AUTH_REPO = "task-tracker"
 APP_URL = "https://borinsobaka-lab.github.io/task-tracker/"
 ALLOWED_ORIGINS = "https://borinsobaka-lab.github.io"
 MAIL_FROM = "__MAIL_FROM__"
+# Часовой пояс дат и времени задач (минуты от UTC): Москва — 180
+TZ_OFFSET_MIN = "180"
+
+# Push-уведомления: раз в минуту проверяем новые события и встречи
+[triggers]
+crons = ["* * * * *"]
 
 # Секреты (задаёт workflow из секретов репозитория GitHub):
 #   RESEND_API_KEY — ключ Resend

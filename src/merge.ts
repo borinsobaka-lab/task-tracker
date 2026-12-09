@@ -5,6 +5,7 @@
 
 import type { Attachment, BoardData, Card, ChecklistItem, Column, Comment, CustomBoard, Member, ID, Mirror, Note, Series } from './types'
 import { nowISO } from './utils'
+import { mergeNotification, pruneNotifications } from './notifications'
 
 const TOMBSTONE_TTL_MS = 45 * 24 * 60 * 60 * 1000
 
@@ -156,6 +157,7 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
 
   const bgs = mergeRecords(local.boardBackgrounds, remote.boardBackgrounds)
   const mirrors = mergeRecords(local.mirrors, remote.mirrors)
+  const notifications = mergeRecords(local.notifications, remote.notifications, mergeNotification)
 
   return normalizeBoard({
     schemaVersion: 1,
@@ -168,6 +170,7 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
     ...(Object.keys(bgs).length ? { boardBackgrounds: bgs } : {}),
     notes,
     ...(Object.keys(mirrors).length ? { mirrors } : {}),
+    ...(Object.keys(notifications).length ? { notifications } : {}),
     updatedAt: local.updatedAt >= remote.updatedAt ? local.updatedAt : remote.updatedAt,
   })
 }
@@ -312,6 +315,9 @@ export function normalizeBoard(input: BoardData): BoardData {
   }
   if (mirrors) result.mirrors = mirrors
   else delete result.mirrors
+  const notifications = pruneNotifications(data.notifications)
+  if (notifications && Object.keys(notifications).length) result.notifications = notifications
+  else delete result.notifications
   // Журнал истории проекта убран из приложения — вычищаем его из старых данных,
   // чтобы не хранить и не тащить при загрузке.
   delete (result as { activity?: unknown }).activity

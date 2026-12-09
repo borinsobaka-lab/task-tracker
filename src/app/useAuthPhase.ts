@@ -7,6 +7,8 @@ import { getCachedAuthApi, getSession, getToken, isDemoMode, setCachedAuthApi, s
 import { checkEmailSession, getAuthState, loadAuthApi, verifyEmailLogin } from '../auth'
 import type { EncryptedBlob } from '../crypto'
 import { clearBoardCache } from '../boardCache'
+import { dropPushSubscription } from '../pushClient'
+import { reportSyncSourceToNative } from '../nativeBridge'
 
 export type Phase =
   | { kind: 'loading' }
@@ -124,6 +126,8 @@ export function useAuthPhase() {
   }
 
   const onLogout = () => {
+    void dropPushSubscription() // уведомления этому устройству больше не нужны (до выхода — пока сессия есть)
+    reportSyncSourceToNative(null)
     setToken(null)
     setSession(null)
     void clearBoardCache() // копия доски на устройстве — только для вошедшего

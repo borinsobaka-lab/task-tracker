@@ -54,6 +54,13 @@ function sanitizeInto(src: Node, dest: Node, doc: Document): void {
         }
       }
     }
+    // Упоминание участника (@Имя) — оставляем его признаки, чтобы подсветить
+    if (tag === 'SPAN' && el.getAttribute('data-type') === 'mention') {
+      clean.setAttribute('data-type', 'mention')
+      clean.setAttribute('class', 'mention')
+      const id = el.getAttribute('data-id')
+      if (id) clean.setAttribute('data-id', id)
+    }
     sanitizeInto(el, clean, doc)
     dest.appendChild(clean)
   })

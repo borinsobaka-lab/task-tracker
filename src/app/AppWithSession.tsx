@@ -1,6 +1,6 @@
 // Приложение после входа: хранилище поверх выбранного адаптера данных.
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { BoardProvider } from '../store'
 import type { StorageAdapter } from '../storage/adapter'
 import { GitHubAdapter } from '../storage/github'
@@ -9,6 +9,7 @@ import { DEFAULT_DATA_REPO, getDataRepoConfig } from '../config'
 import { CommentsSeenProvider } from '../components/commentsSeen'
 import { TimelinePublisher } from './TimelinePublisher'
 import { Shell } from './Shell'
+import { reportSyncSourceToNative } from '../nativeBridge'
 
 export function AppWithSession({
   adapterKind,
@@ -25,6 +26,13 @@ export function AppWithSession({
   const adapter = useMemo<StorageAdapter>(() => {
     if (adapterKind === 'demo') return new LocalAdapter()
     return new GitHubAdapter({ ...(apiBase ? DEFAULT_DATA_REPO : getDataRepoConfig()), token: token!, apiBase })
+  }, [adapterKind, token, apiBase])
+
+  // Android-оболочка в фоне сама читает данные и показывает уведомления — сообщаем ей, откуда
+  useEffect(() => {
+    if (adapterKind !== 'github' || !token) return
+    const repo = apiBase ? DEFAULT_DATA_REPO : getDataRepoConfig()
+    reportSyncSourceToNative({ apiBase: apiBase ?? 'https://api.github.com', owner: repo.owner, repo: repo.repo, branch: repo.branch, token })
   }, [adapterKind, token, apiBase])
 
   return (

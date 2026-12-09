@@ -39,9 +39,11 @@ interface ShowOptions {
   /** Одинаковый tag заменяет уведомление, а не дублирует (несколько вкладок) */
   tag: string
   cardId?: string
+  /** Висеть, пока не закроют (по умолчанию да) */
+  sticky?: boolean
 }
 
-async function show({ title, body, tag, cardId }: ShowOptions): Promise<void> {
+async function show({ title, body, tag, cardId, sticky = true }: ShowOptions): Promise<void> {
   if (notifyPermission() !== 'granted') return
   const icon = `${import.meta.env.BASE_URL}icon-192.png`
   // Висит, пока не закроют, — чтобы не пропустить, если отошли от компьютера.
@@ -49,7 +51,7 @@ async function show({ title, body, tag, cardId }: ShowOptions): Promise<void> {
     body,
     tag,
     icon,
-    requireInteraction: true,
+    requireInteraction: sticky,
     data: cardId ? { cardId } : undefined,
   }
   try {
@@ -97,4 +99,9 @@ function endTime(start: string, durationMin: number): string {
   const [h, m] = start.split(':').map(Number)
   const total = (h * 60 + m + durationMin) % (24 * 60)
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
+/** Системное уведомление о событии задачи (комментарий, смена этапа…) */
+export function notifyEvent(id: string, title: string, body: string, cardId: string): void {
+  void show({ title, body, tag: `tt-n-${id}`, cardId, sticky: false })
 }

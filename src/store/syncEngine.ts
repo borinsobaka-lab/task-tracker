@@ -9,6 +9,7 @@ import { emptyBoard, mergeBoards, normalizeBoard } from '../merge'
 import { getIdentity, setIdentityId } from '../config'
 import { nowISO } from '../utils'
 import { celebrate } from '../confetti'
+import { recordNotifications } from '../notifications'
 import { applyAutomations } from '../automation'
 import { flushBoardCache, readBoardCache, writeBoardCache } from '../boardCache'
 import type { RemoteState, StorageAdapter } from '../storage/adapter'
@@ -304,8 +305,10 @@ export class SyncEngine {
       this.pendingCelebrate = false
       return
     }
+    const ts = nowISO()
     this.data = produce(next, (draft) => {
-      draft.updatedAt = nowISO()
+      draft.updatedAt = ts
+      recordNotifications(prev, next, draft, this.identityId, ts) // уведомления участникам
     })
     this.dirty = true
     this.conflictRetries = 0

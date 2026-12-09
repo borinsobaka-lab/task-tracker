@@ -129,3 +129,28 @@ self.addEventListener('notificationclick', (event) => {
     })(),
   )
 })
+
+// Push-уведомления (Web Push от воркера входа): события задач и напоминания о
+// встречах. Если приложение открыто и на экране — оно само покажет уведомление
+// внутри интерфейса, системное не дублируем.
+self.addEventListener('push', (event) => {
+  let msg = {}
+  try {
+    msg = event.data ? event.data.json() : {}
+  } catch {
+    msg = { title: 'Задачи', body: event.data ? event.data.text() : '' }
+  }
+  event.waitUntil(
+    (async () => {
+      const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      if (wins.some((w) => w.visibilityState === 'visible' && w.focused)) return
+      await self.registration.showNotification(msg.title || 'Задачи', {
+        body: msg.body || '',
+        tag: msg.tag || undefined,
+        icon: `${SCOPE}icon-192.png`,
+        badge: `${SCOPE}icon-192.png`,
+        data: msg.cardId ? { cardId: msg.cardId } : undefined,
+      })
+    })(),
+  )
+})

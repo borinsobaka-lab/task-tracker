@@ -641,9 +641,10 @@
   }
 
   /* Нижняя навигация: 4 раздела, иконка сверху + подпись снизу */
+  /* Над нижним меню, чтобы не закрывать шапку (колокольчик, настройки) */
   .notify-prompt {
-    top: calc(env(safe-area-inset-top) + 12px);
-    bottom: auto;
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 80px);
     left: 50%;
     right: auto;
     transform: translateX(-50%);

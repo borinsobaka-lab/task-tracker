@@ -10,6 +10,7 @@ import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
 import './header.css'
 import { Button, IconButton } from '../ui'
+import { NotificationBell } from './notifications/NotificationBell'
 
 const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
   synced: { text: 'Сохранено', cls: 'ok' },
@@ -97,6 +98,7 @@ export function Header({
           <span className="sync-dot" />
           {status.text}
         </span>
+        <NotificationBell onOpenCard={onOpenCard} />
         <IconButton icon={IcoSettings} size={20} label="Настройки" onClick={onOpenSettings} />
       </div>
 
