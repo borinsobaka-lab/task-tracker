@@ -161,6 +161,10 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(120, 130, 150, 0.35) transparent; /* Firefox: светло-серый полупрозрачный */
 }
+/* Карточки не сжимаются: в длинной колонке список прокручивается, а не сплющивает их */
+.board-col-cards > * {
+  flex-shrink: 0;
+}
 .board-col-cards::-webkit-scrollbar {
   width: 8px;
 }
