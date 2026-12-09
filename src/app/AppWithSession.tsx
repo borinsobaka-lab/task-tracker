@@ -1,0 +1,38 @@
+// Приложение после входа: хранилище поверх выбранного адаптера данных.
+
+import { useMemo } from 'react'
+import { BoardProvider } from '../store'
+import type { StorageAdapter } from '../storage/adapter'
+import { GitHubAdapter } from '../storage/github'
+import { LocalAdapter } from '../storage/local'
+import { DEFAULT_DATA_REPO, getDataRepoConfig } from '../config'
+import { CommentsSeenProvider } from '../components/commentsSeen'
+import { TimelinePublisher } from './TimelinePublisher'
+import { Shell } from './Shell'
+
+export function AppWithSession({
+  adapterKind,
+  token,
+  apiBase,
+  onLogout,
+}: {
+  adapterKind: 'demo' | 'github'
+  token?: string
+  /** Вход по почте: запросы к GitHub идут через воркер (…/gh) с сессией вместо ключа */
+  apiBase?: string
+  onLogout: () => void
+}) {
+  const adapter = useMemo<StorageAdapter>(() => {
+    if (adapterKind === 'demo') return new LocalAdapter()
+    return new GitHubAdapter({ ...(apiBase ? DEFAULT_DATA_REPO : getDataRepoConfig()), token: token!, apiBase })
+  }, [adapterKind, token, apiBase])
+
+  return (
+    <BoardProvider adapter={adapter}>
+      {adapterKind === 'github' && token && <TimelinePublisher token={token} apiBase={apiBase} />}
+      <CommentsSeenProvider>
+        <Shell onLogout={onLogout} />
+      </CommentsSeenProvider>
+    </BoardProvider>
+  )
+}

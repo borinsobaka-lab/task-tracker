@@ -52,6 +52,7 @@ import {
   IcoTrash,
 } from '../icons'
 import './notes.css'
+import { Button, IconButton } from '../ui'
 
 /** Загрузки файлов идут по одной: параллельные коммиты в одну ветку GitHub конфликтуют. */
 let uploadQueue: Promise<unknown> = Promise.resolve()
@@ -264,9 +265,9 @@ export function NotesView({
               </div>
               <div className="notes-empty-title">{boardFilter.size ? 'На выбранных досках заметок пока нет' : 'Заметок пока нет'}</div>
               <div className="muted">Записывайте мысли, списки, фото и файлы — всё сохранится само.</div>
-              <button type="button" className="btn btn-primary notes-empty-btn" onClick={compose}>
+              <Button variant="primary" className="notes-empty-btn" onClick={compose}>
                 Новая заметка
-              </button>
+              </Button>
             </div>
           ) : visible.length === 0 ? (
             <div className="notes-empty muted">Ничего не найдено</div>
@@ -448,12 +449,8 @@ function NoteRow({
         </div>
         {thumb && <img className="note-row-thumb" src={thumb} alt="" draggable={false} />}
         <div className="note-row-hover" onClick={(e) => e.stopPropagation()}>
-          <button type="button" className="icon-btn" title={note.pinned ? 'Открепить' : 'Закрепить'} onClick={onPin}>
-            <IcoPin size={16} />
-          </button>
-          <button type="button" className="icon-btn" title="Удалить" onClick={onDelete}>
-            <IcoTrash size={16} />
-          </button>
+          <IconButton icon={IcoPin} size={16} label={note.pinned ? 'Открепить' : 'Закрепить'} onClick={onPin} />
+          <IconButton icon={IcoTrash} size={16} label="Удалить" onClick={onDelete} />
         </div>
       </div>
     </div>
@@ -686,9 +683,7 @@ function NoteEditor({
           >
             <IcoPin size={20} />
           </button>
-          <button type="button" className="icon-btn" onClick={onDelete} title="Удалить заметку" aria-label="Удалить заметку">
-            <IcoTrash size={20} />
-          </button>
+          <IconButton icon={IcoTrash} size={20} label="Удалить заметку" onClick={onDelete} />
         </div>
       </div>
 

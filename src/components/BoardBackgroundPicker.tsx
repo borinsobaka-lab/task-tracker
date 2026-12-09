@@ -5,7 +5,7 @@ import { useBoard } from '../store'
 import { BOARD_COLORS, BOARD_GRADIENTS, boardBgKey, findBoardBackground, legacyBgKey } from '../boardBackgrounds'
 import type { BoardBackground } from '../boardBackgrounds'
 import { IcoCheck, IcoX } from '../icons'
-import { SheetGrabber } from './SheetGrabber'
+import { Button, Modal, ModalHeader } from '../ui'
 
 export function BoardBackgroundButton({ boardId }: { boardId: string }) {
   const store = useBoard()
@@ -15,10 +15,10 @@ export function BoardBackgroundButton({ boardId }: { boardId: string }) {
 
   return (
     <>
-      <button type="button" className="btn board-bg-btn" onClick={() => setOpen(true)} title="Фон доски">
+      <Button className="board-bg-btn" onClick={() => setOpen(true)} title="Фон доски">
         <span className="board-bg-btn-swatch" style={{ background: current.css }} aria-hidden />
         <span className="board-bg-btn-label">Фон</span>
-      </button>
+      </Button>
       {open && (
         <BoardBackgroundDialog
           currentId={current.id}
@@ -61,22 +61,14 @@ function BoardBackgroundDialog({
   }
 
   return (
-    <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal rec-editor bg-dialog" role="dialog" aria-modal="true" aria-label="Фон доски">
-        <SheetGrabber onClose={onClose} />
-        <header className="rec-editor-head">
-          <h3>Фон доски</h3>
-          <button type="button" className="cm-close" onClick={onClose} title="Закрыть" aria-label="Закрыть">
-            <IcoX size={22} />
-          </button>
-        </header>
+    <Modal onClose={onClose} className="dialog bg-dialog" label="Фон доски">
+        <ModalHeader title="Фон доски" onClose={onClose} />
         <div className="bg-dialog-body">
           <div className="bg-dialog-label">Градиенты</div>
           <div className="bg-grid">{BOARD_GRADIENTS.map(tile)}</div>
           <div className="bg-dialog-label">Цвета</div>
           <div className="bg-grid">{BOARD_COLORS.map(tile)}</div>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }

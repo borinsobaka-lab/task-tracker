@@ -8,90 +8,58 @@ import type { CustomBoard, ID } from '../types'
 import { imageFileToIcon } from '../utils'
 import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoNone, IcoPlus, IcoSettings, IcoX } from '../icons'
 import { Avatar, BoardAvatar } from './Avatar'
-import { SheetGrabber } from './SheetGrabber'
+import { Button, IconButton, Modal, ModalActions, ModalHeader, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../ui'
 import { PICK_BOARD_EVENT } from './Header'
 
 /** value — id открытой доски */
 export function BoardPicker({ value, onChange }: { value: string; onChange: (sel: string) => void }) {
   const store = useBoard()
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  const pop = useAnchoredPopover()
   const [editor, setEditor] = useState<{ board?: CustomBoard } | null>(null)
-  const btnRef = useRef<HTMLButtonElement>(null)
-  const popRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!pos) return
-    const close = (e: Event) => {
-      const t = e.target as Node
-      if (popRef.current?.contains(t) || btnRef.current?.contains(t)) return
-      setPos(null)
-    }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPos(null)
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [pos])
-
-  const openList = () => {
-    const r = btnRef.current!.getBoundingClientRect()
-    // Второй хедер прокручивается по горизонтали — список рисуем fixed, чтобы не обрезался
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - 268)), top: r.bottom + 6 })
-  }
-  const toggle = () => (pos ? setPos(null) : openList())
 
   // «Выбрать другую доску» в плавающей панели разделов
+  const openRef = useRef(pop.open)
+  openRef.current = pop.open
   useEffect(() => {
-    const onPick = () => openList()
+    const onPick = () => openRef.current()
     window.addEventListener(PICK_BOARD_EVENT, onPick)
     return () => window.removeEventListener(PICK_BOARD_EVENT, onPick)
   }, [])
+
   const pick = (next: string) => {
     onChange(next)
-    setPos(null)
+    pop.close()
   }
 
   const board = store.boards.find((b) => b.id === value)
 
   return (
     <>
-      <button ref={btnRef} type="button" className="btn board-pick-btn" onClick={toggle} aria-haspopup="menu" aria-expanded={!!pos} title="Выбрать доску">
+      <Button ref={pop.anchorRef} className="board-pick-btn" onClick={pop.toggle} aria-haspopup="menu" aria-expanded={pop.isOpen} title="Выбрать доску">
         {board && <BoardAvatar board={board} size="sm" />}
         <span className="board-pick-label">{board?.name || 'Доски'}</span>
         <IcoChevronDown size={14} />
-      </button>
-      {board && (
-        <button type="button" className="icon-btn board-pick-settings" onClick={() => setEditor({ board })} title="Настроить доску" aria-label="Настроить доску">
-          <IcoSettings size={18} />
-        </button>
-      )}
-      {pos && (
-        <div className="board-pick-pop" role="menu" ref={popRef} style={{ left: pos.left, top: pos.top }}>
-          <div className="board-pick-label-sep">Доски</div>
-          {store.boards.map((b) => {
-            const active = b.id === value
-            return (
-              <button key={b.id} type="button" className={'board-pick-row' + (active ? ' active' : '')} role="menuitemradio" aria-checked={active} onClick={() => pick(b.id)}>
-                <BoardAvatar board={b} size="sm" />
-                <span className="board-pick-name">{b.name}</span>
-                {active && <span className="board-pick-check"><IcoCheck size={15} /></span>}
-              </button>
-            )
-          })}
-          <button
-            type="button"
-            className="board-pick-row board-pick-add"
+      </Button>
+      {board && <IconButton icon={IcoSettings} label="Настроить доску" className="board-pick-settings" onClick={() => setEditor({ board })} />}
+      {pop.pos && (
+        <Popover ref={pop.panelRef} pos={pop.pos} className="board-pick-pop">
+          <PopoverLabel>Доски</PopoverLabel>
+          {store.boards.map((b) => (
+            <PopoverRow key={b.id} role="menuitemradio" active={b.id === value} onClick={() => pick(b.id)} leading={<BoardAvatar board={b} size="sm" />}>
+              {b.name}
+            </PopoverRow>
+          ))}
+          <PopoverRow
+            action
             onClick={() => {
-              setPos(null)
+              pop.close()
               setEditor({})
             }}
+            leading={<span className="board-pick-ph" aria-hidden><IcoPlus size={14} /></span>}
           >
-            <span className="board-pick-ph" aria-hidden><IcoPlus size={14} /></span>
-            <span className="board-pick-name">Создать доску</span>
-          </button>
-        </div>
+            Создать доску
+          </PopoverRow>
+        </Popover>
       )}
       {editor && (
         <BoardEditor
@@ -163,15 +131,8 @@ function BoardEditor({
   }
 
   return (
-    <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal rec-editor board-editor" role="dialog" aria-modal="true" aria-label={board ? 'Настройки доски' : 'Новая доска'}>
-        <SheetGrabber onClose={onClose} />
-        <header className="rec-editor-head">
-          <h3>{board ? 'Настройки доски' : 'Новая доска'}</h3>
-          <button type="button" className="cm-close" onClick={onClose} title="Закрыть" aria-label="Закрыть">
-            <IcoX size={22} />
-          </button>
-        </header>
+    <Modal onClose={onClose} className="dialog board-editor" label={board ? 'Настройки доски' : 'Новая доска'}>
+        <ModalHeader title={board ? 'Настройки доски' : 'Новая доска'} onClose={onClose} />
         <p className="muted board-editor-hint">
           Доска под отдельное направление задач: у неё свои этапы и участники. Задачи доски
           видны и в календаре, и в матрице.
@@ -253,22 +214,7 @@ function BoardEditor({
 
         {error && <div className="login-error" style={{ marginTop: 12 }}>{error}</div>}
 
-        <div className="rec-editor-actions">
-          {board && (
-            <button className="btn btn-danger" onClick={remove}>
-              Удалить
-            </button>
-          )}
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-            <button className="btn" onClick={onClose}>
-              Отмена
-            </button>
-            <button className="btn btn-primary" onClick={save}>
-              {board ? 'Сохранить' : 'Создать доску'}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+        <ModalActions onDelete={board ? remove : undefined} onCancel={onClose} onSave={save} saveLabel={board ? 'Сохранить' : 'Создать доску'} />
+    </Modal>
   )
 }

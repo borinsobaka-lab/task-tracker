@@ -1,0 +1,10 @@
+// Дизайн-система: общие компоненты интерфейса. Стили — tokens.css и components.css.
+export { Button, IconButton, CloseButton } from './Button'
+export type { ButtonProps } from './Button'
+export { Modal, ModalActions, ModalHeader } from './Modal'
+export { Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from './Popover'
+export { MenuHeader, MenuItem, MenuSeparator, MenuLabel } from './Menu'
+export { FieldLabel } from './FieldLabel'
+export { useDismiss, useEscape } from './useDismiss'
+export { SheetGrabber } from './SheetGrabber'
+export { Composer } from './Composer'

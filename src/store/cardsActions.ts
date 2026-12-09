@@ -1,0 +1,370 @@
+// Карточки: поля, чек-лист, комментарии, календарь, зависимости, вложения.
+
+import type { ID } from '../types'
+import { produce } from 'immer'
+import { nextOccurrence } from '../recurrence'
+import { clamp, nowISO, toDateKey, uid } from '../utils'
+import { MAX_DONE_INSTANCES, makeInstance, applySharedToInstances, SERIES_SHARED_KEYS, isTaskSeries, syncTaskSeriesFromCard } from './seriesSync'
+import { touch, pushComment, editComment, dropComment } from './helpers'
+import type { StoreCtx } from './context'
+import type { CardActions } from './types'
+
+export function cardsActions(ctx: StoreCtx): CardActions {
+  const { engine, snap, data, identity } = ctx
+  return {
+    addCard: (columnId, title) => {
+      const id = uid()
+      engine.update((d) => {
+        const col = d.columns.find((c) => c.id === columnId && !c.deleted)
+        if (!col) return
+        const ts = nowISO()
+        d.cards[id] = {
+          id,
+          title: title.trim() || 'Без названия',
+          description: '',
+          columnId,
+          assigneeIds: [],
+          checklist: [],
+          attachments: [],
+          boardId: col.boardId,
+          ...(identity ? { createdBy: identity.id } : {}),
+          createdAt: ts,
+          updatedAt: ts,
+        }
+        col.cardIds.push(id)
+        touch(col)
+      })
+      return id
+    },
+    updateCard: (id, patch) =>
+      engine.update((d) => {
+        const card = d.cards[id]
+        if (!card || card.deleted) return
+        Object.assign(card, patch)
+        touch(card)
+        // Повторяющаяся встреча: название/описание/ответственные/ссылка одинаковы
+        // у всех экземпляров серии — распространяем правку на серию и остальные.
+        if (card.kind === 'meeting' && card.seriesId && ('title' in patch || 'description' in patch || 'assigneeIds' in patch || 'meetingUrl' in patch || 'boardId' in patch)) {
+          const s = d.series?.[card.seriesId]
+          if (s && !s.deleted) {
+            s.title = card.title
+            s.description = card.description
+            s.assigneeIds = [...card.assigneeIds]
+            if (card.meetingUrl) s.meetingUrl = card.meetingUrl
+            else delete s.meetingUrl
+            s.boardId = card.boardId
+            touch(s)
+            applySharedToInstances(d, s)
+          }
+        }
+        // Регулярная задача: правка в календаре уходит в шаблон серии («Повтор»)
+        if (card.seriesId && card.kind !== 'meeting' && SERIES_SHARED_KEYS.some((k) => k in patch)) {
+          syncTaskSeriesFromCard(d, card)
+        }
+      }),
+    deleteCard: (id) =>
+      engine.update((d) => {
+        const card = d.cards[id]
+        if (!card) return
+        // Удаление одного экземпляра повторяющейся встречи: запоминаем дату как
+        // исключение, иначе автопополнение серии создаст встречу на неё заново.
+        const s = card.seriesId ? d.series?.[card.seriesId] : undefined
+        if (s && s.kind === 'meeting' && !s.deleted && card.date) {
+          if (!s.exdates) s.exdates = []
+          if (!s.exdates.includes(card.date)) {
+            s.exdates.push(card.date)
+            touch(s)
+          }
+        }
+        card.deleted = true
+        touch(card)
+        const col = d.columns.find((c) => c.id === card.columnId)
+        if (col) {
+          col.cardIds = col.cardIds.filter((x) => x !== id)
+          touch(col)
+        }
+        // Снимаем зависимости, ссылающиеся на удалённую задачу
+        for (const other of Object.values(d.cards)) {
+          if (other.blockedBy?.includes(id)) {
+            other.blockedBy = other.blockedBy.filter((x) => x !== id)
+            if (other.blockedBy.length === 0) delete other.blockedBy
+            touch(other)
+          }
+        }
+      }),
+    moveCard: (id, toColumnId, toIndex) =>
+      engine.update((d) => {
+        const card = d.cards[id]
+        const to = d.columns.find((c) => c.id === toColumnId && !c.deleted)
+        if (!card || card.deleted || !to) return
+        const from = d.columns.find((c) => c.id === card.columnId)
+        if (from) {
+          from.cardIds = from.cardIds.filter((x) => x !== id)
+          if (from.id !== to.id) touch(from)
+        }
+        // На случай рассинхрона убираем дубликаты
+        to.cardIds = to.cardIds.filter((x) => x !== id)
+        to.cardIds.splice(clamp(toIndex, 0, to.cardIds.length), 0, id)
+        card.columnId = toColumnId
+        card.boardId = to.boardId
+        touch(card)
+        touch(to)
+      }),
+    moveCardToBoard: (id, boardId) =>
+      engine.update((d) => {
+        const card = d.cards[id]
+        if (!card || card.deleted || card.boardId === boardId) return
+        const targetCols = d.columns.filter((c) => c.boardId === boardId && !c.deleted)
+        if (targetCols.length === 0) return
+        const from = d.columns.find((c) => c.id === card.columnId)
+        card.boardId = boardId
+        if (from && from.cardIds.includes(id)) {
+          // Задача лежит на доске — перекладываем в этап новой доски
+          const title = from.title.trim().toLowerCase()
+          const to = targetCols.find((c) => c.title.trim().toLowerCase() === title) ?? targetCols[0]
+          from.cardIds = from.cardIds.filter((x) => x !== id)
+          touch(from)
+          to.cardIds.push(id)
+          touch(to)
+          card.columnId = to.id
+        } else if (!card.seriesId) {
+          card.columnId = targetCols[0].id
+        }
+        touch(card)
+        // Экземпляр повторяющейся задачи/встречи: доска общая для всей серии
+        const s = card.seriesId ? d.series?.[card.seriesId] : undefined
+        if (s && !s.deleted) {
+          s.boardId = boardId
+          touch(s)
+          for (const c of Object.values(d.cards)) {
+            if (c.seriesId === s.id && !c.deleted && c.boardId !== boardId) {
+              c.boardId = boardId
+              touch(c)
+            }
+          }
+        }
+      }),
+    setCardDone: (id, done) =>
+      engine.update((d) => {
+        const card = d.cards[id]
+        if (!card || card.deleted) return
+        const wasDone = !!card.done
+        card.done = done
+        if (done && !wasDone) engine.requestCelebrate() // задача выполнена → конфетти
+        touch(card)
+        if (!done) {
+          // Отмена выполнения повторяющейся задачи — «шаг назад»: задача снова
+          // становится активной, а автоматически созданный следующий экземпляр
+          // (тот, что появился при отметке «выполнено») удаляется.
+          if (card.seriesId) {
+            for (const c of Object.values(d.cards)) {
+              if (c.seriesId === card.seriesId && !c.deleted && !c.done && c.id !== id) {
+                c.deleted = true
+                touch(c)
+              }
+            }
+          }
+          return
+        }
+
+        // Экземпляр повторяющейся задачи: не переносим на доску, а порождаем
+        // следующий экземпляр и подчищаем старые выполненные.
+        if (card.seriesId) {
+          const s = d.series?.[card.seriesId]
+          if (s && !s.deleted) {
+            // Старая серия без шаблона чек-листа: актуальное содержимое — в экземпляре,
+            // переносим его в серию, чтобы следующее повторение его унаследовало.
+            if (isTaskSeries(s) && s.checklist === undefined) syncTaskSeriesFromCard(d, card)
+            const hasActive = Object.values(d.cards).some(
+              (c) => c.seriesId === card.seriesId && !c.deleted && !c.done && c.id !== id,
+            )
+            if (!hasActive) {
+              const nextKey = nextOccurrence(card.date ?? toDateKey(new Date()), s.rule)
+              if (nextKey) {
+                const inst = makeInstance(card.seriesId, s, nextKey, nowISO())
+                d.cards[inst.id] = inst
+              }
+            }
+            const completed = Object.values(d.cards)
+              .filter((c) => c.seriesId === card.seriesId && !c.deleted && c.done)
+              .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
+            for (let i = 0; i < completed.length - MAX_DONE_INSTANCES; i++) {
+              completed[i].deleted = true
+              touch(completed[i])
+            }
+          }
+          return
+        }
+      }),
+    setPriority: (id, priority) =>
+      engine.update((d) => {
+        const card = d.cards[id]
+        if (!card || card.deleted) return
+        if (priority) card.priority = priority
+        else delete card.priority
+        touch(card)
+        if (card.seriesId) syncTaskSeriesFromCard(d, card)
+      }),
+    addChecklistItem: (cardId, text) =>
+      engine.update((d) => {
+        const card = d.cards[cardId]
+        if (!card || card.deleted) return
+        card.checklist.push({ id: uid(), text: text.trim(), done: false, updatedAt: nowISO() })
+        touch(card)
+        if (card.seriesId) syncTaskSeriesFromCard(d, card)
+      }),
+    updateChecklistItem: (cardId, itemId, patch) =>
+      engine.update((d) => {
+        const card = d.cards[cardId]
+        if (!card || card.deleted) return
+        const item = card.checklist.find((i) => i.id === itemId)
+        if (!item) return
+        Object.assign(item, patch)
+        item.updatedAt = nowISO()
+        touch(card)
+        // Текст пункта общий у регулярной задачи, галочка — своя у каждого повторения
+        if (card.seriesId && 'text' in patch) syncTaskSeriesFromCard(d, card)
+      }),
+    removeChecklistItem: (cardId, itemId) =>
+      engine.update((d) => {
+        const card = d.cards[cardId]
+        if (!card || card.deleted) return
+        card.checklist = card.checklist.filter((i) => i.id !== itemId)
+        touch(card)
+        if (card.seriesId) syncTaskSeriesFromCard(d, card)
+      }),
+    addComment: (cardId, html) =>
+      engine.update((d) => {
+        const card = d.cards[cardId]
+        if (!card || card.deleted) return
+        pushComment(card, html, identity)
+        touch(card)
+      }),
+    updateComment: (cardId, commentId, html) =>
+      engine.update((d) => {
+        const card = d.cards[cardId]
+        if (card && !card.deleted && editComment(card, commentId, html, identity)) touch(card)
+      }),
+    removeComment: (cardId, commentId) =>
+      engine.update((d) => {
+        const card = d.cards[cardId]
+        if (card && !card.deleted && dropComment(card, commentId, identity)) touch(card)
+      }),
+    scheduleCard: (id, date, start, durationMin) =>
+      engine.update((d) => {
+        const card = d.cards[id]
+        if (!card || card.deleted) return
+        if (date === null) {
+          delete card.date
+          delete card.endDate
+          delete card.start
+          delete card.durationMin
+        } else {
+          card.date = date
+          delete card.endDate // однодневное расписание — снимаем многодневный диапазон
+          if (start === null) {
+            delete card.start
+            delete card.durationMin
+          } else if (start !== undefined) {
+            card.start = start
+            card.durationMin = durationMin ?? card.durationMin ?? 60
+          } else if (durationMin !== undefined) {
+            card.durationMin = durationMin
+          }
+        }
+        touch(card)
+      }),
+    setCardSpan: (id, startKey, endKey) =>
+      engine.update((d) => {
+        const card = d.cards[id]
+        if (!card || card.deleted) return
+        // Нормализуем порядок дат на всякий случай
+        const start = startKey <= endKey ? startKey : endKey
+        const end = startKey <= endKey ? endKey : startKey
+        card.date = start
+        if (end > start) {
+          card.endDate = end
+          // Многодневная задача — «весь день», без конкретного времени
+          delete card.start
+          delete card.durationMin
+        } else {
+          delete card.endDate // однодневная — время (если было) сохраняем
+        }
+        touch(card)
+      }),
+    addDependency: (blockerId, blockedId) =>
+      engine.update((d) => {
+        if (blockerId === blockedId) return
+        const blocker = d.cards[blockerId]
+        const blocked = d.cards[blockedId]
+        if (!blocker || blocker.deleted || !blocked || blocked.deleted) return
+        if ((blocked.blockedBy ?? []).includes(blockerId)) return // уже есть
+        // Защита от циклов: blocker не должен (транзитивно) зависеть от blocked.
+        const stack = [blockerId]
+        const seen = new Set<ID>()
+        while (stack.length) {
+          const cur = stack.pop() as ID
+          const c = d.cards[cur]
+          if (!c || c.deleted) continue
+          for (const pred of c.blockedBy ?? []) {
+            if (pred === blockedId) return // ребро замкнуло бы цикл
+            if (!seen.has(pred)) {
+              seen.add(pred)
+              stack.push(pred)
+            }
+          }
+        }
+        blocked.blockedBy = [...(blocked.blockedBy ?? []), blockerId]
+        touch(blocked)
+      }),
+    removeDependency: (blockerId, blockedId) =>
+      engine.update((d) => {
+        const blocked = d.cards[blockedId]
+        if (!blocked || !blocked.blockedBy?.includes(blockerId)) return
+        blocked.blockedBy = blocked.blockedBy.filter((x) => x !== blockerId)
+        if (blocked.blockedBy.length === 0) delete blocked.blockedBy
+        touch(blocked)
+      }),
+    uploadAttachment: async (cardId, file) => {
+      const att = await engine.adapter.uploadAttachment(cardId, file, snap.identityId ?? undefined)
+      engine.update((d) => {
+        const card = d.cards[cardId]
+        if (!card || card.deleted) return
+        card.attachments.push(att)
+        touch(card)
+      })
+    },
+    removeAttachment: async (cardId, attId) => {
+      // Берём метаданные из текущего снапшота (обычный замороженный объект),
+      // а НЕ из immer-черновика внутри update — тот отзывается после produce.
+      const att = data.cards[cardId]?.attachments.find((a) => a.id === attId)
+      engine.update((d) => {
+        const card = d.cards[cardId]
+        if (!card) return
+        card.attachments = card.attachments.filter((a) => a.id !== attId)
+        // Надгробие: иначе слияние с версией, где вложение ещё есть, вернёт его
+        card.removedAttachmentIds = [...new Set([...(card.removedAttachmentIds ?? []), attId])]
+        touch(card)
+      })
+      if (att) {
+        try {
+          await engine.adapter.deleteAttachment(att)
+        } catch (e) {
+          console.warn('Не удалось удалить файл вложения', e)
+        }
+      }
+    },
+    attachmentBlob: (att) => engine.adapter.downloadAttachment(att),
+    downloadAttachment: async (att) => {
+      const blob: Blob = await engine.adapter.downloadAttachment(att)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = att.name
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 30_000)
+    },
+  }
+}

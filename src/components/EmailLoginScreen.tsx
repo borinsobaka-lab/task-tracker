@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { requestEmailLogin, verifyEmailLogin } from '../auth'
 import { IcoBrand } from '../icons'
+import { Button } from '../ui'
 
 /**
  * Вход по почте: адрес → письмо со ссылкой и кодом → код (или ссылка из письма).
@@ -73,9 +74,9 @@ export function EmailLoginScreen({
                 onKeyDown={(e) => e.key === 'Enter' && void send()}
                 autoFocus
               />
-              <button className="btn btn-primary" onClick={() => void send()} disabled={busy || !email.trim()}>
+              <Button variant="primary" onClick={() => void send()} disabled={busy || !email.trim()}>
                 {busy ? 'Отправляем…' : 'Получить письмо'}
-              </button>
+              </Button>
             </div>
           </>
         ) : (
@@ -95,11 +96,10 @@ export function EmailLoginScreen({
                 onKeyDown={(e) => e.key === 'Enter' && void verify()}
                 autoFocus
               />
-              <button className="btn btn-primary" onClick={() => void verify()} disabled={busy || code.length < 6}>
+              <Button variant="primary" onClick={() => void verify()} disabled={busy || code.length < 6}>
                 {busy ? 'Проверяем…' : 'Войти'}
-              </button>
-              <button
-                className="btn"
+              </Button>
+              <Button
                 onClick={() => {
                   setReqId(null)
                   setError(null)
@@ -107,7 +107,7 @@ export function EmailLoginScreen({
                 disabled={busy}
               >
                 Другая почта или новое письмо
-              </button>
+              </Button>
             </div>
           </>
         )}

@@ -12,6 +12,7 @@ import { Avatar } from './Avatar'
 import { IcoComment } from '../icons'
 import { EditorToolbar, richTextExtensions } from './RichTextEditor'
 import { liveComments, useCommentsSeen } from './commentsSeen'
+import { Button } from '../ui'
 
 // ---------- Панель комментариев ----------
 
@@ -205,18 +206,18 @@ function CommentComposer({
       <EditorContent editor={editor} />
       <div className="comment-composer-actions">
         {onCancel && (
-          <button type="button" className="btn btn-sm" onMouseDown={(e) => e.preventDefault()} onClick={onCancel}>
+          <Button size="sm" onMouseDown={(e) => e.preventDefault()} onClick={onCancel}>
             Отмена
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
+        <Button
+          variant="primary"
+          size="sm"
           onMouseDown={(e) => e.preventDefault()}
           onClick={submit}
         >
           {submitLabel}
-        </button>
+        </Button>
       </div>
     </div>
   )

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { TLItem } from '../timelineShare'
 import { rawTimelineUrl } from '../timelineShare'
 import { TimelineView } from './TimelineView'
-import './calendar.css'
+import './calendar/calendar.css'
 
 const REFRESH_MS = 60_000 // как часто перечитывать публичный timeline.json
 

@@ -3,6 +3,7 @@ import type { EncryptedBlob } from '../crypto'
 import { WrongPasswordError } from '../crypto'
 import { unlockToken } from '../auth'
 import { IcoBrand } from '../icons'
+import { Button } from '../ui'
 
 /** Экран входа по паролю (для всех участников). */
 export function PasswordScreen({
@@ -50,9 +51,9 @@ export function PasswordScreen({
             }}
             autoFocus
           />
-          <button className="btn btn-primary" onClick={() => void submit()} disabled={checking || !password}>
+          <Button variant="primary" onClick={() => void submit()} disabled={checking || !password}>
             {checking ? 'Проверяем…' : 'Войти'}
-          </button>
+          </Button>
         </div>
 
         {error && <div className="login-error">{error}</div>}

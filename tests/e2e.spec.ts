@@ -193,8 +193,8 @@ test('крупная кнопка закрытия модалки работае
   await page.keyboard.press('Enter')
   await page.getByText('Закрыть по кнопке').click()
 
-  await expect(page.locator('.cm-close')).toBeVisible()
-  await page.locator('.cm-close').click()
+  await expect(page.locator('.modal-close')).toBeVisible()
+  await page.locator('.modal-close').click()
   await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeHidden()
 })
 
@@ -376,8 +376,8 @@ test('повтор: описание одной строкой и новый к�
   const editor = page.locator('.rec-editor .ProseMirror').first()
   await editor.click()
   await editor.pressSequentially('Короткое описание планёрки')
-  // Крестик — такой же, как в модалке задачи (.cm-close с тонким IcoX)
-  await expect(page.locator('.rec-editor .cm-close')).toBeVisible()
+  // Крестик — такой же, как в модалке задачи (.modal-close с тонким IcoX)
+  await expect(page.locator('.rec-editor .modal-close')).toBeVisible()
   await page.getByRole('button', { name: 'Сохранить' }).click()
   // Описание показано одной строкой под названием
   await expect(page.locator('.rec-desc')).toHaveText('Короткое описание планёрки')
@@ -413,7 +413,7 @@ test('Trello-вид: панель разделов снизу, «Выбрать 
   const col = page.locator('.board-col').first()
   await col.getByRole('button', { name: 'Действия с этапом' }).click()
   const menu = page.locator('.col-menu')
-  await expect(menu.locator('.col-menu-title')).toHaveText('Действия с этапом')
+  await expect(menu.locator('.menu-title')).toHaveText('Действия с этапом')
   await expect(menu.locator('.col-color-swatch')).toHaveCount(10)
   await menu.locator('.col-color-swatch').first().click()
   await expect(col).toHaveClass(/tinted/)
@@ -428,7 +428,7 @@ test('пустой черновик от «+» не сохраняется, а �
   // Открываем новую задачу и закрываем, ничего не введя — пустышка не остаётся
   await page.locator('.fab').click()
   await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
-  await page.locator('.cm-close').click()
+  await page.locator('.modal-close').click()
   await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeHidden()
   await page.waitForTimeout(200) // отложенная проверка пустоты черновика
   await expect(page.locator('.board-card')).toHaveCount(0)
@@ -436,7 +436,7 @@ test('пустой черновик от «+» не сохраняется, а �
   // Теперь вводим название — задача фиксируется при закрытии
   await page.locator('.fab').click()
   await page.locator('.cm-title').fill('Черновик с названием')
-  await page.locator('.cm-close').click()
+  await page.locator('.modal-close').click()
   await page.waitForTimeout(200)
   await expect(page.locator('.board-card', { hasText: 'Черновик с названием' })).toBeVisible()
 })
@@ -474,7 +474,7 @@ test('мобильная карточка задачи — на весь экр�
   await expect(page.locator('.modal.cm .sheet-grabber')).toBeHidden()
   // Смысловые блоки разделены серыми полосами
   expect(await page.locator('.cm-main > .cm-section').first().evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('8px')
-  await page.locator('.cm-close').click()
+  await page.locator('.modal-close').click()
   await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeHidden()
 })
 

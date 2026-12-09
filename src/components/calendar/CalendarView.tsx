@@ -1,0 +1,390 @@
+// Недельный календарь в духе Google Calendar: шапка «весь день», часовая сетка,
+// панель «Без даты». Перетаскивание — useCalendarDrag, элементы — CalendarItems,
+// раскладка и подписи — calendarLayout, прогноз повторений — projections.
+
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useBoard } from '../../store'
+import { getCalDays, getCalPanelOpen, getCalGantt, isMobileViewport, setCalDays, setCalPanelOpen, setCalGantt } from '../../config'
+import type { Card, Member } from '../../types'
+import type { ViewProps } from '../../viewProps'
+import { IcoArrowLeft, IcoArrowRight } from '../../icons'
+import { SubHeader } from '../SubHeader'
+import { cardMatchesPriority } from '../../priorityFilter'
+import { describeRule } from '../../recurrence'
+import { addDays, clamp, parseDateKey, fmtDayMonth, fmtWeekday, inBoardFilter, minToTime, startOfWeek, toDateKey } from '../../utils'
+import { GanttView } from './GanttView'
+import type { GanttHandle } from './GanttView'
+import { DAY_MIN, HOUR_H, SNAP, layoutDay, rangeTitle, yToMin } from './calendarLayout'
+import { projectRecurring } from './projections'
+import { useCalendarDrag } from './useCalendarDrag'
+import { CalChip, CalEvent, CalGhost } from './CalendarItems'
+import type { CalItemCtx } from './CalendarItems'
+import { UnscheduledPanel } from './UnscheduledPanel'
+import './calendar.css'
+import { Button, IconButton } from '../../ui'
+
+const TAP_SLOP = 8 // px: больший сдвиг между нажатием и отпусканием — прокрутка, не тап
+const HOURS = Array.from({ length: 24 }, (_, h) => h)
+
+/** Значение, сохраняемое в настройках браузера */
+function usePersisted<T>(get: () => T, set: (v: T) => void): [T, (v: T) => void] {
+  const [value, setValue] = useState<T>(get)
+  return [value, (v: T) => (set(v), setValue(v))]
+}
+
+/** Конец задачи: со временем — начало+длительность; без времени — конец её (последнего) дня */
+function cardEndMs(c: Card): number {
+  if (c.start) {
+    const d = parseDateKey(c.date!)
+    const [hh, mm] = c.start.split(':').map(Number)
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm).getTime() + (c.durationMin ?? 60) * 60000
+  }
+  const e = parseDateKey(c.endDate ?? c.date!)
+  return new Date(e.getFullYear(), e.getMonth(), e.getDate(), 23, 59, 59).getTime()
+}
+
+/** Отличает тап/клик от прокрутки: запоминает точку нажатия, сверяет при отпускании */
+function useTap() {
+  const start = useRef<{ x: number; y: number } | null>(null)
+  return {
+    down(e: React.PointerEvent, ignoreSelector: string) {
+      start.current =
+        e.button === 0 && !(e.target as HTMLElement).closest(ignoreSelector) ? { x: e.clientX, y: e.clientY } : null
+    },
+    /** true — это был тап по пустому месту */
+    up(e: React.PointerEvent, ignoreSelector: string): boolean {
+      const s = start.current
+      start.current = null
+      if ((e.target as HTMLElement).closest(ignoreSelector)) return false
+      return !!s && Math.hypot(e.clientX - s.x, e.clientY - s.y) <= TAP_SLOP
+    },
+    cancel() {
+      start.current = null
+    },
+  }
+}
+
+export function CalendarView({
+  memberFilter,
+  onMemberFilterChange,
+  priorityFilter,
+  onPriorityFilterChange,
+  boardFilter,
+  onOpenCard,
+  onCreateDraft,
+}: ViewProps) {
+  const store = useBoard()
+  // Сколько дней показывать: 1 / 3 / 7, и режим «Гант» — выбор пользователя
+  const [nDays, setNDays] = usePersisted(getCalDays, setCalDays)
+  const [gantt, setGantt] = usePersisted(getCalGantt, setCalGantt)
+  const ganttRef = useRef<GanttHandle>(null)
+  const [anchor, setAnchor] = useState<Date>(() => new Date())
+  // На телефоне запоминаем состояние панели «Без даты»; на десктопе всегда открыта.
+  const [panelOpen, setPanelOpen] = useState<boolean>(() => (isMobileViewport() ? getCalPanelOpen() : true))
+  const togglePanel = (open: boolean) => {
+    setPanelOpen(open)
+    if (isMobileViewport()) setCalPanelOpen(open)
+  }
+  const [now, setNow] = useState<Date>(() => new Date())
+
+  const refs = {
+    scroll: useRef<HTMLDivElement>(null),
+    head: useRef<HTMLDivElement>(null),
+    grid: useRef<HTMLDivElement>(null),
+    sidebar: useRef<HTMLElement>(null),
+    sidebarList: useRef<HTMLDivElement>(null),
+  }
+
+  // Красная линия «сейчас» — обновление раз в минуту
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60_000)
+    return () => clearInterval(t)
+  }, [])
+
+  // При открытии — автоскролл к 07:30
+  useEffect(() => {
+    if (refs.scroll.current) refs.scroll.current.scrollTop = 7.5 * HOUR_H
+  }, [])
+
+  // Начало показываемого диапазона: неделя — с понедельника; иначе — с выбранного дня.
+  const rangeStart = useMemo(
+    () => (nDays === 7 ? startOfWeek(anchor) : new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate())),
+    [anchor, nDays],
+  )
+  const gutterW = nDays === 7 ? 56 : 44
+  const days = useMemo(() => Array.from({ length: nDays }, (_, i) => addDays(rangeStart, i)), [rangeStart, nDays])
+  const dayKeys = useMemo(() => days.map(toDateKey), [days])
+  const todayKey = toDateKey(now)
+  // «Зона сна» текущего пользователя — серые слоты 00:00–это_время
+  const sleepUntil = Math.max(0, Math.min(12, store.identity?.sleepUntil ?? 0))
+  const nowMin = now.getHours() * 60 + now.getMinutes()
+
+  const drag = useCalendarDrag({
+    refs,
+    gutterW,
+    dayKeys,
+    onClick: onOpenCard,
+    onSchedule: store.scheduleCard,
+  })
+  const d = drag.drag
+
+  // ---------- Какие карточки и где показывать ----------
+
+  // Просроченная задача: не выполнена, не встреча и не блок, есть дата, и её конец уже прошёл.
+  const isOverdue = (c: Card): boolean =>
+    !c.id.startsWith('proj:') &&
+    !c.done && c.kind !== 'meeting' && c.kind !== 'block' && !!c.date && cardEndMs(c) < now.getTime()
+
+  const memberById = useMemo(() => new Map(store.members.map((m) => [m.id, m])), [store.members])
+
+  // Блок личный (без участников): виден при фильтре по его автору, а фильтр по доскам его не прячет.
+  const passesFilter = (c: Card): boolean =>
+    c.kind === 'block'
+      ? memberFilter.size === 0 || (!!c.createdBy && memberFilter.has(c.createdBy))
+      : (memberFilter.size === 0 || c.assigneeIds.some((id) => memberFilter.has(id))) &&
+        inBoardFilter(c.boardId, boardFilter)
+
+  // Фильтр по приоритету прячет только задачи — встречи и блоки остаются
+  const visibleReal = store.liveCards().filter((c) => passesFilter(c) && cardMatchesPriority(priorityFilter, c))
+  const projection = projectRecurring(visibleReal, store.seriesById, dayKeys, todayKey)
+  const visible = [...visibleReal, ...projection.cards]
+
+  // Выполненные задачи в панель «Без даты» не показываем — распределять их по датам не нужно.
+  const unscheduled = visible
+    .filter((c) => !c.date && !c.done)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+
+  // Просроченные задачи с прошлых дней закрепляем вверху сегодняшнего дня (в зоне
+  // «весь день», без времени) — только когда сегодня в поле зрения.
+  const overduePinned = (
+    dayKeys.includes(todayKey) ? visible.filter((c) => isOverdue(c) && (c.endDate ?? c.date!) < todayKey) : []
+  ).sort((a, b) => (a.date! + (a.start ?? '')).localeCompare(b.date! + (b.start ?? '')))
+  const overdueSet = new Set(overduePinned.map((c) => c.id))
+  // Задача «на весь день» покрывает день key: без времени и key в [date, endDate].
+  const coversDay = (c: Card, key: string): boolean => !c.start && c.date! <= key && (c.endDate ?? c.date!) >= key
+  const allDayByDay = dayKeys.map((key) => {
+    const own = visible
+      .filter((c) => coversDay(c, key) && !overdueSet.has(c.id))
+      .sort((a, b) => a.title.localeCompare(b.title, 'ru'))
+    return key === todayKey ? [...overduePinned, ...own] : own
+  })
+  const timedByDay = dayKeys.map((key) => visible.filter((c) => c.date === key && !!c.start && !overdueSet.has(c.id)))
+
+  const ctx: CalItemCtx = {
+    drag,
+    grid: refs.grid,
+    assigneesOf: (c) => c.assigneeIds.map((id) => memberById.get(id)).filter((m): m is Member => !!m),
+    boardOf: (c) => store.tagOf(c),
+    isOverdue,
+    projectedTitle: (c, extra = '') => {
+      if (!projection.source.has(c.id)) return undefined
+      const s = c.seriesId ? store.seriesById(c.seriesId) : undefined
+      return `${c.title}${extra}\nПовторение${s ? ` (${describeRule(s.rule)})` : ''} — появится, когда выполните текущую`
+    },
+    openProjected: (c) => onOpenCard(projection.source.get(c.id)!),
+    onOpenCard,
+    toggleDone: (c) => store.setCardDone(c.id, !c.done),
+  }
+
+  const ghostTitle = d?.moved ? store.card(d.source.cardId)?.title ?? '' : ''
+
+  // ---------- Создание карточек одним кликом/тапом ----------
+
+  // Пустой черновик с курсором в поле названия; сразу планируем на дату/время.
+  const createCard = (dayIdx: number, startMin: number | null): void => {
+    onCreateDraft({ date: dayKeys[dayIdx], start: startMin === null ? null : minToTime(startMin) })
+  }
+  const tap = useTap()
+  const EVENT_SEL = '.cal-event, .cal-ghost'
+  const CHIP_SEL = '.cal-chip'
+  // Идёт перетаскивание (возможно, с потерей capture) — карточку не создаём
+  const onColPointerUp = (dayIdx: number) => (e: React.PointerEvent): void => {
+    if (drag.dragRef.current) return tap.cancel()
+    if (!tap.up(e, EVENT_SEL) || !refs.grid.current) return
+    createCard(dayIdx, clamp(Math.floor(yToMin(refs.grid.current, e.clientY) / SNAP) * SNAP, 0, DAY_MIN - 60))
+  }
+  const onAllDayPointerUp = (dayIdx: number) => (e: React.PointerEvent): void => {
+    if (drag.dragRef.current) return tap.cancel()
+    if (tap.up(e, CHIP_SEL)) createCard(dayIdx, null)
+  }
+
+  // ---------- Свайп по горизонтали: листать дни (в дополнение к стрелкам) ----------
+
+  const swipeRef = useRef<{ x: number; y: number; ignore: boolean } | null>(null)
+  const onCalTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1) {
+      swipeRef.current = null
+      return
+    }
+    const t = e.touches[0]
+    // Свайп по событию/чипу/ручке — это перетаскивание, не листание
+    const ignore = !!(e.target as HTMLElement).closest('.cal-event, .cal-chip, .cal-side-card, .cal-event-resize')
+    swipeRef.current = { x: t.clientX, y: t.clientY, ignore }
+  }
+  const onCalTouchEnd = (e: React.TouchEvent) => {
+    const s = swipeRef.current
+    swipeRef.current = null
+    const t = e.changedTouches[0]
+    if (!s || s.ignore || d || !t) return
+    const dx = t.clientX - s.x
+    const dy = t.clientY - s.y
+    // Явно горизонтальный жест (иначе это вертикальная прокрутка часов)
+    if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.3) setAnchor((a) => addDays(a, dx < 0 ? nDays : -nDays))
+  }
+
+  // ---------- Разметка ----------
+
+  return (
+    <div
+      className={`cal-root${d?.moved ? ' is-dragging' : ''}`}
+      style={{ ['--cal-days' as string]: String(nDays), ['--cal-gutter-w' as string]: `${gutterW}px` }}
+    >
+      <SubHeader
+        memberFilter={memberFilter}
+        onMemberFilterChange={onMemberFilterChange}
+        priorityFilter={priorityFilter}
+        onPriorityFilterChange={onPriorityFilterChange}
+      >
+        <Button size="sm" onClick={() => (gantt ? ganttRef.current?.scrollToToday() : setAnchor(new Date()))}>
+          Сегодня
+        </Button>
+        <select
+          className="cal-view-select"
+          value={gantt ? 'gantt' : String(nDays)}
+          onChange={(e) => {
+            const v = e.target.value
+            if (v === 'gantt') setGantt(true)
+            else {
+              setGantt(false)
+              setNDays(Number(v))
+            }
+          }}
+          title="Как показывать календарь"
+          aria-label="Как показывать календарь"
+        >
+          <option value="1">Сегодня</option>
+          <option value="3">3 дня</option>
+          <option value="7">Неделя</option>
+          <option value="gantt">Гант</option>
+        </select>
+        {!gantt && (
+          <div className="cal-nav">
+            <IconButton
+              icon={IcoArrowLeft}
+              size={20}
+              label="Показать предыдущие дни"
+              title="Назад"
+              className="cal-arrow"
+              onClick={() => setAnchor((a) => addDays(a, -nDays))}
+            />
+            <h2 className="cal-title">
+              {days.length === 1 ? fmtDayMonth(rangeStart) : rangeTitle(rangeStart, days[days.length - 1])}
+            </h2>
+            <IconButton
+              icon={IcoArrowRight}
+              size={20}
+              label="Показать следующие дни"
+              title="Вперёд"
+              className="cal-arrow"
+              onClick={() => setAnchor((a) => addDays(a, nDays))}
+            />
+          </div>
+        )}
+      </SubHeader>
+
+      {gantt ? (
+        <GanttView ref={ganttRef} cards={visibleReal} onOpenCard={onOpenCard} />
+      ) : (
+        <div className="cal-body">
+          <UnscheduledPanel
+            ref={refs.sidebar}
+            listRef={refs.sidebarList}
+            open={panelOpen}
+            onToggle={togglePanel}
+            cards={unscheduled}
+            columns={store.columns}
+            boards={store.boards}
+            dropHint={!!d?.moved && d.target?.type === 'unschedule'}
+            ctx={ctx}
+          />
+
+          <div className="cal-main" onTouchStart={onCalTouchStart} onTouchEnd={onCalTouchEnd}>
+            <div className="cal-scroll" ref={refs.scroll}>
+              <div className="cal-head" ref={refs.head}>
+                <div className="cal-head-gutter" />
+                {days.map((day, i) => {
+                  const dropHere = d?.moved && d.target?.type === 'allday' && d.target.dayIdx === i
+                  return (
+                    <div key={dayKeys[i]} className={`cal-day-head${dayKeys[i] === todayKey ? ' today' : ''}`}>
+                      <div className="cal-day-name">
+                        <span className="cal-day-wd">{fmtWeekday(day)}</span>
+                        <span className="cal-day-num">{day.getDate()}</span>
+                      </div>
+                      <div
+                        className={`cal-allday${dropHere ? ' drop-hint' : ''}`}
+                        onPointerDown={(e) => tap.down(e, CHIP_SEL)}
+                        onPointerUp={onAllDayPointerUp(i)}
+                        onPointerCancel={tap.cancel}
+                        title="Нажмите, чтобы добавить задачу на весь день"
+                      >
+                        {allDayByDay[i].map((c) => <CalChip key={c.id} card={c} ctx={ctx} />)}
+                        {dropHere && (
+                          <div className="cal-chip ghost">
+                            <span className="cal-chip-dot" />
+                            <span className="cal-chip-title">{ghostTitle}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="cal-grid" ref={refs.grid}>
+                <div className="cal-gutter">
+                  {HOURS.map((h) => (
+                    <div key={h} className={`cal-hour-label${h === 0 ? ' first' : ''}`} style={{ top: h * HOUR_H }}>
+                      {String(h).padStart(2, '0')}:00
+                    </div>
+                  ))}
+                </div>
+                {days.map((_, i) => {
+                  const key = dayKeys[i]
+                  const t = d?.moved && d.target?.type === 'slot' && d.target.dayIdx === i ? d.target : null
+                  return (
+                    <div
+                      key={key}
+                      className={`cal-day-col${key === todayKey ? ' today' : ''}`}
+                      onPointerDown={(e) => tap.down(e, EVENT_SEL)}
+                      onPointerUp={onColPointerUp(i)}
+                      onPointerCancel={tap.cancel}
+                    >
+                      {sleepUntil > 0 && (
+                        <div
+                          className="cal-sleep-band"
+                          style={{ height: sleepUntil * HOUR_H }}
+                          title={`Сон до ${String(sleepUntil).padStart(2, '0')}:00`}
+                        />
+                      )}
+                      {layoutDay(timedByDay[i]).map((ev) => (
+                        <CalEvent
+                          key={ev.card.id}
+                          ev={ev}
+                          dayIdx={i}
+                          past={key < todayKey || (key === todayKey && ev.startMin + (ev.card.durationMin ?? 60) <= nowMin)}
+                          ctx={ctx}
+                        />
+                      ))}
+                      {t && <CalGhost startMin={t.startMin} durationMin={t.durationMin} title={ghostTitle} />}
+                      {key === todayKey && <div className="cal-now" style={{ top: (nowMin / 60) * HOUR_H }} />}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

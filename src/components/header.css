@@ -57,13 +57,6 @@
   font-size: 13px;
   white-space: nowrap;
 }
-/* «Без проекта»: подпись на широком экране, значок ∅ на узком (см. @media ниже) */
-.project-tab-none-icon {
-  display: none;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1;
-}
 .project-tab.active {
   background: var(--surface);
   color: var(--text);
@@ -136,7 +129,7 @@
   text-align: left;
   border: none;
   background: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 9px 10px;
   cursor: pointer;
 }
@@ -230,18 +223,6 @@
 }
 
 @media (max-width: 720px) {
-  /* «Без проекта» сжимается до плитки шириной с логотип: подпись выталкивала
-     «Все» за край полосы проектов */
-  .app-header .project-tab-none {
-    padding: 0;
-    width: 26px;
-  }
-  .project-tab-none-icon {
-    display: inline;
-  }
-  .project-tab-none-label {
-    display: none;
-  }
   /* Поиск на телефоне — только иконка (открывает полноэкранный поиск). Поле убрано,
      на его месте — табы проектов. Порядок: [название][табы] … [настройки][поиск]. */
   .header-search-field {
@@ -301,7 +282,7 @@
   padding: 5px;
   background: #ffffff;
   border-radius: 10px;
-  box-shadow: 0 8px 12px rgba(9, 30, 66, 0.15), 0 0 1px rgba(9, 30, 66, 0.31);
+  box-shadow: var(--shadow-md);
   color: var(--text);
 }
 .app-header .view-tabs button {
@@ -323,7 +304,7 @@
   transition: background 0.12s, color 0.12s;
 }
 .app-header .view-tabs button:not(.active):hover {
-  background: rgba(9, 30, 66, 0.06);
+  background: var(--fill-subtle);
   color: var(--text);
 }
 .app-header .view-tabs button.active {
@@ -491,16 +472,6 @@
   color: var(--hdr-fg);
   font-weight: 700;
   box-shadow: none;
-}
-/* «Без проекта» — фильтр, как и логотипы проектов: выбранный обводится той же
-   зелёной рамкой (у «Все» рамки нет — это сброс фильтра, а не выбор). Высота —
-   как у логотипа (26px), чтобы рамки в шапке были одного размера. */
-.app-header .project-tab-none {
-  height: 26px;
-  border-radius: 7px;
-}
-.app-header .project-tab-none.active {
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 0 4px #ffffff;
 }
 
 /* Поиск — тёмно-серое поле */

@@ -5,6 +5,7 @@ import { Avatar } from './Avatar'
 import { PriorityFilter } from './PriorityFilter'
 import type { PriorityKey } from '../priorityFilter'
 import './subheader.css'
+import { Button } from '../ui'
 
 /**
  * Второй хедер (панель раздела): слева аватарки-фильтры участников,
@@ -60,9 +61,9 @@ export function SubHeader({
           </button>
         ))}
         {memberFilter.size > 0 && (
-          <button className="btn btn-sm member-filter-reset" onClick={() => onMemberFilterChange(new Set())}>
+          <Button size="sm" className="member-filter-reset" onClick={() => onMemberFilterChange(new Set())}>
             Сбросить
-          </button>
+          </Button>
         )}
       </div>
 

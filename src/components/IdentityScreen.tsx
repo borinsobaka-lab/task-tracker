@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useBoard } from '../store'
 import { MEMBER_COLORS } from '../utils'
 import { Avatar } from './Avatar'
+import { Button } from '../ui'
 
 /** Экран «Кто вы?» — выбор существующего участника или создание нового */
 export function IdentityScreen() {
@@ -45,9 +46,9 @@ export function IdentityScreen() {
                 if (e.key === 'Enter') create()
               }}
             />
-            <button className="btn btn-primary" onClick={create} disabled={!name.trim()}>
+            <Button variant="primary" onClick={create} disabled={!name.trim()}>
               Добавить
-            </button>
+            </Button>
           </div>
           <div className="color-row">
             {MEMBER_COLORS.map((c) => (

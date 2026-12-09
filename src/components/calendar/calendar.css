@@ -22,16 +22,6 @@
 
 /* ---------- Тулбар ---------- */
 
-.cal-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
 .cal-nav {
   display: flex;
   align-items: center;
@@ -143,7 +133,7 @@
   color: var(--text-soft);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0 7px;
   line-height: 17px;
 }
@@ -325,7 +315,7 @@
   min-width: 22px;
   height: 22px;
   padding: 0 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 13px;
   font-weight: 700;
   color: var(--text);
@@ -369,7 +359,7 @@
   align-items: center;
   gap: 5px;
   padding: 2px 8px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   /* Как карточка на доске: белая, тонкая рамка, полоса слева — по приоритету */
   background: var(--surface);
   border: 1px solid var(--border);
@@ -465,7 +455,7 @@
 .cal-chip.overdue .cal-chip-check,
 .cal-event.overdue .cal-event-check {
   border-color: rgba(255, 255, 255, 0.75);
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--fill-on-dark);
 }
 .cal-chip.overdue .cal-chip-check:hover,
 .cal-event.overdue .cal-event-check:hover {
@@ -779,7 +769,6 @@
   text-decoration: line-through;
 }
 
-
 /* Прошедшая встреча: без отметки выполнения — просто зачёркнута и приглушена */
 .cal-event.past {
   opacity: 0.6;
@@ -912,9 +901,6 @@
     font-size: 9.5px;
     right: 4px;
   }
-  .cal-toolbar {
-    padding: 8px 10px;
-  }
   .cal-title {
     font-size: 13.5px;
     margin-left: 2px;
@@ -938,7 +924,7 @@
   max-width: 680px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
   padding: 14px 16px;
   display: flex;
@@ -1119,37 +1105,6 @@
   display: flex;
   flex-direction: column;
 }
-.public-tl-head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-.public-tl-logo {
-  display: inline-flex;
-  color: var(--accent-strong);
-}
-.public-tl-title {
-  font-weight: 700;
-  font-size: 20px;
-  color: var(--text);
-}
-.public-tl-upd {
-  margin-left: 12px;
-  font-size: 14px;
-  color: var(--text-faint);
-}
-.public-tl-note {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--text-faint);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 2px 10px;
-}
 
 /* Виджет-режим публичной страницы: крупнее и во всю ширину, как виджет
    Google Календаря — дни отдельными заголовками, большие читаемые карточки. */
@@ -1256,30 +1211,6 @@
   font-size: 32px;
   padding: 6px 22px;
   border-radius: 10px;
-}
-
-/* Узкий виджет: компактная шапка, чтобы больше места под задачи */
-.public-tl-head {
-  padding: 20px 20px;
-}
-.public-tl-logo svg {
-  width: 38px;
-  height: 38px;
-}
-.public-tl-title {
-  font-size: 38px;
-}
-.public-tl-upd {
-  font-size: 26px;
-}
-
-@media (max-width: 440px) {
-  .public-tl-upd {
-    margin-left: auto;
-  }
-  .public-tl-note {
-    display: none;
-  }
 }
 
 @media (max-width: 720px) {

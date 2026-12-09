@@ -31,8 +31,8 @@
   --hdr-fg: #ffffff;
   --hdr-soft: rgba(255, 255, 255, 0.86);
   --hdr-faint: rgba(255, 255, 255, 0.66);
-  --hdr-fill: rgba(255, 255, 255, 0.2);
-  --hdr-fill-hover: rgba(255, 255, 255, 0.2);
+  --hdr-fill: var(--fill-on-dark);
+  --hdr-fill-hover: var(--fill-on-dark);
   --hdr-active: rgba(255, 255, 255, 0.3);
   height: var(--header-h);
   display: flex;
@@ -46,34 +46,6 @@
      backdrop-filter здесь нельзя: он ломает position: fixed у меню и окон внутри. */
   position: relative;
   z-index: 40;
-  flex-shrink: 0;
-}
-
-.app-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.app-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 15px;
-}
-
-/* Бренд-иконка (task tracker) */
-.app-brand {
-  font-size: 20px;
-  line-height: 1;
   flex-shrink: 0;
 }
 
@@ -104,88 +76,9 @@
   color: var(--text);
   box-shadow: var(--shadow-sm);
 }
-
-/* Мобильный: компактный выпадающий выбор вида (по умолчанию скрыт) */
-.view-switch {
-  position: relative;
-  flex-shrink: 0;
-  display: none;
-}
 .view-ico {
   font-size: 15px;
   line-height: 1;
-}
-.view-switch-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  padding: 6px 10px;
-  border-radius: 9px;
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--text);
-  font-size: 14px;
-}
-.view-switch-btn:hover {
-  background: var(--surface);
-  border-color: var(--border-strong);
-}
-.view-switch-caret {
-  color: var(--text-faint);
-  font-size: 11px;
-  margin-left: 2px;
-}
-.view-switch-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-}
-.view-switch-menu {
-  position: fixed;
-  z-index: 91;
-  min-width: 190px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-md);
-  padding: 4px;
-}
-.view-switch-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  text-align: left;
-  border: none;
-  background: none;
-  border-radius: 7px;
-  padding: 8px 10px;
-  cursor: pointer;
-  font-size: 14px;
-  color: var(--text);
-  white-space: nowrap;
-}
-.view-switch-item:hover {
-  background: var(--surface-2);
-}
-.view-switch-item.active {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-weight: 600;
-}
-.view-switch-check {
-  margin-left: auto;
-  color: var(--accent-strong);
-  font-weight: 700;
-}
-
-.header-members {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: 4px;
 }
 
 .member-filter-btn {
@@ -286,7 +179,7 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--accent);
   color: var(--on-accent);
   font-size: 22px;
@@ -371,7 +264,7 @@
 .login-note code {
   background: var(--surface-2);
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-size: 12.5px;
 }
 
@@ -461,7 +354,7 @@
   align-items: center;
   gap: 5px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 6px 12px;
   font-size: 13px;
   font-weight: 600;
@@ -540,7 +433,7 @@
   margin-bottom: 8px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow-lg);
   padding: 6px;
   max-height: 44vh;
@@ -561,7 +454,7 @@
   padding: 10px 10px;
   border: none;
   background: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font-size: 14.5px;
   color: var(--text);
   text-align: left;
@@ -619,7 +512,7 @@
   max-width: calc(100vw - 32px);
   padding: 10px 12px 10px 16px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-md);
   font-size: 14px;
@@ -656,12 +549,12 @@
 }
 /* В «Заметках» — жёлтая «Добавить заметку» (белый на жёлтом не читается — текст тёмный) */
 .fab.fab-note {
-  background: #facc15;
-  color: #422006;
+  background: var(--note);
+  color: var(--on-note);
   box-shadow: 0 8px 24px rgba(161, 98, 7, 0.35);
 }
 .fab.fab-note:hover {
-  background: #eab308;
+  background: var(--note-hover);
 }
 .fab-plus {
   display: inline-flex;
@@ -674,7 +567,7 @@
 .sheet-grabber-bar {
   width: 40px;
   height: 5px;
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   background: var(--border-strong);
 }
 @keyframes sheet-up {
@@ -823,8 +716,8 @@
   }
   /* В «Заметках» «+» создаёт заметку — жёлтый, как раздел */
   .bottom-nav-add.notes .bottom-nav-add-circle {
-    background: #facc15;
-    color: #422006;
+    background: var(--note);
+    color: var(--on-note);
     box-shadow: 0 4px 12px rgba(161, 98, 7, 0.4);
   }
 
@@ -860,9 +753,9 @@
   --hdr-fg: var(--text);
   --hdr-soft: var(--text-soft);
   --hdr-faint: var(--text-faint);
-  --hdr-fill: rgba(9, 30, 66, 0.08);
+  --hdr-fill: var(--fill);
   --hdr-fill-hover: rgba(9, 30, 66, 0.1);
-  --hdr-active: rgba(9, 30, 66, 0.14);
+  --hdr-active: var(--fill-strong);
   border-bottom-color: rgba(9, 30, 66, 0.1);
 }
 .app-shell.bg-light .app-header .header-search-input::-webkit-search-cancel-button {
@@ -877,7 +770,7 @@
 }
 .app-shell.bg-light .subheader-board .subheader-controls .btn,
 .app-shell.bg-light .subheader-board .subheader-controls .icon-btn {
-  background: rgba(9, 30, 66, 0.08);
+  background: var(--fill);
   color: var(--text);
 }
 .app-shell.bg-light .subheader-board .subheader-controls .btn:hover,

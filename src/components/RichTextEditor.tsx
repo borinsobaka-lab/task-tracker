@@ -14,7 +14,7 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorState, Transaction } from '@tiptap/pm/state'
 import { isBareUrlText, shortenUrl } from '../richText'
-import './modal.css'
+import './card/card.css'
 
 const CHANGE_DEBOUNCE_MS = 700
 

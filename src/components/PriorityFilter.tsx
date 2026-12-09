@@ -2,10 +2,10 @@
 // для всех разделов с задачами (доска, календарь, матрица, регулярное). Можно
 // отметить несколько приоритетов и «Без приоритета»; ничего не отмечено — все задачи.
 
-import { useEffect, useRef, useState } from 'react'
 import type { PriorityKey } from '../priorityFilter'
 import { NO_PRIORITY_COLOR, QUADRANTS } from '../eisenhower'
-import { IcoCheck, IcoChevronDown } from '../icons'
+import { IcoChevronDown } from '../icons'
+import { Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../ui'
 
 const OPTIONS: { key: PriorityKey; title: string; color: string }[] = [
   ...QUADRANTS.map((q) => ({ key: q.key as PriorityKey, title: q.title, color: q.color })),
@@ -19,31 +19,7 @@ export function PriorityFilter({
   value: ReadonlySet<PriorityKey>
   onChange: (f: ReadonlySet<PriorityKey>) => void
 }) {
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
-  const btnRef = useRef<HTMLButtonElement>(null)
-  const popRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!pos) return
-    const close = (e: Event) => {
-      const t = e.target as Node
-      if (popRef.current?.contains(t) || btnRef.current?.contains(t)) return
-      setPos(null)
-    }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPos(null)
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [pos])
-
-  const toggleOpen = () => {
-    if (pos) return setPos(null)
-    const r = btnRef.current!.getBoundingClientRect()
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - 268)), top: r.bottom + 6 })
-  }
+  const pop = useAnchoredPopover()
 
   const toggle = (key: PriorityKey) => {
     const next = new Set(value)
@@ -58,12 +34,12 @@ export function PriorityFilter({
   return (
     <>
       <button
-        ref={btnRef}
+        ref={pop.anchorRef}
         type="button"
         className={'btn prio-filter-btn' + (value.size ? ' active' : '')}
-        onClick={toggleOpen}
+        onClick={pop.toggle}
         aria-haspopup="menu"
-        aria-expanded={!!pos}
+        aria-expanded={pop.isOpen}
         title="Фильтр по приоритету"
       >
         <span className="prio-filter-dots" aria-hidden>
@@ -74,32 +50,26 @@ export function PriorityFilter({
         <span className="prio-filter-label">{label}</span>
         <IcoChevronDown size={14} />
       </button>
-      {pos && (
-        <div className="prio-filter-pop" role="menu" ref={popRef} style={{ left: pos.left, top: pos.top }}>
-          <div className="prio-filter-sep">Показывать приоритеты</div>
-          {OPTIONS.map((o) => {
-            const on = value.has(o.key)
-            return (
-              <button
-                key={o.key}
-                type="button"
-                className={'prio-filter-row' + (on ? ' active' : '')}
-                role="menuitemcheckbox"
-                aria-checked={on}
-                onClick={() => toggle(o.key)}
-              >
-                <span className="prio-dot prio-dot-lg" style={{ background: o.color }} aria-hidden />
-                <span className="prio-filter-name">{o.title}</span>
-                {on && <span className="prio-filter-check"><IcoCheck size={15} /></span>}
-              </button>
-            )
-          })}
+      {pop.pos && (
+        <Popover ref={pop.panelRef} pos={pop.pos} className="prio-filter-pop">
+          <PopoverLabel>Показывать приоритеты</PopoverLabel>
+          {OPTIONS.map((o) => (
+            <PopoverRow
+              key={o.key}
+              role="menuitemcheckbox"
+              active={value.has(o.key)}
+              onClick={() => toggle(o.key)}
+              leading={<span className="prio-dot prio-dot-lg" style={{ background: o.color }} aria-hidden />}
+            >
+              {o.title}
+            </PopoverRow>
+          ))}
           {value.size > 0 && (
-            <button type="button" className="prio-filter-row prio-filter-reset" onClick={() => onChange(new Set())}>
-              <span className="prio-filter-name">Показать все</span>
-            </button>
+            <PopoverRow action onClick={() => onChange(new Set())}>
+              Показать все
+            </PopoverRow>
           )}
-        </div>
+        </Popover>
       )}
     </>
   )
