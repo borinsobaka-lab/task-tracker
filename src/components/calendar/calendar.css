@@ -1237,3 +1237,380 @@
 .cal-event.projected:hover {
   opacity: 0.85;
 }
+
+/* ---------- Встречи из Google / Яндекс Календаря ---------- */
+
+.cal-extcal-btn.has-error {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+@media (max-width: 720px) {
+  .cal-extcal-label {
+    display: none;
+  }
+}
+
+.cal-ext-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.28);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: 1px;
+}
+
+/* Как в Google Календаре: принятые — залиты цветом календаря */
+.cal-event.external,
+.cal-chip.external {
+  background: var(--ext-color);
+  color: #fff;
+  border: none;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+}
+.cal-event.external .cal-event-title,
+.cal-chip.external .cal-chip-title {
+  color: #fff;
+}
+.cal-event.external .cal-event-time {
+  color: rgba(255, 255, 255, 0.82);
+}
+.cal-event.external:hover,
+.cal-chip.external:hover {
+  filter: brightness(0.94);
+  box-shadow: var(--shadow-md);
+}
+/* Ждёт ответа / «возможно» — белые с рамкой цвета календаря */
+.cal-event.external.invited,
+.cal-chip.external.invited,
+.cal-event.external.tentative,
+.cal-chip.external.tentative {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--ext-color), var(--shadow-card);
+}
+.cal-event.external.tentative,
+.cal-chip.external.tentative {
+  background: repeating-linear-gradient(-45deg, var(--surface) 0 6px, color-mix(in srgb, var(--ext-color) 12%, var(--surface)) 6px 12px);
+}
+.cal-event.external.invited .cal-event-title,
+.cal-chip.external.invited .cal-chip-title,
+.cal-event.external.tentative .cal-event-title,
+.cal-chip.external.tentative .cal-chip-title {
+  color: var(--ext-color);
+}
+.cal-event.external.invited .cal-event-time,
+.cal-event.external.tentative .cal-event-time {
+  color: var(--text-soft);
+}
+.cal-event.external.invited .cal-ext-mark,
+.cal-chip.external.invited .cal-ext-mark,
+.cal-event.external.tentative .cal-ext-mark,
+.cal-chip.external.tentative .cal-ext-mark {
+  background: var(--ext-color);
+  color: #fff;
+}
+/* Отклонённые — бледные и зачёркнутые */
+.cal-event.external.declined,
+.cal-chip.external.declined {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.cal-event.external.declined .cal-event-title,
+.cal-chip.external.declined .cal-chip-title {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+.cal-event.external.declined .cal-ext-mark,
+.cal-chip.external.declined .cal-ext-mark {
+  background: var(--border);
+  color: var(--text-soft);
+}
+
+/* ---------- Окно подключения календарей ---------- */
+
+.extcal-modal {
+  max-width: 560px;
+}
+.extcal-lead {
+  margin: 0 0 14px;
+  color: var(--text-soft);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.extcal-loading {
+  display: flex;
+  justify-content: center;
+  padding: 24px;
+}
+.extcal-msg {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.extcal-msg.ok {
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  color: var(--ok);
+}
+.extcal-msg.bad {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+}
+.extcal-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.extcal-block + .extcal-block {
+  margin-top: 12px;
+}
+.extcal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.extcal-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #fff;
+  font-weight: 800;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.extcal-name {
+  font-weight: 600;
+}
+.extcal-status {
+  font-size: 12.5px;
+  color: var(--text-soft);
+  word-break: break-all;
+}
+.extcal-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-soft);
+  line-height: 1.5;
+}
+.extcal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+.extcal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.extcal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* ---------- Окно встречи из внешнего календаря ---------- */
+
+.extev-modal {
+  max-width: 560px;
+}
+.extev-modal .modal-head {
+  align-items: flex-start;
+  margin-bottom: 4px;
+}
+.extev-modal .modal-head h3 {
+  word-break: break-word;
+}
+.extev-when {
+  font-size: 14px;
+  color: var(--text);
+}
+.extev-source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+.extev-source-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.extev-rsvp {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.extev-rsvp-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.extev-rsvp-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.extev-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+.extev-err {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--danger);
+}
+.extev-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.extev-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--text-soft);
+}
+.extev-counts {
+  margin-left: 8px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-faint);
+}
+.extev-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--text-soft);
+  word-break: break-word;
+}
+.extev-row > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.extev-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.extev-join {
+  align-self: flex-start;
+  text-decoration: none;
+}
+.extev-sub {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+.extev-people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.extev-person {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.extev-person-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--border-strong);
+}
+.extev-person.st-accepted .extev-person-dot {
+  background: var(--ok);
+}
+.extev-person.st-declined .extev-person-dot {
+  background: var(--danger);
+}
+.extev-person.st-tentative .extev-person-dot {
+  background: #f5a524;
+}
+.extev-person-text {
+  flex: 1;
+  min-width: 0;
+}
+.extev-person-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  word-break: break-word;
+}
+.extev-person.st-declined .extev-person-name {
+  text-decoration: line-through;
+  color: var(--text-faint);
+}
+.extev-person-mail {
+  font-size: 12.5px;
+  color: var(--text-soft);
+  word-break: break-all;
+}
+.extev-person-status {
+  font-size: 12px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.extev-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-soft);
+}
+.extev-mailall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.extev-desc {
+  font-size: 13.5px;
+  line-height: 1.5;
+  word-break: break-word;
+  white-space: normal;
+}
+.extev-desc p {
+  margin: 0 0 6px;
+}
+.extev-footer {
+  margin-top: 16px;
+  font-size: 13px;
+}
+.extev-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

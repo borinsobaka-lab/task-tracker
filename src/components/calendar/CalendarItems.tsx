@@ -8,6 +8,8 @@ import { AvatarStack, BoardAvatar } from '../Avatar'
 import { HOUR_H, timeRange, yToMin } from './calendarLayout'
 import type { LaidEvent } from './calendarLayout'
 import type { CalendarDrag } from './useCalendarDrag'
+import { PROVIDER_COLOR, PROVIDER_NAME } from '../../externalCalendar'
+import type { ExtEvent } from '../../externalCalendar'
 
 export interface CalItemCtx {
   drag: CalendarDrag
@@ -20,6 +22,9 @@ export interface CalItemCtx {
   openProjected: (c: Card) => void
   onOpenCard: (id: ID) => void
   toggleDone: (c: Card) => void
+  /** Встреча из внешнего календаря (Google, Яндекс); undefined — карточка «Задач» */
+  externalOf: (c: Card) => ExtEvent | undefined
+  openExternal: (ev: ExtEvent) => void
 }
 
 const isMeeting = (c: Card): boolean => c.kind === 'meeting'
@@ -87,9 +92,38 @@ const projectedHandlers = (c: Card, ctx: CalItemCtx) => ({
   },
 })
 
+// ---------- Встречи внешних календарей: только просмотр, по клику — подробности ----------
+
+const extClass = (ev: ExtEvent): string =>
+  ' external' + (ev.myStatus === 'declined' ? ' declined' : ev.myStatus === 'needsAction' ? ' invited' : ev.myStatus === 'tentative' ? ' tentative' : '')
+
+const extProps = (ev: ExtEvent, ctx: CalItemCtx, title: string) => ({
+  'data-testid': 'cal-external',
+  style: { '--ext-color': ev.color || PROVIDER_COLOR[ev.provider] } as React.CSSProperties,
+  title: `${title}\n${PROVIDER_NAME[ev.provider]}${ev.myStatus === 'needsAction' ? ' · ждёт ответа' : ''}`,
+  onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
+  onClick: (e: React.MouseEvent) => {
+    e.stopPropagation()
+    ctx.openExternal(ev)
+  },
+})
+
+const ExtMark = ({ ev }: { ev: ExtEvent }) => (
+  <span className="cal-ext-mark" aria-label={PROVIDER_NAME[ev.provider]}>{ev.provider === 'google' ? 'G' : 'Я'}</span>
+)
+
 // ---------- Чип «весь день» ----------
 
 export function CalChip({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
+  const ext = ctx.externalOf(c)
+  if (ext) {
+    return (
+      <div className={'cal-chip' + extClass(ext)} {...extProps(ext, ctx, c.title)}>
+        <ExtMark ev={ext} />
+        <span className="cal-chip-title">{c.title}</span>
+      </div>
+    )
+  }
   const projected = ctx.projectedTitle(c)
   if (projected !== undefined) {
     return (
@@ -147,6 +181,22 @@ export function CalEvent({ ev, dayIdx, past, ctx }: { ev: LaidEvent; dayIdx: num
     width: `calc(${100 / ev.cols}% - 5px)`,
     ...colorVars(c),
   } as React.CSSProperties
+
+  const ext = ctx.externalOf(c)
+  if (ext) {
+    const props = extProps(ext, ctx, `${c.title}\n${label}`)
+    return (
+      <div className={cls('cal-event', { compact, past }) + extClass(ext)} {...props} style={{ ...style, ...props.style }}>
+        <div className="cal-event-toprow">
+          <div className="cal-event-title">
+            <ExtMark ev={ext} />
+            {c.title}
+          </div>
+        </div>
+        <div className="cal-event-time">{label}</div>
+      </div>
+    )
+  }
 
   const projected = ctx.projectedTitle(c, `\n${label}`)
   if (projected !== undefined) {
