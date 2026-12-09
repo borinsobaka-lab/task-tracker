@@ -1598,3 +1598,26 @@ test('уведомления: события задачи и @-упоминан�
   await page.getByRole('button', { name: 'Прочитать все' }).click()
   await expect(page.locator('.notif-badge')).toHaveCount(0)
 })
+
+test('доска: в длинной колонке карточки не сжимаются и не наезжают друг на друга', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 })
+  const cards: [string, string, number, string][] = Array.from({ length: 25 }, (_, i) => [`c${i}`, `Выполненная задача номер ${i} с длинным названием в две строки`, 0, 'boris'])
+  await seedBoards(page, ['Альфа'], cards)
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('tt.local.data')!)
+    for (const c of Object.values(d.cards) as { done?: boolean; priority?: string }[]) {
+      c.done = true
+      c.priority = 'q1'
+    }
+    localStorage.setItem('tt.local.data', JSON.stringify(d))
+    localStorage.setItem('tt.local.rev', String(Number(localStorage.getItem('tt.local.rev') ?? '1') + 1))
+  })
+  await page.reload()
+  const boxes = page.locator('.board-card')
+  await expect(boxes).toHaveCount(25)
+  const rects = await boxes.evaluateAll((els) => els.map((e) => ({ h: e.getBoundingClientRect().height, sh: e.scrollHeight, top: e.getBoundingClientRect().top, bottom: e.getBoundingClientRect().bottom })))
+  for (let i = 0; i < rects.length; i++) {
+    expect(rects[i].sh).toBeLessThanOrEqual(Math.ceil(rects[i].h) + 1) // содержимое помещается в карточку
+    if (i) expect(rects[i].top).toBeGreaterThanOrEqual(rects[i - 1].bottom) // не наезжает на предыдущую
+  }
+})
