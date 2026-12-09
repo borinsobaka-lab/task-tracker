@@ -5,6 +5,7 @@ import { produce } from 'immer'
 import { nextOccurrence } from '../recurrence'
 import { clamp, nowISO, toDateKey, uid } from '../utils'
 import { MAX_DONE_INSTANCES, makeInstance, applySharedToInstances, SERIES_SHARED_KEYS, isTaskSeries, syncTaskSeriesFromCard } from './seriesSync'
+import { backTarget, settleMirror } from '../automation'
 import { touch, pushComment, editComment, dropComment } from './helpers'
 import type { StoreCtx } from './context'
 import type { CardActions } from './types'
@@ -144,11 +145,22 @@ export function cardsActions(ctx: StoreCtx): CardActions {
           mirror.columnId = to.id
           touch(mirror)
           touch(to)
-          // Зеркало в «Готово» своей доски — задача выполнена и на исходной доске
-          // переезжает в её последний этап; зеркало из «Готово» обратно — отметка снимается
           const task = d.cards[mirror.cardId]
           if (task && !task.deleted) {
-            if (!task.done && isDoneColumn(d, to)) {
+            const target = backTarget(d, mirror, to.id)
+            if (target) {
+              // Обратное соответствие правила: задача переезжает в указанный этап своей доски
+              const from = d.columns.find((c) => c.id === task.columnId && c.cardIds.includes(task.id))
+              if (from && from.id !== target.id) moveBetween(task, from, target)
+              const done = isDoneColumn(d, target)
+              if (done !== !!task.done) {
+                task.done = done
+                if (done) engine.requestCelebrate()
+              }
+              touch(task)
+            } else if (!task.done && isDoneColumn(d, to)) {
+              // Зеркало в «Готово» своей доски — задача выполнена и на исходной доске
+              // переезжает в её последний этап; зеркало из «Готово» обратно — отметка снимается
               task.done = true
               moveToDone(d, task)
               touch(task)
@@ -158,6 +170,7 @@ export function cardsActions(ctx: StoreCtx): CardActions {
               moveOutOfDone(d, task)
               touch(task)
             }
+            settleMirror(d, mirror)
           }
           return
         }
