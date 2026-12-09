@@ -73,3 +73,25 @@ export function boardBgKey(boardId: string): string {
 export function legacyBgKey(boardId: string): string {
   return 'p:' + boardId
 }
+
+type BgLookup = (key: string) => string | undefined
+
+/** Фон доски, как он показан на самой доске (не выбран — фон по умолчанию) */
+export function boardBackgroundOf(lookup: BgLookup, boardId: string): BoardBackground {
+  return findBoardBackground(lookup(boardBgKey(boardId)) ?? lookup(legacyBgKey(boardId)))
+}
+
+const ACCENTS = ['#579dff', '#4bce97', '#f5cd47', '#fea362', '#f87168', '#9f8fef', '#6cc3e0', '#94c748', '#e774bb']
+const hash = (s: string): number => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)
+
+/** Цвет доски для меток (зеркала, уведомления): цвет фона, а если фон не выбран —
+ *  свой цвет по id, чтобы доски различались */
+export function boardAccentOf(lookup: BgLookup, boardId: string): { css: string; solid: string; light: boolean } {
+  const id = lookup(boardBgKey(boardId)) ?? lookup(legacyBgKey(boardId))
+  if (id) {
+    const bg = findBoardBackground(id)
+    return { css: bg.css, solid: bg.solid, light: !!bg.light }
+  }
+  const c = ACCENTS[hash(boardId) % ACCENTS.length]
+  return { css: c, solid: c, light: true }
+}

@@ -7,12 +7,11 @@ import { DndContext, DragOverlay, MeasuringStrategy } from '@dnd-kit/core'
 import { useBoard } from '../../store'
 import type { Card } from '../../types'
 import type { ViewProps } from '../../viewProps'
-import { matchesPriority, priorityForNew } from '../../priorityFilter'
 import { SubHeader } from '../SubHeader'
 import { BoardPicker } from '../BoardPicker'
 import { BoardFilters } from './BoardFilters'
 import { BoardColumn } from './BoardColumn'
-import { CardContent, cardClassName, cardStyle } from './BoardCard'
+import { CardContent, cardClassName } from './BoardCard'
 import { AddColumn } from './Composers'
 import { useBoardDnd } from './useBoardDnd'
 import './board.css'
@@ -22,8 +21,6 @@ const MEASURING = { droppable: { strategy: MeasuringStrategy.Always } }
 export function BoardView({
   memberFilter,
   onMemberFilterChange,
-  priorityFilter: prioFilter,
-  onPriorityFilterChange,
   onOpenCard,
   boardSel,
   onBoardSelChange,
@@ -33,18 +30,14 @@ export function BoardView({
   const boardId = boardSel
   const columns = store.columnsOf(boardId)
 
-  // Отмечен ровно один приоритет — новые карточки создаём сразу с ним, иначе они бы пропадали
-  const newPriority = priorityForNew(prioFilter)
-
   const matchesFilter = useCallback(
     // Встречи, блоки и экземпляры регулярных задач на доске не показываем
     (card: Card) =>
       card.kind !== 'meeting' &&
       card.kind !== 'block' &&
       !card.seriesId &&
-      (memberFilter.size === 0 || card.assigneeIds.some((id) => memberFilter.has(id))) &&
-      matchesPriority(prioFilter, card.priority),
-    [memberFilter, prioFilter],
+      (memberFilter.size === 0 || card.assigneeIds.some((id) => memberFilter.has(id))),
+    [memberFilter],
   )
 
   const { activeCardId, activeItem, suppressClickRef, itemsFor, dndProps } = useBoardDnd(columns, matchesFilter)
@@ -60,8 +53,6 @@ export function BoardView({
           <BoardFilters
             memberFilter={memberFilter}
             onMemberFilterChange={onMemberFilterChange}
-            priorityFilter={prioFilter}
-            onPriorityFilterChange={onPriorityFilterChange}
           />
         }
       >
@@ -78,7 +69,6 @@ export function BoardView({
               cardDragActive={activeCardId !== null}
               suppressClickRef={suppressClickRef}
               onOpenCard={onOpenCard}
-              newPriority={newPriority}
               index={i}
               total={columns.length}
             />
@@ -87,7 +77,7 @@ export function BoardView({
         </div>
         <DragOverlay>
           {activeItem ? (
-            <div className={cardClassName(activeItem) + ' card-overlay'} style={cardStyle(activeItem)}>
+            <div className={cardClassName(activeItem) + ' card-overlay'}>
               <CardContent item={activeItem} members={store.members} />
             </div>
           ) : null}

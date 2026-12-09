@@ -173,7 +173,6 @@ export const TimelineView = forwardRef<TimelineHandle, TimelineViewProps>(functi
                 {it.done && <IcoCheck size={12} color="currentColor" />}
               </span>
             ))}
-          {it.priorityColor && <span className="cal-event-prio" style={{ background: it.priorityColor }} title="Приоритет" />}
         </div>
         <div className="tl-card-main">
           <div className="tl-card-title">

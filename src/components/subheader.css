@@ -65,48 +65,12 @@
   }
 }
 
-/* Фильтр по приоритету (во всех разделах с задачами) */
-.prio-filter-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 240px;
-  padding: 0 10px;
-  font-weight: 600;
-}
-.prio-filter-btn.active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-}
-.prio-filter-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.prio-filter-dots {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex-shrink: 0;
-}
-.prio-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.prio-dot-lg {
-  width: 12px;
-  height: 12px;
-  margin: 0 5px;
-}
+
 /* ---------- Панель доски (как шапка доски в Trello) ----------
    Полупрозрачная тёмная полоса поверх фона доски, кнопки — светлые
    полупрозрачные с белым текстом. */
 .subheader.subheader-board {
-  background: rgba(0, 0, 0, 0.16);
+  background: rgba(0, 0, 0, 0.34);
   border-bottom: none;
   color: #ffffff;
 }
@@ -130,10 +94,7 @@
   border-color: transparent;
   color: #ffffff;
 }
-.subheader-board .prio-filter-btn.active {
-  background: #ffffff;
-  color: var(--text);
-}
+
 .subheader-board .member-filter-btn {
   border-color: rgba(255, 255, 255, 0.6);
 }
@@ -143,7 +104,7 @@
 
 /* ---------- Шапка доски в духе Trello ----------
    Слева — название доски крупным белым текстом со стрелкой и «⋯» настроек, справа —
-   кнопка «Фильтры» (ответственные и приоритет); фон — в настройках доски. */
+   кнопка «Фильтры» (ответственные); фон — в настройках доски. */
 .subheader.subheader-board {
   min-height: 56px;
   padding: 8px 12px 8px 16px;
@@ -166,14 +127,11 @@
   margin-left: auto;
   margin-right: 6px;
 }
-.subheader-board .prio-filter-btn {
-  order: 2;
-  margin-top: 0;
-}
+
 .subheader-board .board-pick-settings {
   order: 1;
 }
-/* Справа — кнопка «Фильтры» (ответственные и приоритет) */
+/* Справа — кнопка «Фильтры» (ответственные) */
 .subheader-board .subheader-right .board-filters-btn {
   height: 32px;
   background: var(--fill-on-dark);

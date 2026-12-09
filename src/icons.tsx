@@ -72,6 +72,8 @@ export interface IconProps {
   color?: string
   strokeWidth?: number
   className?: string
+  /** Заливка (для «закрашенной» звёздочки) */
+  fill?: string
   'aria-hidden'?: boolean | 'true' | 'false'
 }
 
@@ -90,7 +92,6 @@ function duotone(name: keyof typeof SOLAR): ComponentType<IconProps> {
 
 export const IcoNavBoard = duotone('SliderVertical')
 export const IcoNavCalendar = duotone('Calendar')
-export const IcoNavMatrix = duotone('Widget')
 export const IcoNavRecurring = duotone('RepeatOneMinimalistic')
 export const IcoNavNotes = duotone('Notebook')
 
@@ -98,8 +99,8 @@ export const IcoNavNotes = duotone('Notebook')
 
 /** Иконка Lucide с нашим размером по умолчанию; цвет наследуется (currentColor). */
 function lucide(Icon: LucideIcon, defaultSize = 18, defaultStroke = 2): ComponentType<IconProps> {
-  return function LucideIco({ size = defaultSize, color = 'currentColor', strokeWidth = defaultStroke, className }: IconProps) {
-    return <Icon size={size} color={color} strokeWidth={strokeWidth} className={className} aria-hidden="true" />
+  return function LucideIco({ size = defaultSize, color = 'currentColor', strokeWidth = defaultStroke, className, fill }: IconProps) {
+    return <Icon size={size} color={color} strokeWidth={strokeWidth} className={className} fill={fill ?? 'none'} aria-hidden="true" />
   }
 }
 

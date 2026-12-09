@@ -33,7 +33,6 @@ export function seriesActions(ctx: StoreCtx): SeriesActions {
           checklist: (input.checklist ?? [])
             .filter((i) => i.text.trim())
             .map((i) => ({ id: i.id, text: i.text.trim(), done: false, updatedAt: ts })),
-          ...(input.priority ? { priority: input.priority } : {}),
           createdAt: ts,
           updatedAt: ts,
         }
@@ -76,10 +75,6 @@ export function seriesActions(ctx: StoreCtx): SeriesActions {
               const old = prev.get(i.id)
               return { id: i.id, text, done: false, updatedAt: old && old.text === text ? old.updatedAt : ts }
             })
-        }
-        if ('priority' in input) {
-          if (input.priority) s.priority = input.priority
-          else delete s.priority
         }
         touch(s)
         // Общие поля — во все активные экземпляры (галочки чек-листа сохраняются)

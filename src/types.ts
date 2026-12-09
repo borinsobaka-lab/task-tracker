@@ -16,6 +16,8 @@ export interface Member {
   /** Сохранённые фильтры этого участника (восстанавливаются при входе на любом устройстве).
    *  Пустой список / нет поля — «все». */
   filters?: { members?: ID[]; boards?: ID[] }
+  /** Отмеченные звёздочкой доски (в окне выбора доски — сверху) */
+  starredBoards?: ID[]
   archived?: boolean
   createdAt: string // ISO
   updatedAt: string
@@ -105,22 +107,10 @@ export interface Series {
    *  и её экземпляров, а галочки у каждого повторения свои. Нет поля — старая серия,
    *  чек-лист ещё не перенесён из экземпляра. */
   checklist?: ChecklistItem[]
-  /** Приоритет регулярной задачи (общий у серии и её экземпляров) */
-  priority?: EisenhowerQuadrant
   deleted?: boolean
   createdAt: string
   updatedAt: string
 }
-
-/**
- * Квадрант матрицы Эйзенхауэра (приоритет):
- *  - q1 — срочно и важно (красный)
- *  - q2 — важно, не срочно (жёлтый)
- *  - q3 — срочно, не важно (синий)
- *  - q4 — не срочно, не важно (зелёный)
- * Отсутствует — задача ещё не распределена по приоритету.
- */
-export type EisenhowerQuadrant = 'q1' | 'q2' | 'q3' | 'q4'
 
 export interface Card {
   id: ID
@@ -129,8 +119,6 @@ export interface Card {
   kind?: CardKind
   /** Ссылка на созвон (только у встреч) */
   meetingUrl?: string
-  /** Приоритет по матрице Эйзенхауэра (если распределён) */
-  priority?: EisenhowerQuadrant
   /** Доска (id из BoardData.boards), на которой лежит задача. Видимость задачи — как у доски. */
   boardId: ID
   /** Если задан — это экземпляр повторяющейся задачи (серии) */

@@ -10,19 +10,19 @@ import { isLiveTimelineHash, parseTimelineHash } from '../timelineShare'
 const chunks = {
   board: () => import('../components/board/BoardView'),
   calendar: () => import('../components/calendar/CalendarView'),
-  matrix: () => import('../components/EisenhowerView'),
   recurring: () => import('../components/RecurringView'),
   notes: () => import('../components/NotesView'),
   card: () => import('../components/card/CardModal'),
   settings: () => import('../components/SettingsModal'),
+  boardSwitcher: () => import('../components/BoardSwitcher'),
 }
 
 export const BoardView = lazy(() => chunks.board().then((m) => ({ default: m.BoardView })))
 export const CalendarView = lazy(() => chunks.calendar().then((m) => ({ default: m.CalendarView })))
-export const EisenhowerView = lazy(() => chunks.matrix().then((m) => ({ default: m.EisenhowerView })))
 export const RecurringView = lazy(() => chunks.recurring().then((m) => ({ default: m.RecurringView })))
 export const NotesView = lazy(() => chunks.notes().then((m) => ({ default: m.NotesView })))
 export const CardModal = lazy(() => chunks.card().then((m) => ({ default: m.CardModal })))
+export const BoardSwitcher = lazy(() => chunks.boardSwitcher().then((m) => ({ default: m.BoardSwitcher })))
 export const SettingsModal = lazy(() => chunks.settings().then((m) => ({ default: m.SettingsModal })))
 export const PasswordScreen = lazy(() => import('../components/PasswordScreen').then((m) => ({ default: m.PasswordScreen })))
 export const EmailLoginScreen = lazy(() => import('../components/EmailLoginScreen').then((m) => ({ default: m.EmailLoginScreen })))

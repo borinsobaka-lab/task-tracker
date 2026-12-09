@@ -27,12 +27,12 @@
 /* Шапка чёрная, чтобы не сливаться с рабочей областью: светлые монохромные иконки
    и подписи, активный раздел — в своём цвете. Цвета элементов — в header.css (--hdr-*). */
 .app-header {
-  --hdr-bg: rgba(0, 0, 0, 0.32);
+  --hdr-bg: rgba(0, 0, 0, 0.14);
   --hdr-fg: #ffffff;
   --hdr-soft: rgba(255, 255, 255, 0.86);
   --hdr-faint: rgba(255, 255, 255, 0.66);
   --hdr-fill: var(--fill-on-dark);
-  --hdr-fill-hover: var(--fill-on-dark);
+  --hdr-fill-hover: var(--fill-on-dark-hover);
   --hdr-active: rgba(255, 255, 255, 0.3);
   height: var(--header-h);
   display: flex;
@@ -67,7 +67,7 @@
   padding: 5px 14px;
   border-radius: 9px;
   cursor: pointer;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-soft);
   white-space: nowrap;
 }
@@ -683,7 +683,7 @@
   }
   .bottom-nav-label {
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1;
   }
 

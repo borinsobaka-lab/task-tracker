@@ -19,7 +19,6 @@ export interface TLItem {
   durationMin?: number
   kind?: string // 'meeting' — встреча
   done?: boolean
-  priorityColor?: string
   members: TLMember[]
 }
 

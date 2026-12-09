@@ -1,10 +1,9 @@
 // Быстрое добавление задачи на мобильном: компактный лист над клавиатурой.
-// Поля: заголовок, описание, приоритет, статус (колонка), дата, ответственный.
+// Поля: заголовок, описание, статус (колонка), дата, ответственный.
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useBoard } from '../store'
-import type { Card, EisenhowerQuadrant, ID } from '../types'
-import { QUADRANT_COLOR, QUADRANTS } from '../eisenhower'
+import type { Card, ID } from '../types'
 import { fmtDayMonth, parseDateKey } from '../utils'
 import { IcoCheck, IcoPlus } from '../icons'
 import { Avatar } from './Avatar'
@@ -35,7 +34,7 @@ function useKeyboardOffset(): number {
   return offset
 }
 
-type Pop = null | 'prio' | 'status' | 'date' | 'who'
+type Pop = null | 'status' | 'date' | 'who'
 
 /** boardId — доска, на которую попадёт задача; выбирается этап этой доски */
 export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () => void }) {
@@ -46,7 +45,6 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [priority, setPriority] = useState<EisenhowerQuadrant | undefined>(undefined)
   const [columnId, setColumnId] = useState<ID>(todoCol?.id ?? '')
   const [date, setDate] = useState('')
   const [assigneeIds, setAssigneeIds] = useState<ID[]>([])
@@ -71,7 +69,6 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
     if (date) patch.date = date
     if (assigneeIds.length) patch.assigneeIds = assigneeIds
     if (Object.keys(patch).length) store.updateCard(id, patch)
-    if (priority) store.setPriority(id, priority)
     onClose()
   }
 
@@ -112,10 +109,6 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
         />
 
         <div className="qa-controls">
-          <button type="button" className={'qa-chip' + (priority ? ' on' : '')} onClick={() => setPop(pop === 'prio' ? null : 'prio')}>
-            <span className="qa-dot" style={{ background: priority ? QUADRANT_COLOR[priority] : 'var(--border-strong)' }} />
-            Приоритет
-          </button>
           <button type="button" className="qa-chip" onClick={() => setPop(pop === 'status' ? null : 'status')}>
             {column?.color && <span className="qa-dot" style={{ background: column.color }} />}
             {column?.title ?? 'Статус'}
@@ -136,21 +129,6 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
             <IcoCheck size={20} color="currentColor" />
           </button>
         </div>
-
-        {pop === 'prio' && (
-          <div className="qa-pop">
-            {QUADRANTS.map((q) => (
-              <button key={q.key} type="button" className={'qa-pop-item' + (priority === q.key ? ' on' : '')} onClick={() => { setPriority(q.key); setPop(null) }}>
-                <span className="qa-dot" style={{ background: q.color }} />
-                {q.title}
-              </button>
-            ))}
-            <button type="button" className={'qa-pop-item' + (!priority ? ' on' : '')} onClick={() => { setPriority(undefined); setPop(null) }}>
-              <span className="qa-dot none" />
-              Без приоритета
-            </button>
-          </div>
-        )}
         {pop === 'status' && (
           <div className="qa-pop">
             {columns.map((c) => (

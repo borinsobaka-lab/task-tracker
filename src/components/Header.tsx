@@ -3,9 +3,8 @@ import type { ComponentType, CSSProperties } from 'react'
 import type { ViewKind } from '../viewProps'
 import { useBoard } from '../store'
 import type { ID } from '../types'
-import { QUADRANT_COLOR, QUADRANT_LABEL } from '../eisenhower'
 import { cardMatchesQuery } from '../utils'
-import { IcoNavBoard, IcoNavCalendar, IcoNavMatrix, IcoNavNotes, IcoNavRecurring, IcoPlus, IcoSearch, IcoSettings } from '../icons'
+import { IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavRecurring, IcoPlus, IcoSearch, IcoSettings } from '../icons'
 import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
 import './header.css'
@@ -23,7 +22,6 @@ const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
 const VIEWS: { key: ViewKind; label: string; Icon: ComponentType<IconProps>; color: string }[] = [
   { key: 'board', label: 'Доска', Icon: IcoNavBoard, color: '#3b82f6' }, // синий
   { key: 'calendar', label: 'Календарь', Icon: IcoNavCalendar, color: '#f97316' }, // оранжевый
-  { key: 'matrix', label: 'Матрица', Icon: IcoNavMatrix, color: '#ef4444' }, // красный
   { key: 'recurring', label: 'Повтор', Icon: IcoNavRecurring, color: '#22c55e' }, // зелёный
   { key: 'notes', label: 'Заметки', Icon: IcoNavNotes, color: NOTES_COLOR }, // жёлтый, как у Apple Notes
 ]
@@ -163,7 +161,7 @@ export function BottomNav({
 }
 
 /**
- * Табы досок в шапке (календарь, матрица, повтор, заметки): по логотипу на каждую
+ * Табы досок в шапке (календарь, повтор, заметки): по логотипу на каждую
  * доску и таб «Все». Это набор, как и фильтр участников: можно выбрать одну доску,
  * несколько (клик включает и выключает) или «Все» (пустой набор). В разделе
  * «Доска» не показываются — там открыта одна доска.
@@ -281,11 +279,6 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
                 {column.color && <span className="search-status-dot" style={{ background: column.color }} />}
                 {column.title}
               </span>
-              {card.priority && (
-                <span className="search-result-prio" style={{ color: QUADRANT_COLOR[card.priority] }} title="Приоритет">
-                  ● {QUADRANT_LABEL[card.priority]}
-                </span>
-              )}
             </span>
           </button>
         ))

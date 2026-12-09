@@ -7,7 +7,7 @@ import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useBoard } from '../../store'
 import type { BoardItem } from '../../store'
-import type { Column, EisenhowerQuadrant, ID, Member } from '../../types'
+import type { Column, ID, Member } from '../../types'
 import { BoardCard } from './BoardCard'
 import { ColumnMenu } from './ColumnMenu'
 import { AddCard } from './Composers'
@@ -19,7 +19,6 @@ export function BoardColumn({
   cardDragActive,
   suppressClickRef,
   onOpenCard,
-  newPriority,
   index,
   total,
 }: {
@@ -31,7 +30,6 @@ export function BoardColumn({
   suppressClickRef: MutableRefObject<boolean>
   onOpenCard: (id: ID) => void
   /** Приоритет для новых карточек (когда фильтр оставил ровно один) */
-  newPriority?: EisenhowerQuadrant
   /** Место этапа на доске — для пунктов «Сдвинуть влево/вправо» */
   index: number
   total: number
@@ -109,7 +107,7 @@ export function BoardColumn({
       </SortableContext>
 
       <div className="board-col-footer">
-        <AddCard columnId={column.id} priority={newPriority} />
+        <AddCard columnId={column.id} />
       </div>
     </section>
   )

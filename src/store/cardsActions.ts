@@ -213,15 +213,6 @@ export function cardsActions(ctx: StoreCtx): CardActions {
           return
         }
       }),
-    setPriority: (id, priority) =>
-      engine.update((d) => {
-        const card = d.cards[id]
-        if (!card || card.deleted) return
-        if (priority) card.priority = priority
-        else delete card.priority
-        touch(card)
-        if (card.seriesId) syncTaskSeriesFromCard(d, card)
-      }),
     addChecklistItem: (cardId, text) =>
       engine.update((d) => {
         const card = d.cards[cardId]

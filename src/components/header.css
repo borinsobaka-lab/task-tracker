@@ -53,7 +53,7 @@
 }
 .project-tab-all {
   padding: 0 12px;
-  font-weight: 500;
+  font-weight: 600;
   font-size: 13px;
   white-space: nowrap;
 }
@@ -159,10 +159,6 @@
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
-}
-.search-result-prio {
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 /* Полноэкранный поиск (мобильный) */
@@ -297,7 +293,7 @@
   background: transparent;
   color: var(--text-soft);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   box-shadow: none;
@@ -357,12 +353,16 @@
   gap: 5px;
   border-radius: var(--radius-btn);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   box-shadow: none;
   flex-shrink: 0;
+  /* Серая полупрозрачная, как поиск и «Фильтры», — не бросается в глаза */
+  background: var(--hdr-fill);
+  color: var(--hdr-fg);
 }
 .app-header .fab.header-create:hover {
   transform: none;
+  background: var(--hdr-fill-hover);
 }
 .header-right .sync-status {
   min-width: 0;
@@ -372,6 +372,14 @@
   /* Место под плавающую панель разделов */
   .app-main {
     padding-bottom: 66px;
+  }
+  /* Доска — до самого низа экрана: полоса прокрутки внизу, под панелью разделов,
+     а колонки заканчиваются над панелью (отступ внутри ленты) */
+  .app-main:has(> .board) {
+    padding-bottom: 0;
+  }
+  .app-main > .board {
+    padding-bottom: 78px;
   }
 }
 

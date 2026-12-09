@@ -66,7 +66,7 @@ export function BoardPicker({ value, onChange }: { value: string; onChange: (sel
 }
 
 /** Создание доски (название, аватарка, участники) и её настройка. Доступно любому участнику. */
-function BoardEditor({
+export function BoardEditor({
   board,
   onClose,
   onCreated,

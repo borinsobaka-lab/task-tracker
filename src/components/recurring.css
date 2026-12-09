@@ -39,8 +39,7 @@
   gap: 10px;
   background: var(--surface);
   border: 1px solid var(--border);
-  /* Регулярные задачи не распределяются по приоритетам — полоса всегда серая
-     (как у нераспределённых в матрице) */
+  /* Полоса слева всегда серая */
   border-left: 4px solid var(--border-strong);
   border-radius: var(--radius-sm);
   padding: 8px 10px;
@@ -134,7 +133,6 @@
 
 /* ---------- Редактор ---------- */
 
-
 .rec-members {
   display: flex;
   flex-wrap: wrap;
@@ -150,6 +148,7 @@
   background: var(--surface);
   cursor: pointer;
   font-size: 13px;
+  font-weight: 600;
 }
 .rec-member.on {
   border-color: var(--accent);
@@ -243,14 +242,13 @@
   flex: 1;
 }
 
-
 @media (max-width: 640px) {
   .rec-monthdays {
     grid-template-columns: repeat(6, 1fr);
   }
 }
 
-/* Чек-лист и приоритет в форме регулярной задачи */
+/* Чек-лист в форме регулярной задачи */
 .rec-checklist {
   display: flex;
   flex-direction: column;
@@ -281,17 +279,4 @@
   background: var(--surface-2);
   color: var(--danger);
 }
-.rec-prio {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.rec-prio-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex: none;
-}
-.rec-prio .rec-member {
-  padding: 6px 12px;
-}
+
