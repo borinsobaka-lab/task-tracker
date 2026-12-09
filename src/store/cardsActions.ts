@@ -94,6 +94,23 @@ export function cardsActions(ctx: StoreCtx): CardActions {
       }),
     moveCard: (id, toColumnId, toIndex) =>
       engine.update((d) => {
+        const mirror = d.mirrors?.[id]
+        if (mirror) {
+          // Зеркало двигается только по этапам своей доски; сама задача не меняется
+          const to = d.columns.find((c) => c.id === toColumnId && !c.deleted && c.boardId === mirror.boardId)
+          if (mirror.deleted || !to) return
+          for (const col of d.columns) {
+            if (col.cardIds.includes(id)) {
+              col.cardIds = col.cardIds.filter((x) => x !== id)
+              touch(col)
+            }
+          }
+          to.cardIds.splice(clamp(toIndex, 0, to.cardIds.length), 0, id)
+          mirror.columnId = to.id
+          touch(mirror)
+          touch(to)
+          return
+        }
         const card = d.cards[id]
         const to = d.columns.find((c) => c.id === toColumnId && !c.deleted)
         if (!card || card.deleted || !to) return

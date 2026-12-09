@@ -47,8 +47,7 @@ export function BoardView({
     [memberFilter, prioFilter],
   )
 
-  const { activeCardId, suppressClickRef, cardsFor, dndProps } = useBoardDnd(columns, matchesFilter)
-  const activeCard = activeCardId ? store.card(activeCardId) ?? null : null
+  const { activeCardId, activeItem, suppressClickRef, itemsFor, dndProps } = useBoardDnd(columns, matchesFilter)
 
   return (
     <>
@@ -68,7 +67,7 @@ export function BoardView({
             <BoardColumn
               key={col.id}
               column={col}
-              cards={cardsFor(col)}
+              items={itemsFor(col)}
               members={store.members}
               cardDragActive={activeCardId !== null}
               suppressClickRef={suppressClickRef}
@@ -81,9 +80,9 @@ export function BoardView({
           {boardId && <AddColumn boardId={boardId} />}
         </div>
         <DragOverlay>
-          {activeCard ? (
-            <div className={cardClassName(activeCard) + ' card-overlay'} style={cardStyle(activeCard)}>
-              <CardContent card={activeCard} members={store.members} />
+          {activeItem ? (
+            <div className={cardClassName(activeItem) + ' card-overlay'} style={cardStyle(activeItem)}>
+              <CardContent item={activeItem} members={store.members} />
             </div>
           ) : null}
         </DragOverlay>

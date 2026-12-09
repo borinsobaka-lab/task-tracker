@@ -6,14 +6,15 @@ import type { CSSProperties, MutableRefObject } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useBoard } from '../../store'
-import type { Card, Column, EisenhowerQuadrant, ID, Member } from '../../types'
+import type { BoardItem } from '../../store'
+import type { Column, EisenhowerQuadrant, ID, Member } from '../../types'
 import { BoardCard } from './BoardCard'
 import { ColumnMenu } from './ColumnMenu'
 import { AddCard } from './Composers'
 
 export function BoardColumn({
   column,
-  cards,
+  items,
   members,
   cardDragActive,
   suppressClickRef,
@@ -23,7 +24,8 @@ export function BoardColumn({
   total,
 }: {
   column: Column
-  cards: Card[]
+  /** Задачи этапа и зеркала задач других досок */
+  items: BoardItem[]
   members: Member[]
   cardDragActive: boolean
   suppressClickRef: MutableRefObject<boolean>
@@ -86,23 +88,23 @@ export function BoardColumn({
           </h3>
         )}
         <span className="board-col-count" title="Карточек в колонке">
-          {cards.length}
+          {items.length}
         </span>
-        <ColumnMenu column={column} count={cards.length} index={index} total={total} onRename={startEdit} />
+        <ColumnMenu column={column} count={items.length} index={index} total={total} onRename={startEdit} />
       </div>
 
-      <SortableContext items={cards.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
         <div className="board-col-cards">
-          {cards.map((card) => (
+          {items.map((item) => (
             <BoardCard
-              key={card.id}
-              card={card}
+              key={item.id}
+              item={item}
               members={members}
               suppressClickRef={suppressClickRef}
-              onOpen={() => onOpenCard(card.id)}
+              onOpen={() => onOpenCard(item.card.id)}
             />
           ))}
-          {cards.length === 0 && cardDragActive && <div className="board-drop-hint">Перетащите карточку сюда</div>}
+          {items.length === 0 && cardDragActive && <div className="board-drop-hint">Перетащите карточку сюда</div>}
         </div>
       </SortableContext>
 

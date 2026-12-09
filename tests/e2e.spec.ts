@@ -1500,3 +1500,55 @@ test('вход по почте: письмо с кодом, вход без вы
   await page.reload()
   await expect(page.locator('.board-card', { hasText: 'Задача из GitHub' })).toBeVisible()
 })
+
+test('доска: дублирование — этапы, фон и иконка без задач, название с «копия»', async ({ page }) => {
+  await seedBoards(page, ['Альфа'], [['c0', 'Задача Альфы', 0, 'boris']])
+  await page.getByRole('button', { name: 'Настроить доску' }).click()
+  await page.getByRole('dialog', { name: 'Настройки доски' }).getByRole('button', { name: 'Дублировать доску' }).click()
+  await expect(page.locator('.board-pick-btn')).toContainText('Альфа (копия)')
+  await expect(page.locator('.board-col-title')).toHaveText(['Нужно сделать', 'В работе', 'Готово'])
+  await expect(page.locator('.board-card')).toHaveCount(0)
+})
+
+test('автоматизация: задачи, где я ответственный, зеркалом на моей доске', async ({ page }) => {
+  await seedBoards(
+    page,
+    ['Моя', 'Альфа'],
+    [
+      ['c0', 'Задача Альфы', 1, 'boris'],
+      ['c1', 'Чужая задача', 1, 'anya'],
+    ],
+  )
+  await expect(page.locator('.board-pick-btn')).toContainText('Моя')
+  await page.getByRole('button', { name: 'Настроить доску' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Настройки доски' })
+  await dlg.getByRole('tab', { name: /Автоматизация/ }).click()
+  await dlg.getByRole('button', { name: 'Добавить правило' }).click()
+  // Этапы с одинаковыми названиями сопоставлены сразу; «Нужно сделать» ведём в «В работе»
+  const rule = dlg.getByRole('region', { name: 'Правило 1' })
+  await expect(rule.getByLabel('Этап исходной доски')).toHaveCount(3)
+  await rule.getByLabel('Этап этой доски').first().selectOption({ label: 'В работе' })
+  await dlg.getByRole('button', { name: 'Сохранить' }).click()
+
+  const col = (title: string) => page.locator('.board-col', { has: page.locator('.board-col-title', { hasText: title }) })
+  const mirror = col('В работе').locator('.board-card.mirror', { hasText: 'Задача Альфы' })
+  await expect(mirror).toBeVisible()
+  await expect(mirror.locator('.card-mirror-src')).toContainText('Альфа')
+  await expect(page.locator('.board-card', { hasText: 'Чужая задача' })).toHaveCount(0)
+
+  // Задача на исходной доске перешла в «Готово» — зеркало тоже
+  await mirror.click()
+  await page.getByLabel('Этап', { exact: true }).selectOption({ label: 'Готово' })
+  await page.locator('.modal-close').click()
+  await expect(col('Готово').locator('.board-card.mirror', { hasText: 'Задача Альфы' })).toBeVisible()
+
+  // Сняли ответственного — зеркало пропадает
+  await col('Готово').locator('.board-card.mirror').locator('.card-assign-btn').click()
+  await page.locator('.card-assign-row', { hasText: 'Борис' }).click()
+  await expect(page.locator('.board-card', { hasText: 'Задача Альфы' })).toHaveCount(0)
+
+  // На исходной доске задача на месте и без пометки зеркала
+  await page.locator('.board-pick-btn').click()
+  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Альфа' }).click()
+  await expect(col('Готово').locator('.board-card:not(.mirror)', { hasText: 'Задача Альфы' })).toBeVisible()
+})

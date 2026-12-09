@@ -1,6 +1,6 @@
 // Публичный интерфейс хранилища, разбитый по сущностям.
 
-import type { Attachment, BoardData, Card, CardKind, ChecklistItem, Column, CustomBoard, EisenhowerQuadrant, ID, Member, Note, RecurrenceRule, Series } from '../types'
+import type { Attachment, AutomationRule, BoardData, Card, CardKind, ChecklistItem, Column, CustomBoard, EisenhowerQuadrant, ID, Member, Mirror, Note, RecurrenceRule, Series } from '../types'
 import type { SyncStatus } from './syncEngine'
 
 export interface SeriesInput {
@@ -20,6 +20,13 @@ export interface SeriesInput {
   priority?: EisenhowerQuadrant
 }
 
+/** Элемент этапа доски: задача или её зеркало (id элемента — id зеркала) */
+export interface BoardItem {
+  id: ID
+  card: Card
+  mirror?: Mirror
+}
+
 /** Данные и служебное состояние: снимок, участники, видимые карточки */
 export interface StoreCore {
   data: BoardData
@@ -34,6 +41,8 @@ export interface StoreCore {
   /** Карточка по id; карточки закрытых для текущего участника досок не возвращаются */
   card(id: ID): Card | undefined
   cardsInColumn(columnId: ID): Card[]
+  /** Содержимое этапа на доске: свои задачи и зеркала задач других досок, по порядку */
+  boardItems(columnId: ID): BoardItem[]
   /** Живые карточки, ВИДИМЫЕ текущему участнику (задачи закрытых досок скрыты) */
   liveCards(): Card[]
   /** Все живые карточки без фильтра доступа — для системных вещей (публикация таймлайна) */
@@ -59,7 +68,9 @@ export interface BoardActions {
   allBoards: CustomBoard[]
   /** Создать доску с этапами по умолчанию (создатель — текущий участник); возвращает её id */
   addBoard(init: { name: string; icon?: string; memberIds: ID[] }): ID
-  updateBoard(id: ID, patch: { name?: string; icon?: string | undefined; memberIds?: ID[] }): void
+  updateBoard(id: ID, patch: { name?: string; icon?: string | undefined; memberIds?: ID[]; automations?: AutomationRule[] }): void
+  /** Копия доски: этапы, фон, иконка и участники; название с припиской «копия»; без задач. Возвращает id */
+  duplicateBoard(id: ID): ID | undefined
   /** Удалить доску вместе с её колонками и задачами */
   deleteBoard(id: ID): void
   /** Фон доски (id пресета) по ключу доски (см. boardBgKey) */

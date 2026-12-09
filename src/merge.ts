@@ -3,7 +3,7 @@
 // удаления — через надгробия (deleted: true). После слияния доска нормализуется:
 // каждая живая карточка лежит ровно в одной живой колонке.
 
-import type { Attachment, BoardData, Card, ChecklistItem, Column, Comment, CustomBoard, Member, ID, Note, Series } from './types'
+import type { Attachment, BoardData, Card, ChecklistItem, Column, Comment, CustomBoard, Member, ID, Mirror, Note, Series } from './types'
 import { nowISO } from './utils'
 
 const TOMBSTONE_TTL_MS = 45 * 24 * 60 * 60 * 1000
@@ -155,6 +155,7 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
   }
 
   const bgs = mergeRecords(local.boardBackgrounds, remote.boardBackgrounds)
+  const mirrors = mergeRecords(local.mirrors, remote.mirrors)
 
   return normalizeBoard({
     schemaVersion: 1,
@@ -166,6 +167,7 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
     ...((local.boards || remote.boards) ? { boards } : {}),
     ...(Object.keys(bgs).length ? { boardBackgrounds: bgs } : {}),
     notes,
+    ...(Object.keys(mirrors).length ? { mirrors } : {}),
     updatedAt: local.updatedAt >= remote.updatedAt ? local.updatedAt : remote.updatedAt,
   })
 }
@@ -208,11 +210,34 @@ export function normalizeBoard(input: BoardData): BoardData {
     homeOf.set(cardId, own.includes(card.columnId) ? card.columnId : own[0])
   }
 
+  // Зеркала задач (автоматизация): живое зеркало живой задачи лежит в своём этапе
+  // своей доски; потерявшее этап — в первом этапе доски.
+  const mirrorHome = new Map<ID, ID>()
+  for (const m of Object.values(data.mirrors ?? {})) {
+    if (m.deleted || !isLiveCard(m.cardId)) continue
+    const own = liveColumns.filter((c) => c.boardId === m.boardId)
+    const home = own.find((c) => c.id === m.columnId) ?? own[0]
+    if (home) mirrorHome.set(m.id, home.id)
+  }
+  const mirrorPlaced = new Set<ID>()
+
   const columns: Column[] = data.columns.map((col) => {
     if (col.deleted) return { ...col, cardIds: [] }
-    const cardIds = col.cardIds.filter((id) => isLiveCard(id) && homeOf.get(id) === col.id)
+    const cardIds = col.cardIds.filter((id) => {
+      if (mirrorHome.has(id)) {
+        if (mirrorHome.get(id) !== col.id || mirrorPlaced.has(id)) return false
+        mirrorPlaced.add(id)
+        return true
+      }
+      return isLiveCard(id) && homeOf.get(id) === col.id
+    })
     return { ...col, cardIds }
   })
+  for (const [id, colId] of mirrorHome) {
+    if (mirrorPlaced.has(id)) continue
+    const col = columns.find((c) => c.id === colId)!
+    col.cardIds = [...col.cardIds, id]
+  }
 
   // Потерянные живые карточки — возвращаем на доску.
   // Экземпляры повторяющихся задач (seriesId) на доске не живут — пропускаем.
@@ -265,16 +290,28 @@ export function normalizeBoard(input: BoardData): BoardData {
     notes[id] = n
   }
 
+  let mirrors: Record<ID, Mirror> | undefined
+  for (const [id, m] of Object.entries(data.mirrors ?? {})) {
+    if (m.deleted) {
+      const t = Date.parse(m.updatedAt)
+      if (!Number.isNaN(t) && t < cutoff) continue
+    }
+    const home = mirrorHome.get(id)
+    ;(mirrors ??= {})[id] = home && home !== m.columnId ? { ...m, columnId: home } : m
+  }
+
   // Поле notes оставляем отсутствующими, если их не было: по их отсутствию SyncEngine
   // узнаёт данные, сохранённые старой версией приложения (та при слиянии теряла поля,
   // которых не знала).
-  const result = {
+  const result: BoardData = {
     ...data,
     columns: keptColumns,
     cards,
     series,
     ...(data.notes ? { notes } : {}),
   }
+  if (mirrors) result.mirrors = mirrors
+  else delete result.mirrors
   // Журнал истории проекта убран из приложения — вычищаем его из старых данных,
   // чтобы не хранить и не тащить при загрузке.
   delete (result as { activity?: unknown }).activity

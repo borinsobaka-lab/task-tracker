@@ -5,7 +5,7 @@ import React, { createContext, useContext, useEffect, useMemo, useSyncExternalSt
 import type { Card } from '../types'
 import { SyncEngine } from './syncEngine'
 import type { SyncStatus, StoreSnapshot } from './syncEngine'
-import type { BoardStore } from './types'
+import type { BoardItem, BoardStore } from './types'
 import type { StorageAdapter } from '../storage/adapter'
 import { makeScope } from './context'
 import { membersActions } from './membersActions'
@@ -15,7 +15,7 @@ import { cardsActions } from './cardsActions'
 import { seriesActions } from './seriesActions'
 import { notesActions } from './notesActions'
 
-export type { BoardStore, SeriesInput } from './types'
+export type { BoardItem, BoardStore, SeriesInput } from './types'
 export type { SyncStatus, StoreSnapshot } from './syncEngine'
 export { SyncEngine } from './syncEngine'
 
@@ -90,6 +90,22 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
       const col = liveColumns.find((c) => c.id === columnId)
       if (!col) return []
       return col.cardIds.map((id) => getCard(id)).filter((c): c is Card => !!c)
+    },
+    boardItems: (columnId) => {
+      const col = liveColumns.find((c) => c.id === columnId)
+      if (!col) return []
+      const items: BoardItem[] = []
+      for (const id of col.cardIds) {
+        const mirror = data.mirrors?.[id]
+        if (mirror) {
+          const card = data.cards[mirror.cardId]
+          if (!mirror.deleted && card && !card.deleted) items.push({ id, card, mirror })
+        } else {
+          const card = getCard(id)
+          if (card) items.push({ id, card })
+        }
+      }
+      return items
     },
     liveCards: () => Object.values(data.cards).filter((c) => !c.deleted && cardVisible(c)),
     allLiveCards: () => Object.values(data.cards).filter((c) => !c.deleted),
