@@ -3,6 +3,7 @@
 import type { Attachment } from '../types'
 import { nowISO, uid } from '../utils'
 import { noteHasAttachment, noteText } from '../notes'
+import { isLegacyHtml } from '../markdownText'
 import { deleteFiles, touch } from './helpers'
 import type { StoreCtx } from './context'
 import type { NoteActions } from './types'
@@ -73,7 +74,38 @@ export function notesActions(ctx: StoreCtx): NoteActions {
           // updatedAt не трогаем: перевод формата не должен поднимать заметку в списке
           delete n.html
         }
-      })
+      }, { quiet: true })
+    },
+    migrateTextToMarkdown: (convert) => {
+      const legacyCards = Object.values(data.cards).filter(
+        (c) => !c.deleted && (isLegacyHtml(c.description) || (c.comments ?? []).some((x) => x.html !== undefined)),
+      )
+      const legacySeries = Object.values(data.series ?? {}).filter((x) => !x.deleted && isLegacyHtml(x.description))
+      if (!legacyCards.length && !legacySeries.length) return
+      // Переводим заранее (вне мутатора), в мутаторе только подставляем
+      const desc = new Map<string, string>()
+      const comm = new Map<string, string>()
+      for (const c of legacyCards) {
+        if (isLegacyHtml(c.description)) desc.set(c.id, convert(c.description))
+        for (const x of c.comments ?? []) if (x.html !== undefined && x.md === undefined) comm.set(x.id, x.deleted ? '' : convert(x.html))
+      }
+      for (const x of legacySeries) desc.set('s:' + x.id, convert(x.description))
+      engine.update((d) => {
+        for (const c of Object.values(d.cards)) {
+          const md = desc.get(c.id)
+          if (md !== undefined && isLegacyHtml(c.description)) c.description = md
+          for (const x of c.comments ?? []) {
+            if (x.html === undefined) continue
+            if (x.md === undefined) x.md = comm.get(x.id) ?? ''
+            delete x.html
+          }
+          // updatedAt не трогаем: перевод формата — не правка задачи
+        }
+        for (const x of Object.values(d.series ?? {})) {
+          const md = desc.get('s:' + x.id)
+          if (md !== undefined && isLegacyHtml(x.description)) x.description = md
+        }
+      }, { quiet: true })
     },
     setNotePinned: (id, pinned) =>
       engine.update((d) => {

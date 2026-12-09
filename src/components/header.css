@@ -498,3 +498,30 @@
 .app-header .header-title-mobile {
   color: var(--hdr-fg);
 }
+
+/* Десктоп: «Поиск + Создать» строго по центру экрана — шапка в три колонки,
+   боковые колонки равной ширины, поэтому отступы слева и справа одинаковые. */
+@media (min-width: 721px) {
+  header.app-header {
+    display: grid;
+    /* Боковые колонки равны и не уже блока справа (статус, колокольчик, настройки) */
+    grid-template-columns: minmax(210px, 1fr) minmax(0, 820px) minmax(210px, 1fr);
+  }
+  .app-header > .header-title-mobile {
+    display: none;
+  }
+  .app-header > .project-tabs {
+    grid-column: 1;
+    justify-self: start;
+  }
+  .app-header > .header-center {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .app-header > .header-right {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    margin-left: 0;
+  }
+}

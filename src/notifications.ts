@@ -8,7 +8,8 @@
 // человеком (описание, название, срок) склеиваются в одно уведомление.
 
 import type { AppNotification, BoardData, Card, Comment, ID, NotifKind } from './types'
-import { fmtDayMonth, parseDateKey, plainSnippet, uid } from './utils'
+import { fmtDayMonth, parseDateKey, uid } from './utils'
+import { mdToPlain, mentionIdsIn } from './markdownText'
 
 /** Сколько минут правки одного поля склеиваются в одно уведомление */
 const COALESCE_MS = 15 * 60 * 1000
@@ -16,16 +17,6 @@ const COALESCE_MS = 15 * 60 * 1000
 export const NOTIF_TTL_MS = 30 * 24 * 60 * 60 * 1000
 const MAX_NOTIFICATIONS = 1500
 const COALESCED: NotifKind[] = ['description', 'title', 'date']
-
-/** id упомянутых участников в HTML комментария (узлы @-упоминаний TipTap) */
-export function mentionedIds(html: string): ID[] {
-  const ids = new Set<ID>()
-  for (const m of html.matchAll(/<span[^>]*data-type="mention"[^>]*>/g)) {
-    const id = /data-id="([^"]+)"/.exec(m[0])?.[1]
-    if (id) ids.add(id)
-  }
-  return [...ids]
-}
 
 function colTitle(d: BoardData, id: ID): string {
   return d.columns.find((c) => c.id === id)?.title ?? '—'
@@ -68,8 +59,9 @@ export function recordNotifications(prev: BoardData, next: BoardData, draft: Boa
     const before = new Set(liveComments(p).map((c) => c.id))
     for (const c of liveComments(n)) {
       if (before.has(c.id) || c.authorId !== actorId) continue
-      const mentioned = mentionedIds(c.html)
-      const text = plainSnippet(c.html, 140)
+      const body = c.md ?? c.html ?? ''
+      const mentioned = mentionIdsIn(body)
+      const text = mdToPlain(body, 140)
       add(n, 'mention', mentioned, text)
       add(n, 'comment', n.assigneeIds.filter((x) => !mentioned.includes(x)), text)
     }

@@ -289,7 +289,8 @@ export class SyncEngine {
 
   // ---------- изменения ----------
 
-  update(mutator: (d: BoardData) => void): void {
+  /** quiet — служебное изменение (перевод формата и т.п.): без уведомлений участникам */
+  update(mutator: (d: BoardData) => void, opts: { quiet?: boolean } = {}): void {
     if (!this.data) return
     this.pendingCelebrate = false
     const prev = this.data
@@ -308,7 +309,7 @@ export class SyncEngine {
     const ts = nowISO()
     this.data = produce(next, (draft) => {
       draft.updatedAt = ts
-      recordNotifications(prev, next, draft, this.identityId, ts) // уведомления участникам
+      if (!opts.quiet) recordNotifications(prev, next, draft, this.identityId, ts) // уведомления участникам
     })
     this.dirty = true
     this.conflictRetries = 0

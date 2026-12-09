@@ -65,6 +65,20 @@ function useShellEffects(store: BoardStore | null, view: ViewKind) {
     if (boardReady) prefetchChunks()
   }, [boardReady])
 
+  // Старые тексты (HTML) — один раз в Markdown: описания, комментарии, заметки
+  const storeRef = useRef(store)
+  storeRef.current = store
+  useEffect(() => {
+    if (!boardReady) return
+    const t = setTimeout(() => {
+      void import('../components/notesMarkdown').then((m) => {
+        storeRef.current?.migrateTextToMarkdown(m.textHtmlToMarkdown)
+        storeRef.current?.migrateNotesToMarkdown(m.htmlToMarkdown)
+      })
+    }, 1500)
+    return () => clearTimeout(t)
+  }, [boardReady])
+
 }
 
 export function Shell({ onLogout }: { onLogout: () => void }) {

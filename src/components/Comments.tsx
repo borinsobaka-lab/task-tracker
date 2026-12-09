@@ -7,13 +7,14 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import { useBoard } from '../store'
 import type { Card, Comment, ID, Member } from '../types'
 import { fmtDateTime, initials } from '../utils'
-import { sanitizeCommentHtml } from '../richText'
+import { renderMarkdown } from '../markdownRender'
 import { Avatar } from './Avatar'
 import { IcoComment } from '../icons'
 import { EditorToolbar, richTextExtensions } from './RichTextEditor'
 import { liveComments, useCommentsSeen } from './commentsSeen'
 import { Button } from '../ui'
 import { mentionExtension } from './mention'
+import { editorMarkdown, markdownExtension, taskListExtensions, toMarkdownValue } from './markdownKit'
 
 // ---------- Панель комментариев ----------
 
@@ -104,7 +105,8 @@ function CommentItem({
 }) {
   const [editing, setEditing] = useState(false)
   const author = comment.authorId ? members.find((m) => m.id === comment.authorId) : undefined
-  const html = useMemo(() => sanitizeCommentHtml(comment.html), [comment.html])
+  const text = commentText(comment)
+  const html = useMemo(() => renderMarkdown(text), [text])
   const when = fmtDateTime(new Date(comment.createdAt))
 
   const remove = () => {
@@ -132,7 +134,7 @@ function CommentItem({
         </div>
         {editing ? (
           <CommentComposer
-            initialHtml={comment.html}
+            initialMarkdown={text}
             submitLabel="Сохранить"
             autoFocus
             onSubmit={(h) => {
@@ -161,16 +163,21 @@ function CommentItem({
   )
 }
 
+/** Текст комментария: Markdown (у старых — HTML) */
+function commentText(c: Comment): string {
+  return c.md ?? c.html ?? ''
+}
+
 // ---------- Форма (создание/правка) ----------
 
 function CommentComposer({
-  initialHtml = '',
+  initialMarkdown = '',
   submitLabel = 'Отправить',
   autoFocus = false,
   onSubmit,
   onCancel,
 }: {
-  initialHtml?: string
+  initialMarkdown?: string
   submitLabel?: string
   autoFocus?: boolean
   onSubmit: (html: string) => void
@@ -180,15 +187,21 @@ function CommentComposer({
   const membersRef = useRef(store.members)
   membersRef.current = store.members
   const editor = useEditor({
-    extensions: [...richTextExtensions('Написать комментарий… @ — упомянуть'), mentionExtension(() => membersRef.current)],
-    content: initialHtml,
+    // Комментарий — Markdown: можно вставить Markdown с сохранением форматирования
+    extensions: [
+      ...richTextExtensions('Написать комментарий… @ — упомянуть'),
+      ...taskListExtensions,
+      mentionExtension(() => membersRef.current),
+      markdownExtension(),
+    ],
+    content: toMarkdownValue(initialMarkdown),
     autofocus: autoFocus ? 'end' : false,
     editorProps: { attributes: { class: 'rte-content comment-input' } },
   })
 
   const submit = () => {
     if (!editor || editor.isEmpty) return
-    onSubmit(editor.getHTML())
+    onSubmit(editorMarkdown(editor).trim())
     // Режим создания (нет «Отмены») — очищаем поле и оставляем фокус
     if (!onCancel) {
       editor.commands.clearContent()
@@ -206,7 +219,7 @@ function CommentComposer({
         }
       }}
     >
-      <EditorToolbar editor={editor} />
+      <EditorToolbar editor={editor} compact />
       <EditorContent editor={editor} />
       <div className="comment-composer-actions">
         {onCancel && (

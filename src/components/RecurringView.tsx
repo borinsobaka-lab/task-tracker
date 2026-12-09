@@ -4,7 +4,8 @@ import type { SeriesInput } from '../store'
 import type { Card, ID, Member, RecurFreq, RecurrenceRule, Series } from '../types'
 import { describeRule, ruleIsValid } from '../recurrence'
 import type { ViewProps } from '../viewProps'
-import { fmtDayMonth, hasContent, inBoardFilter, parseDateKey, plainSnippet, uid } from '../utils'
+import { fmtDayMonth, inBoardFilter, parseDateKey, uid } from '../utils'
+import { hasText, mdToPlain } from '../markdownText'
 import { IcoCheck, IcoNone, IcoRecurring, IcoX } from '../icons'
 import { Avatar, AvatarStack, BoardAvatar } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
@@ -153,7 +154,7 @@ function RecRow({
           <span className="inline-ico" aria-hidden><IcoRecurring size={15} /></span>
           {card.title}
         </div>
-        {hasContent(card.description) && <div className="rec-desc">{plainSnippet(card.description)}</div>}
+        {hasText(card.description) && <div className="rec-desc">{mdToPlain(card.description, 80)}</div>}
         <div className="rec-meta">
           {dateLabel && <span className="rec-date">{dateLabel}</span>}
           {rule && <span className="rec-rule">{describeRule(rule)}</span>}
