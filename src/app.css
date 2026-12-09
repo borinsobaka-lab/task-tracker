@@ -1,9 +1,14 @@
 /* Каркас приложения: шапка, экраны входа и выбора участника */
 
+/* Фон всего приложения — градиент «доски» (как фон доски в Trello). Шапка лежит на нём
+   полупрозрачной тёмной полосой; на доске он виден целиком, в остальных разделах
+   рабочая область светлая. */
 .app-shell {
   height: 100%;
   display: flex;
   flex-direction: column;
+  background: var(--board-bg-solid);
+  background: var(--board-bg);
 }
 
 .app-main {
@@ -11,6 +16,10 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  background: var(--bg);
+}
+.app-main:has(> .board) {
+  background: transparent;
 }
 
 /* ---------- Шапка ---------- */
@@ -18,21 +27,25 @@
 /* Шапка чёрная, чтобы не сливаться с рабочей областью: светлые монохромные иконки
    и подписи, активный раздел — в своём цвете. Цвета элементов — в header.css (--hdr-*). */
 .app-header {
-  --hdr-bg: #000000;
+  --hdr-bg: rgba(0, 0, 0, 0.32);
   --hdr-fg: #ffffff;
-  --hdr-soft: rgba(255, 255, 255, 0.66);
-  --hdr-faint: rgba(255, 255, 255, 0.45);
-  --hdr-fill: rgba(255, 255, 255, 0.1);
-  --hdr-fill-hover: rgba(255, 255, 255, 0.08);
-  --hdr-active: rgba(255, 255, 255, 0.14);
+  --hdr-soft: rgba(255, 255, 255, 0.86);
+  --hdr-faint: rgba(255, 255, 255, 0.66);
+  --hdr-fill: rgba(255, 255, 255, 0.2);
+  --hdr-fill-hover: rgba(255, 255, 255, 0.2);
+  --hdr-active: rgba(255, 255, 255, 0.3);
   height: var(--header-h);
   display: flex;
   align-items: center;
   gap: 18px;
   padding: 0 16px;
   background: var(--hdr-bg);
-  border-bottom: 1px solid var(--hdr-bg);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
   color: var(--hdr-fg);
+  /* Шапка выше панели доски — выпадашка поиска должна быть поверх неё.
+     backdrop-filter здесь нельзя: он ломает position: fixed у меню и окон внутри. */
+  position: relative;
+  z-index: 40;
   flex-shrink: 0;
 }
 
@@ -249,7 +262,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: linear-gradient(160deg, #eff1ee 0%, #e4e9e1 100%);
+  background: var(--board-bg);
   overflow-y: auto;
 }
 
@@ -257,8 +270,8 @@
   width: 100%;
   max-width: 480px;
   background: var(--surface);
-  border-radius: 16px;
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
   padding: 32px;
 }
 
@@ -627,11 +640,11 @@
   gap: 8px;
   padding: 11px 20px 11px 15px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
   box-shadow: var(--shadow-lg);
   transition: background 0.12s, transform 0.12s;
@@ -811,7 +824,7 @@
     font-size: 36px;
     font-weight: 400;
     line-height: 1;
-    box-shadow: 0 4px 12px rgba(53, 122, 23, 0.35);
+    box-shadow: 0 4px 12px rgba(12, 102, 228, 0.35);
   }
   /* В «Заметках» «+» создаёт заметку — жёлтый, как раздел */
   .bottom-nav-add.notes .bottom-nav-add-circle {
@@ -849,4 +862,42 @@
   to {
     opacity: 1;
   }
+}
+
+/* Светлый фон доски (Пузыри, Мята…): шапка и панель доски светлые, текст тёмный */
+.app-shell.bg-light .app-header {
+  --hdr-bg: rgba(255, 255, 255, 0.55);
+  --hdr-fg: var(--text);
+  --hdr-soft: var(--text-soft);
+  --hdr-faint: var(--text-faint);
+  --hdr-fill: rgba(9, 30, 66, 0.08);
+  --hdr-fill-hover: rgba(9, 30, 66, 0.1);
+  --hdr-active: rgba(9, 30, 66, 0.14);
+  border-bottom-color: rgba(9, 30, 66, 0.1);
+}
+.app-shell.bg-light .app-header .header-search-input::-webkit-search-cancel-button {
+  filter: none;
+}
+.app-shell.bg-light .header-search-input {
+  border-color: rgba(9, 30, 66, 0.15);
+}
+.app-shell.bg-light .subheader.subheader-board {
+  background: rgba(255, 255, 255, 0.35);
+  color: var(--text);
+}
+.app-shell.bg-light .subheader-board .subheader-controls .btn,
+.app-shell.bg-light .subheader-board .subheader-controls .icon-btn {
+  background: rgba(9, 30, 66, 0.08);
+  color: var(--text);
+}
+.app-shell.bg-light .subheader-board .subheader-controls .btn:hover,
+.app-shell.bg-light .subheader-board .subheader-controls .icon-btn:hover {
+  background: rgba(9, 30, 66, 0.16);
+}
+.app-shell.bg-light .subheader-board .board-pick-ph {
+  background: rgba(9, 30, 66, 0.1);
+  color: var(--text);
+}
+.app-shell.bg-light .subheader-board .member-filter-btn.active {
+  box-shadow: 0 0 0 1px #ffffff, 0 0 0 3px var(--accent);
 }

@@ -439,6 +439,9 @@ export interface BoardData {
   projects?: Project[]
   /** Свои доски раздела «Доска» (может отсутствовать в старых данных) */
   boards?: CustomBoard[]
+  /** Фон доски (id пресета из boardBackgrounds.ts) по ключу доски: 'all', NO_PROJECT,
+   *  'p:<id>' — проект, 'b:<id>' — своя доска. Общий для всех участников. */
+  boardBackgrounds?: Record<string, { bg: string; updatedAt: string }>
   /** Заметки (может отсутствовать в старых данных) */
   notes?: Record<ID, Note>
   /** CRM: сделки, задачи и история, партнёры (может отсутствовать в старых данных) */

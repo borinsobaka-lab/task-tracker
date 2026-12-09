@@ -198,11 +198,11 @@
   --ev-color: var(--accent-strong);
   --prio-color: var(--border-strong);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: none;
   /* Полоса слева — по приоритету (серая, если приоритета нет), едино со всеми разделами */
   border-left: 3px solid var(--prio-color);
-  border-radius: 16px;
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
   padding: 7px 9px;
   cursor: grab;
   user-select: none;

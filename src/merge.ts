@@ -171,6 +171,13 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
     notes[id] = l && r ? mergeNote(l, r) : (l ?? r)!
   }
 
+  const bgs: NonNullable<BoardData['boardBackgrounds']> = {}
+  for (const k of new Set([...Object.keys(local.boardBackgrounds ?? {}), ...Object.keys(remote.boardBackgrounds ?? {})])) {
+    const l = local.boardBackgrounds?.[k]
+    const r = remote.boardBackgrounds?.[k]
+    bgs[k] = l && r ? newer(l, r) : (l ?? r)!
+  }
+
   return normalizeBoard({
     schemaVersion: 1,
     members,
@@ -179,6 +186,7 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
     series,
     projects,
     ...((local.boards || remote.boards) ? { boards } : {}),
+    ...(Object.keys(bgs).length ? { boardBackgrounds: bgs } : {}),
     notes,
     ...((local.crm || remote.crm) ? { crm: mergeCrm(local.crm, remote.crm) } : {}),
     updatedAt: local.updatedAt >= remote.updatedAt ? local.updatedAt : remote.updatedAt,

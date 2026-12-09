@@ -17,6 +17,7 @@ export function SubHeader({
   onPriorityFilterChange,
   children,
   right,
+  className,
 }: {
   memberFilter: ReadonlySet<ID>
   onMemberFilterChange: (f: ReadonlySet<ID>) => void
@@ -25,6 +26,8 @@ export function SubHeader({
   onPriorityFilterChange?: (f: ReadonlySet<PriorityKey>) => void
   children?: ReactNode
   right?: ReactNode
+  /** Доп. класс: на доске панель полупрозрачная поверх фона доски (как в Trello) */
+  className?: string
 }) {
   const store = useBoard()
 
@@ -36,7 +39,7 @@ export function SubHeader({
   }
 
   return (
-    <div className="subheader">
+    <div className={'subheader' + (className ? ' ' + className : '')}>
       {(children || priorityFilter) && (
         <div className="subheader-controls">
           {children}

@@ -7,6 +7,7 @@ import { getBoardSel, getDataRepoConfig, getSavedView, getToken, isDemoMode, OWN
 import { getAuthState } from './auth'
 import type { EncryptedBlob } from './crypto'
 import { Header, BottomNav, viewLabel } from './components/Header'
+import { boardBgKey, findBoardBackground } from './boardBackgrounds'
 import { Confetti } from './components/Confetti'
 import { TaskStartChime } from './components/TaskStartChime'
 import { NotifyPrompt } from './components/NotifyPrompt'
@@ -376,6 +377,12 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     return () => window.removeEventListener('hashchange', openFromHash)
   }, [store])
 
+  // Фон открытой доски (общий для всех) — градиент за доской и под шапкой
+  const boardBg = findBoardBackground(store?.boardBackground(boardBgKey(boardSel)))
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', boardBg.solid)
+  }, [boardBg.solid])
+
   if (!store) {
     if (status === 'error') {
       return (
@@ -468,7 +475,10 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   }
 
   return (
-    <div className="app-shell">
+    <div
+      className={'app-shell' + (boardBg.light ? ' bg-light' : '')}
+      style={{ ['--board-bg' as string]: boardBg.css, ['--board-bg-solid' as string]: boardBg.solid }}
+    >
       <Header
         view={view}
         onViewChange={changeView}

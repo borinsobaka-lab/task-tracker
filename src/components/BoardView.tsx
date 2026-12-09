@@ -33,13 +33,14 @@ import { CSS } from '@dnd-kit/utilities'
 import { useBoard } from '../store'
 import type { Card, Column, ColumnRole, EisenhowerQuadrant, ID, Member } from '../types'
 import { ROLE_META, ROLE_ORDER } from '../columnRoles'
-import { priorityStripeColor } from '../eisenhower'
+import { QUADRANT_LABEL, priorityStripeColor } from '../eisenhower'
 import { COLUMN_COLORS, fmtDayMonth, hasContent, parseDateKey, toDateKey } from '../utils'
 import type { ViewProps } from '../viewProps'
 import { IcoCalendar, IcoCheck, IcoClose, IcoComment, IcoDescription, IcoMeeting, IcoMenu, IcoNone, IcoPaperclip, IcoSort } from '../icons'
 import { Avatar, AvatarStack, ProjectAvatar } from './Avatar'
 import { SubHeader } from './SubHeader'
 import { BoardPicker, parseBoardSel } from './BoardPicker'
+import { BoardBackgroundButton } from './BoardBackgroundPicker'
 import { matchesPriority, priorityForNew } from '../priorityFilter'
 import { hasUnseenComments, liveComments, useCommentsSeen } from './commentsSeen'
 import './board.css'
@@ -59,7 +60,7 @@ function cardClassName(card: Card): string {
   return 'board-card' + (card.done ? ' done' : '')
 }
 
-/** Цвет левой полосы карточки по её приоритету (серая — если приоритета нет). */
+/** Цвет метки приоритета на карточке (как цветные метки в Trello). */
 function cardStyle(card: Card): CSSProperties {
   return { ['--prio-color' as string]: priorityStripeColor(card.priority) }
 }
@@ -252,12 +253,14 @@ export function BoardView({
   return (
     <>
       <SubHeader
+        className="subheader-board"
         memberFilter={memberFilter}
         onMemberFilterChange={onMemberFilterChange}
         priorityFilter={prioFilter}
         onPriorityFilterChange={onPriorityFilterChange}
       >
         <BoardPicker value={selGone ? '' : boardSel} onChange={onBoardSelChange} />
+        <BoardBackgroundButton boardSel={selGone ? '' : boardSel} />
       </SubHeader>
       <DndContext
         sensors={sensors}
@@ -342,8 +345,11 @@ function BoardColumn({
   }
 
   return (
-    <section ref={setNodeRef} className="board-col">
-      {column.color && <div className="board-col-strip" style={{ background: column.color }} />}
+    <section
+      ref={setNodeRef}
+      className={'board-col' + (column.color ? ' tinted' : '')}
+      style={column.color ? ({ ['--col-color' as string]: column.color } as CSSProperties) : undefined}
+    >
       <div className="board-col-header">
         {editing ? (
           <input
@@ -628,6 +634,13 @@ function CardContent({ card, members, interactive }: { card: Card; members: Memb
 
   return (
     <>
+      {card.priority && (
+        <div className="card-labels">
+          <span className="card-label" title="Приоритет">
+            {QUADRANT_LABEL[card.priority]}
+          </span>
+        </div>
+      )}
       <div className="board-card-title">
         {card.done && (
           <span className="card-done-check" title="Выполнено" aria-label="Выполнено">
@@ -642,7 +655,8 @@ function CardContent({ card, members, interactive }: { card: Card; members: Memb
         <span className="board-card-title-text">{card.title}</span>
       </div>
       {(hasMeta || interactive) && (
-        <div className="board-card-meta">
+        // Только кнопка «назначить» — она не занимает строку и видна при наведении (как в Trello)
+        <div className={'board-card-meta' + (hasMeta ? '' : ' only-assign')}>
           {dateLabel && (
             <span className={'card-badge' + (overdue ? ' overdue' : '')} title={overdue ? 'Срок прошёл' : 'Дата'}>
               <CalendarIcon />
@@ -753,7 +767,7 @@ function AddCard({
   if (!open) {
     return (
       <button className="board-add-card-btn" onClick={() => setOpen(true)}>
-        + Добавить карточку
+        <span className="board-add-plus" aria-hidden>+</span> Добавить карточку
       </button>
     )
   }
