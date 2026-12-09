@@ -2,7 +2,12 @@
 // комментарии на белых плашках (ответить на чужой, изменить/удалить свой) и
 // компактная история действий. Контекст «прочитанного» — в commentsSeen.tsx.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import type { Editor } from '@tiptap/core'
+import { NoteAttachment, NoteAttContext, TrailingParagraph } from './NoteAttachmentNode'
+import { ImageButton, imagePasteDrop, InlineImagesProvider } from './inlineImages'
+import type { ImageHost } from './inlineImages'
+import { attachmentUrl } from '../notes'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { useBoard } from '../store'
 import type { Card, CardEvent, Comment, ID, Member } from '../types'
@@ -27,7 +32,7 @@ interface CommentsApi {
 
 const DETAILS_KEY = 'tt.cardDetails'
 
-export function CommentsPanel({ card }: { card: Card }) {
+export function CommentsPanel({ card, images }: { card: Card; images?: ImageHost }) {
   const store = useBoard()
   const { markSeen } = useCommentsSeen()
   const myId = store.identity?.id ?? null
@@ -63,7 +68,7 @@ export function CommentsPanel({ card }: { card: Card }) {
     composerRef.current?.scrollIntoView({ block: 'nearest' })
   }
 
-  return (
+  const panel = (
     <aside className="cm-comments">
       <div className="cm-comments-head">
         <span className="field-label">
@@ -75,6 +80,7 @@ export function CommentsPanel({ card }: { card: Card }) {
       </div>
       <div ref={composerRef}>
         <NewComment
+          images={images}
           replyTo={replyTo}
           members={store.members}
           onCancelReply={() => setReplyTo(null)}
@@ -96,6 +102,7 @@ export function CommentsPanel({ card }: { card: Card }) {
                 api={api}
                 members={store.members}
                 isMine={!!myId && it.comment.authorId === myId}
+                images={images}
                 onReply={() => reply(it.comment)}
               />
             ) : (
@@ -106,6 +113,7 @@ export function CommentsPanel({ card }: { card: Card }) {
       </div>
     </aside>
   )
+  return images ? <InlineImagesProvider host={images}>{panel}</InlineImagesProvider> : panel
 }
 
 type FeedItem = { type: 'comment'; at: string; comment: Comment } | { type: 'event'; at: string; event: CardEvent }
@@ -205,11 +213,13 @@ function eventText(e: CardEvent, card: Card, memberName?: string): string {
 // ---------- Новый комментарий: свёрнутое поле, по клику — редактор ----------
 
 function NewComment({
+  images,
   replyTo,
   members,
   onSubmit,
   onCancelReply,
 }: {
+  images?: ImageHost
   replyTo: Comment | null
   members: Member[]
   onSubmit: (md: string) => void
@@ -240,6 +250,7 @@ function NewComment({
       )}
       <CommentComposer
         key={replyTo?.id ?? 'new'}
+        images={images}
         autoFocus
         onSubmit={(md) => {
           onSubmit(md)
@@ -261,12 +272,14 @@ function CommentItem({
   api,
   members,
   isMine,
+  images,
   onReply,
 }: {
   comment: Comment
   api: CommentsApi
   members: Member[]
   isMine: boolean
+  images?: ImageHost
   onReply: () => void
 }) {
   const [editing, setEditing] = useState(false)
@@ -295,6 +308,7 @@ function CommentItem({
         {editing ? (
           <CommentComposer
             initialMarkdown={text}
+            images={images}
             submitLabel="Сохранить"
             autoFocus
             onSubmit={(h) => {
@@ -314,7 +328,7 @@ function CommentItem({
                   <span className="comment-quote-text">{comment.replyTo.excerpt}</span>
                 </div>
               )}
-              <div className="comment-content rte-content" dangerouslySetInnerHTML={{ __html: html }} />
+              <MarkdownContent html={html} />
             </div>
             <div className="comment-actions">
               {!isMine && (
@@ -348,12 +362,14 @@ function commentText(c: Comment): string {
 // ---------- Форма (создание/правка) ----------
 
 function CommentComposer({
+  images,
   initialMarkdown = '',
   submitLabel = 'Отправить',
   autoFocus = false,
   onSubmit,
   onCancel,
 }: {
+  images?: ImageHost
   initialMarkdown?: string
   submitLabel?: string
   autoFocus?: boolean
@@ -363,18 +379,24 @@ function CommentComposer({
   const store = useBoard()
   const membersRef = useRef(store.members)
   membersRef.current = store.members
+  const imagesRef = useRef(images)
+  imagesRef.current = images
+  const editorRef = useRef<Editor | null>(null)
   const editor = useEditor({
     // Комментарий — Markdown: можно вставить Markdown с сохранением форматирования
     extensions: [
       ...richTextExtensions('Написать комментарий… @ — упомянуть'),
       ...taskListExtensions,
       mentionExtension(() => membersRef.current),
+      NoteAttachment,
+      TrailingParagraph,
       markdownExtension(),
     ],
     content: toMarkdownValue(initialMarkdown),
     autofocus: autoFocus ? 'end' : false,
-    editorProps: { attributes: { class: 'rte-content comment-input' } },
+    editorProps: { attributes: { class: 'rte-content comment-input' }, ...imagePasteDrop(() => editorRef.current, () => imagesRef.current) },
   })
+  editorRef.current = editor
 
   const submit = () => {
     if (!editor || editor.isEmpty) return
@@ -396,7 +418,7 @@ function CommentComposer({
         }
       }}
     >
-      <EditorToolbar editor={editor} compact />
+      <EditorToolbar editor={editor} compact leading={images && <ImageButton editor={editor} host={images} />} />
       <EditorContent editor={editor} />
       <div className="comment-composer-actions">
         {onCancel && (
@@ -415,4 +437,27 @@ function CommentComposer({
       </div>
     </div>
   )
+}
+
+/** Текст комментария: HTML после санитайзера; фото из вложений подставляются по id */
+function MarkdownContent({ html }: { html: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const ctx = useContext(NoteAttContext)
+  useEffect(() => {
+    const root = ref.current
+    if (!root || !ctx) return
+    let alive = true
+    root.querySelectorAll<HTMLImageElement>('img[data-att]').forEach((img) => {
+      const id = img.dataset.att!
+      const att = ctx.attachments.find((a) => a.id === id)
+      if (!att) return
+      if (att.w && att.h) img.style.aspectRatio = `${att.w} / ${att.h}`
+      img.onclick = () => ctx.openImage(id)
+      void attachmentUrl(att, ctx.load).then((u) => alive && (img.src = u))
+    })
+    return () => {
+      alive = false
+    }
+  }, [html, ctx])
+  return <div ref={ref} className="comment-content rte-content" dangerouslySetInnerHTML={{ __html: html }} />
 }

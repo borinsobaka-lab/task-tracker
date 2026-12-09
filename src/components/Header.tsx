@@ -3,13 +3,14 @@ import type { ComponentType, CSSProperties } from 'react'
 import type { ViewKind } from '../viewProps'
 import { useBoard } from '../store'
 import type { ID } from '../types'
-import { cardMatchesQuery } from '../utils'
-import { IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavRecurring, IcoPlus, IcoSearch, IcoSettings } from '../icons'
+import { cardMatchesQuery, NO_BOARD } from '../utils'
+import { IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavRecurring, IcoNone, IcoPlus, IcoSearch, IcoSettings } from '../icons'
 import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
 import './header.css'
 import { Button, IconButton } from '../ui'
 import { NotificationBell } from './notifications/NotificationBell'
+import { BoardInitial } from './Avatar'
 
 const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
   synced: { text: 'Сохранено', cls: 'ok' },
@@ -173,11 +174,11 @@ function BoardTabs({ boardFilter, onChange }: { boardFilter: ReadonlySet<ID>; on
   // В фильтре есть удалённые/недоступные доски (например, из сохранённого
   // фильтра) — убираем их, иначе фильтр «молча» прятал бы всё
   useEffect(() => {
-    const live = [...boardFilter].filter((id) => boards.some((b) => b.id === id))
+    const live = [...boardFilter].filter((id) => id === NO_BOARD || boards.some((b) => b.id === id))
     if (live.length !== boardFilter.size) onChange(new Set(live))
   }, [boardFilter, boards, onChange])
 
-  if (boards.length < 2) return null // одна доска — фильтровать нечего
+  if (boards.length < 1) return null
 
   const toggle = (id: ID) => {
     const next = new Set(boardFilter)
@@ -204,13 +205,23 @@ function BoardTabs({ boardFilter, onChange }: { boardFilter: ReadonlySet<ID>; on
             {b.icon ? (
               <img className="project-tab-icon" src={b.icon} alt="" />
             ) : (
-              <span className="project-tab-ph" aria-hidden>
-                {label.charAt(0).toUpperCase()}
-              </span>
+              <BoardInitial board={b} className="project-tab-ph" />
             )}
           </button>
         )
       })}
+      <button
+        type="button"
+        aria-pressed={boardFilter.has(NO_BOARD)}
+        aria-label="Без доски"
+        title={boardFilter.has(NO_BOARD) ? 'Без доски — убрать из фильтра' : 'Без доски — показать задачи и встречи, не привязанные к доске'}
+        className={'project-tab project-tab-logo' + (boardFilter.has(NO_BOARD) ? ' active' : '')}
+        onClick={() => toggle(NO_BOARD)}
+      >
+        <span className="project-tab-ph project-tab-none" aria-hidden>
+          <IcoNone size={16} />
+        </span>
+      </button>
       <button
         type="button"
         aria-pressed={boardFilter.size === 0}
