@@ -427,18 +427,24 @@ test('мобильное меню: кнопка «+» открывает быс�
   await expect(page.locator('.board-card', { hasText: 'Быстрая задача' })).toBeVisible()
 })
 
-test('мобильная модалка-лист: грабер виден и закрывает окно', async ({ page }) => {
+test('мобильная карточка задачи — на весь экран, без грабера, закрывается крестиком', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
   await createIdentity(page)
   await page.getByText('Добавить карточку').first().click()
-  await page.locator('textarea').first().fill('Задача-лист')
+  await page.locator('textarea').first().fill('Задача-экран')
   await page.keyboard.press('Enter')
-  await page.getByText('Задача-лист').click()
+  await page.getByText('Задача-экран').click()
   await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
-  // Полоска-грабер вверху видна на мобильном и закрывает окно по нажатию
-  const grab = page.locator('.sheet-grabber')
-  await expect(grab).toBeVisible()
-  await grab.click()
+  // Как в Trello: окно задачи занимает весь экран, полоски-грабера нет
+  const rect = async () => {
+    const b = await page.locator('.modal.cm').boundingBox()
+    return b && [b.x, b.y, b.width, b.height].map(Math.round)
+  }
+  await expect.poll(rect).toEqual([0, 0, 390, 800])
+  await expect(page.locator('.modal.cm .sheet-grabber')).toBeHidden()
+  // Смысловые блоки разделены серыми полосами
+  expect(await page.locator('.cm-main > .cm-section').first().evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('8px')
+  await page.locator('.cm-close').click()
   await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeHidden()
 })
 

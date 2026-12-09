@@ -1150,3 +1150,80 @@
     width: min(270px, 78vw);
   }
 }
+
+/* ---------- Смысловые блоки карточки разделены (как в Trello) ---------- */
+.cm-main {
+  gap: 0;
+}
+.cm-main > * + * {
+  border-top: 1px solid var(--border);
+  margin-top: 18px;
+  padding-top: 18px;
+}
+/* Блокировки — красная плашка: разделитель не вплотную к ней */
+.cm-main > .cm-blockers {
+  border-top: 1px solid var(--danger-soft);
+  padding-top: 12px;
+}
+.cm-main > .cm-footer {
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- Телефон: карточка на весь экран ----------
+   Вместо «листа» снизу — полноэкранный экран задачи; блоки разделены серыми
+   полосами, как в мобильном Trello. */
+@media (max-width: 720px) {
+  .modal-overlay > .modal.cm {
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    animation: cm-fullscreen-in 0.2s ease-out;
+  }
+  .modal.cm .sheet-grabber {
+    display: none;
+  }
+  .cm-header {
+    padding-top: max(12px, env(safe-area-inset-top));
+    border-bottom: 8px solid var(--surface-2);
+  }
+  .cm-main,
+  .cm-main.cm-main {
+    padding: 0;
+  }
+  .cm-main > * {
+    padding: 16px;
+  }
+  .cm-main > * + * {
+    margin-top: 0;
+    padding-top: 16px;
+    border-top: 8px solid var(--surface-2);
+  }
+  .cm-main > .cm-blockers {
+    margin: 0;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    border-top: 8px solid var(--surface-2);
+  }
+  .cm-main > .cm-footer {
+    border-top: 8px solid var(--surface-2);
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .cm-comments,
+  .cm-comments.cm-comments {
+    border-top: 8px solid var(--border);
+    padding: 16px 16px max(18px, env(safe-area-inset-bottom));
+  }
+}
+@keyframes cm-fullscreen-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
