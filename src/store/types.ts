@@ -1,6 +1,6 @@
 // Публичный интерфейс хранилища, разбитый по сущностям.
 
-import type { AppNotification, Attachment, AutomationRule, BoardData, BoardLabel, Card, CardKind, ChecklistItem, Column, CustomBoard, ID, Member, Mirror, Note, RecurrenceRule, Series } from '../types'
+import type { AppNotification, Attachment, AutomationRule, DueRule, BoardData, BoardLabel, Card, CardKind, ChecklistItem, Column, CustomBoard, ID, Member, Mirror, Note, RecurrenceRule, Series } from '../types'
 import type { SyncStatus } from './syncEngine'
 
 export interface SeriesInput {
@@ -72,7 +72,7 @@ export interface BoardActions {
   toggleCardLabel(cardId: ID, labelId: ID): void
   /** Создать доску с этапами по умолчанию (создатель — текущий участник); возвращает её id */
   addBoard(init: { name: string; icon?: string; memberIds: ID[] }): ID
-  updateBoard(id: ID, patch: { name?: string; icon?: string | undefined; memberIds?: ID[]; automations?: AutomationRule[]; labels?: BoardLabel[] }): void
+  updateBoard(id: ID, patch: { name?: string; icon?: string | undefined; memberIds?: ID[]; automations?: AutomationRule[]; dueRules?: DueRule[]; labels?: BoardLabel[] }): void
   /** Копия доски: этапы, фон, иконка и участники; название с припиской «копия»; без задач. Возвращает id */
   duplicateBoard(id: ID): ID | undefined
   /** Удалить доску вместе с её колонками и задачами */

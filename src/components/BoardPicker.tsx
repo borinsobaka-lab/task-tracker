@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { useBoard } from '../store'
-import type { AutomationRule, CustomBoard, ID } from '../types'
+import type { AutomationRule, CustomBoard, DueRule, ID } from '../types'
 import { AutomationEditor } from './AutomationEditor'
 import { BoardBackgroundGrid } from './BoardBackgroundPicker'
 import { imageFileToIcon } from '../utils'
@@ -85,6 +85,7 @@ export function BoardEditor({
   const [memberIds, setMemberIds] = useState<ID[]>(board ? board.memberIds ?? [] : me ? [me.id] : [])
   const [error, setError] = useState<string | null>(null)
   const [automations, setAutomations] = useState<AutomationRule[]>(board?.automations ?? [])
+  const [dueRules, setDueRules] = useState<DueRule[]>(board?.dueRules ?? [])
   const [tab, setTab] = useState<'main' | 'auto'>('main')
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -110,7 +111,8 @@ export function BoardEditor({
     if (board) {
       // Соответствия без этапа ни на что не влияют — не храним их
       const rules = automations.map((r) => ({ ...r, stages: r.stages.filter((x) => x.from && x.to) }))
-      store.updateBoard(board.id, { name: nm, icon, memberIds: access, automations: rules })
+      const due = dueRules.map((r) => ({ ...r, fromColumnIds: r.fromColumnIds.filter(Boolean) })).filter((r) => r.to && r.fromColumnIds.length)
+      store.updateBoard(board.id, { name: nm, icon, memberIds: access, automations: rules, dueRules: due })
     } else {
       onCreated(store.addBoard({ name: nm, icon, memberIds: access }))
     }
@@ -143,12 +145,12 @@ export function BoardEditor({
               Основное
             </button>
             <button type="button" role="tab" aria-selected={tab === 'auto'} className={'board-editor-tab' + (tab === 'auto' ? ' on' : '')} onClick={() => setTab('auto')}>
-              <IcoZap size={15} /> Автоматизация{automations.length ? ` · ${automations.length}` : ''}
+              <IcoZap size={15} /> Автоматизация{automations.length + dueRules.length ? ` · ${automations.length + dueRules.length}` : ''}
             </button>
           </div>
         )}
         {tab === 'auto' && board ? (
-          <AutomationEditor board={board} rules={automations} onChange={setAutomations} />
+          <AutomationEditor board={board} rules={automations} onChange={setAutomations} dueRules={dueRules} onDueChange={setDueRules} />
         ) : (
         <>
         <p className="muted board-editor-hint">

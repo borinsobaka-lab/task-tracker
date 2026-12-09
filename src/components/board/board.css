@@ -769,6 +769,17 @@
   font-weight: 600;
   cursor: pointer;
 }
+.auto-section-title {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.auto-section-title:first-child {
+  margin-top: 0;
+}
+.auto-due-time {
+  font-weight: 400;
+}
 .auto-select {
   width: 100%;
   min-width: 0;
