@@ -802,7 +802,7 @@ function CardModalInner({
                 <span className="cm-subline muted">Блок времени — виден только вам и только в календаре</span>
               ) : (
                 <label className="cm-subline">
-                  в колонке{' '}
+                  на этапе{' '}
                   <select
                     className="cm-col-select"
                     value={card.columnId}
@@ -811,7 +811,7 @@ function CardModalInner({
                       if (colId !== card.columnId) store.moveCard(card.id, colId, store.cardsInColumn(colId).length)
                     }}
                   >
-                    {store.columns.map((c) => (
+                    {store.columnsOf(card.boardId).map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.title}
                       </option>
