@@ -7,15 +7,17 @@
 // 2. POST /auth/verify {link} или {reqId, code} — выдаёт сессию (подписанный
 //    токен на 90 дней).
 // 4. /push/* и cron каждую минуту — push-уведомления (см. push.js).
+// 5. /cal/* — Google Календарь и Яндекс Календарь (см. calendar.js).
 // 3. /gh/* — прокси к GitHub API: ключ к репозиторию данных живёт только здесь
 //    (секрет DATA_TOKEN), браузер его не видит. Пускаем только с действующей
 //    сессией и только пока адрес участника есть в настройках: убрали почту или
 //    участника — доступ пропадает в течение минуты.
 //
-// Секреты: RESEND_API_KEY, DATA_TOKEN. Переменные: см. wrangler.toml.
+// Секреты: RESEND_API_KEY, DATA_TOKEN; для Google Календаря — GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET. Переменные: см. wrangler.toml.
 // Хранилище KV (AUTH_KV): одноразовые коды входа и ключ подписи сессий.
 
-import { pushKey, runScheduled, subscribe, unsubscribe } from './push.js'
+import { fetchBoard, pushKey, runScheduled, subscribe, unsubscribe } from './push.js'
+import { calendarRoutes, syncCalendars } from './calendar.js'
 
 const CODE_TTL = 15 * 60 // сек — сколько живут ссылка и код из письма
 const SESSION_DAYS = 90
@@ -37,7 +39,10 @@ export default {
       else if (url.pathname === '/push/key' && request.method === 'GET') res = json(await pushKey(env))
       else if (url.pathname === '/push/subscribe' && request.method === 'POST') res = await pushSubscribe(request, env, subscribe)
       else if (url.pathname === '/push/unsubscribe' && request.method === 'POST') res = await pushSubscribe(request, env, unsubscribe)
-      else if (url.pathname === '/' || url.pathname === '/health') res = json({ ok: true })
+      else if (url.pathname.startsWith('/cal/')) {
+        res = await calendarRoutes(request, env, url, { authorize, json, sign: signSession, verify: verifySession })
+        if (res.status === 302) return res // возврат из Google — переадресация в приложение
+      } else if (url.pathname === '/' || url.pathname === '/health') res = json({ ok: true })
       else res = json({ error: 'not_found' }, 404)
       return withHeaders(res, cors)
     } catch (e) {
@@ -45,9 +50,19 @@ export default {
     }
   },
 
-  // Каждую минуту: push-уведомления о событиях задач и напоминания о встречах
+  // Каждую минуту: push-уведомления о событиях задач и напоминания о встречах,
+  // затем — отправка задач во внешние календари (Google, Яндекс)
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(runScheduled(env))
+    ctx.waitUntil(
+      (async () => {
+        let data = null
+        try {
+          data = await runScheduled(env)
+        } finally {
+          await syncCalendars(env, data, () => fetchBoard(env))
+        }
+      })(),
+    )
   },
 }
 

@@ -8,18 +8,25 @@ import { AvatarStack, BoardAvatar } from '../Avatar'
 import { HOUR_H, timeRange, yToMin } from './calendarLayout'
 import type { LaidEvent } from './calendarLayout'
 import type { CalendarDrag } from './useCalendarDrag'
+import { PROVIDER_COLOR, PROVIDER_NAME } from '../../externalCalendar'
+import type { ExtEvent } from '../../externalCalendar'
 
 export interface CalItemCtx {
   drag: CalendarDrag
   grid: React.RefObject<HTMLDivElement>
   assigneesOf: (c: Card) => Member[]
   boardOf: (c: Card) => CustomBoard | undefined
+  /** Цвет исходной доски задачи (полоса слева) — где бы ни лежали её зеркала */
+  boardColorOf: (c: Card) => string
   isOverdue: (c: Card) => boolean
   /** Подсказка прогнозного повторения; undefined — карточка настоящая */
   projectedTitle: (c: Card, extra?: string) => string | undefined
   openProjected: (c: Card) => void
   onOpenCard: (id: ID) => void
   toggleDone: (c: Card) => void
+  /** Встреча из внешнего календаря (Google, Яндекс); undefined — карточка «Задач» */
+  externalOf: (c: Card) => ExtEvent | undefined
+  openExternal: (ev: ExtEvent) => void
 }
 
 const isMeeting = (c: Card): boolean => c.kind === 'meeting'
@@ -30,10 +37,11 @@ const isTask = (c: Card): boolean => !isMeeting(c) && !isBlock(c)
 /** Классы типа карточки: встреча — чёрная, блок — штрихованный */
 const kindClass = (c: Card): string => (isMeeting(c) ? ' meeting' : isBlock(c) ? ' timeblock' : '')
 
-/** Цвета карточки: встречи — чёрные, задачи — акцентные; полоса — приоритет */
-const colorVars = (c: Card): React.CSSProperties =>
+/** Цвета карточки: встречи — чёрные, задачи — акцентные; полоса — цвет исходной доски */
+const colorVars = (c: Card, ctx: CalItemCtx): React.CSSProperties =>
   ({
     '--ev-color': isMeeting(c) ? '#111111' : 'var(--accent-strong)',
+    '--prio-color': ctx.boardColorOf(c),
   }) as React.CSSProperties
 
 const cls = (base: string, flags: Record<string, boolean>): string =>
@@ -87,16 +95,45 @@ const projectedHandlers = (c: Card, ctx: CalItemCtx) => ({
   },
 })
 
+// ---------- Встречи внешних календарей: только просмотр, по клику — подробности ----------
+
+const extClass = (ev: ExtEvent): string =>
+  ' external' + (ev.myStatus === 'declined' ? ' declined' : ev.myStatus === 'needsAction' ? ' invited' : ev.myStatus === 'tentative' ? ' tentative' : '')
+
+const extProps = (ev: ExtEvent, ctx: CalItemCtx, title: string) => ({
+  'data-testid': 'cal-external',
+  style: { '--ext-color': ev.color || PROVIDER_COLOR[ev.provider] } as React.CSSProperties,
+  title: `${title}\n${PROVIDER_NAME[ev.provider]}${ev.myStatus === 'needsAction' ? ' · ждёт ответа' : ''}`,
+  onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
+  onClick: (e: React.MouseEvent) => {
+    e.stopPropagation()
+    ctx.openExternal(ev)
+  },
+})
+
+const ExtMark = ({ ev }: { ev: ExtEvent }) => (
+  <span className="cal-ext-mark" aria-label={PROVIDER_NAME[ev.provider]}>{ev.provider === 'google' ? 'G' : 'Я'}</span>
+)
+
 // ---------- Чип «весь день» ----------
 
 export function CalChip({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
+  const ext = ctx.externalOf(c)
+  if (ext) {
+    return (
+      <div className={'cal-chip' + extClass(ext)} {...extProps(ext, ctx, c.title)}>
+        <ExtMark ev={ext} />
+        <span className="cal-chip-title">{c.title}</span>
+      </div>
+    )
+  }
   const projected = ctx.projectedTitle(c)
   if (projected !== undefined) {
     return (
       <div
         className="cal-chip projected"
         data-testid="cal-projected"
-        style={colorVars(c)}
+        style={colorVars(c, ctx)}
         title={projected}
         {...projectedHandlers(c, ctx)}
       >
@@ -115,7 +152,7 @@ export function CalChip({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
         kindClass(c) +
         (isRange ? ' range' : '')
       }
-      style={colorVars(c)}
+      style={colorVars(c, ctx)}
       title={isRange ? `${c.title} (многодневная — правьте в Ганте)` : c.title}
       onPointerDown={(e) => {
         if (!isRange) ctx.drag.beginDrag(e, { kind: 'allday', cardId: c.id }, { durationMin: 60, origDate: c.date })
@@ -145,8 +182,24 @@ export function CalEvent({ ev, dayIdx, past, ctx }: { ev: LaidEvent; dayIdx: num
     height,
     left: `calc(${(ev.col * 100) / ev.cols}% + 2px)`,
     width: `calc(${100 / ev.cols}% - 5px)`,
-    ...colorVars(c),
+    ...colorVars(c, ctx),
   } as React.CSSProperties
+
+  const ext = ctx.externalOf(c)
+  if (ext) {
+    const props = extProps(ext, ctx, `${c.title}\n${label}`)
+    return (
+      <div className={cls('cal-event', { compact, past }) + extClass(ext)} {...props} style={{ ...style, ...props.style }}>
+        <div className="cal-event-toprow">
+          <div className="cal-event-title">
+            <ExtMark ev={ext} />
+            {c.title}
+          </div>
+        </div>
+        <div className="cal-event-time">{label}</div>
+      </div>
+    )
+  }
 
   const projected = ctx.projectedTitle(c, `\n${label}`)
   if (projected !== undefined) {
@@ -244,7 +297,7 @@ export function CalSideCard({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
   return (
     <div
       className={cls('cal-side-card', { done: !!c.done, 'is-dragging': dragging, armed }) + kindClass(c)}
-      style={colorVars(c)}
+      style={colorVars(c, ctx)}
       onPointerDown={(e) => ctx.drag.beginDrag(e, { kind: 'unscheduled', cardId: c.id }, { durationMin: 60 })}
       {...ctx.drag.dragEvents}
     >

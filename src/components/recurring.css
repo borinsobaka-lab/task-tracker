@@ -39,7 +39,7 @@
   gap: 10px;
   background: var(--surface);
   border: 1px solid var(--border);
-  /* Полоса слева всегда серая */
+  /* Полоса слева — цвет исходной доски задачи (задаётся из кода) */
   border-left: 4px solid var(--border-strong);
   border-radius: var(--radius-sm);
   padding: 8px 10px;

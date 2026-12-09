@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import { preloadBoardCache } from './boardCache'
 import { reloadOnStaleChunks, setupServiceWorker } from './pwa'
+import { setSavedView } from './config'
 import './ui/tokens.css'
 import './ui/base.css'
 import './ui/components.css'
@@ -16,6 +17,9 @@ try {
 } catch {
   /* нет доступа к localStorage — не важно */
 }
+
+// Возврат после подключения Google Календаря — сразу в раздел «Календарь»
+if (new URLSearchParams(location.search).has('calendar')) setSavedView('calendar')
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

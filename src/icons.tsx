@@ -4,6 +4,12 @@
 // - Все остальные иконки — линейные из Lucide (https://lucide.dev/icons/).
 import type { ComponentType } from 'react'
 import {
+  Video,
+  Phone,
+  MapPin,
+  Mail,
+  RefreshCw,
+  CalendarSync,
   AlignLeft,
   ArrowUpDown,
   ArrowUpRight,
@@ -162,6 +168,12 @@ export const IcoWarning = lucide(TriangleAlert)
 export const IcoAlert = lucide(CircleAlert)
 export const IcoX = lucide(X, 22)
 export const IcoInfo = lucide(Info, 16)
+export const IcoVideo = lucide(Video)
+export const IcoPhone = lucide(Phone)
+export const IcoMapPin = lucide(MapPin)
+export const IcoMail = lucide(Mail)
+export const IcoRefresh = lucide(RefreshCw)
+export const IcoCalendarSync = lucide(CalendarSync)
 export const IcoArrowLeft = lucide(ChevronLeft, 22, 2.5)
 export const IcoArrowRight = lucide(ChevronRight, 22, 2.5)
 

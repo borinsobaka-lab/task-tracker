@@ -187,7 +187,9 @@ function upcoming(env, data, now) {
   return out
 }
 
+/** Возвращает свежий board.json, если он изменился с прошлого запуска (иначе null) */
 export async function runScheduled(env) {
+  let fresh = null
   const state = JSON.parse((await env.AUTH_KV.get('push:state')) || 'null') || { etag: '', sent: null, upcoming: [], reminded: {} }
   let changed = false
   const now = Date.now()
@@ -206,6 +208,7 @@ export async function runScheduled(env) {
   )
   if (res.ok) {
     const data = await res.json()
+    fresh = data
     state.etag = res.headers.get('ETag') || ''
     changed = true
     const list = Object.values(data.notifications || {})
@@ -251,6 +254,23 @@ export async function runScheduled(env) {
   }
 
   if (changed) await env.AUTH_KV.put('push:state', JSON.stringify(state))
+  return fresh
+}
+
+/** Прочитать board.json целиком (без кэша) */
+export async function fetchBoard(env) {
+  const res = await fetch(
+    `https://api.github.com/repos/${env.DATA_OWNER}/${env.DATA_REPO}/contents/board.json?ref=${encodeURIComponent(env.DATA_BRANCH)}`,
+    {
+      headers: {
+        Authorization: `Bearer ${env.DATA_TOKEN}`,
+        Accept: 'application/vnd.github.raw+json',
+        'User-Agent': 'task-tracker-auth',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+    },
+  )
+  return res.ok ? res.json() : null
 }
 
 // ---------- base64url ----------
