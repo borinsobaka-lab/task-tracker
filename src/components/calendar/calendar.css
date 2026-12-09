@@ -1620,3 +1620,10 @@
 .cal-sidebar {
   background: var(--surface-2);
 }
+
+/* Длинный список «Без даты»: карточки за пределами экрана браузер не раскладывает
+   и не рисует, пока до них не докрутят (быстрее открытие календаря) */
+.cal-side-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 52px;
+}

@@ -1,14 +1,15 @@
 // Колонка доски (этап): заголовок с переименованием, счётчик, меню этапа,
 // карточки (сортируемый список) и «Добавить карточку»
 
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { CSSProperties, MutableRefObject } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useBoard } from '../../store'
 import type { BoardItem } from '../../store'
 import type { Column, ID, Member } from '../../types'
-import { BoardCard } from './BoardCard'
+import { BoardCard, cardInfo } from './BoardCard'
+import { useCommentsSeen } from '../commentsSeen'
 import { ColumnMenu } from './ColumnMenu'
 import { AddCard } from './Composers'
 
@@ -35,6 +36,7 @@ export function BoardColumn({
   total: number
 }) {
   const store = useBoard()
+  const { seenAt } = useCommentsSeen()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const cancelledRef = useRef(false)
@@ -56,6 +58,11 @@ export function BoardColumn({
     }
     setEditing(false)
   }
+
+  // Тот же список id — тот же массив: иначе SortableContext на каждую перерисовку
+  // менял бы контекст и перерисовывал все карточки этапа
+  const idsKey = items.map((i) => i.id).join('\n')
+  const ids = useMemo(() => (idsKey ? idsKey.split('\n') : []), [idsKey])
 
   return (
     <section
@@ -91,15 +98,16 @@ export function BoardColumn({
         <ColumnMenu column={column} count={items.length} index={index} total={total} onRename={startEdit} />
       </div>
 
-      <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <div className="board-col-cards">
           {items.map((item) => (
             <BoardCard
               key={item.id}
               item={item}
+              info={cardInfo(store, item, seenAt(item.card.id))}
               members={members}
               suppressClickRef={suppressClickRef}
-              onOpen={() => onOpenCard(item.card.id)}
+              onOpenCard={onOpenCard}
             />
           ))}
           {items.length === 0 && cardDragActive && <div className="board-drop-hint">Перетащите карточку сюда</div>}

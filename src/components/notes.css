@@ -1069,3 +1069,10 @@
   background: var(--notes-soft);
   box-shadow: inset 0 0 0 2px var(--notes-color);
 }
+
+/* Длинный список заметок: строки за пределами экрана браузер не раскладывает
+   и не рисует, пока до них не докрутят */
+.note-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}

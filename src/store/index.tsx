@@ -1,7 +1,7 @@
 // Хранилище состояния доски: React-контекст и сборка API из модулей.
 // Движок синхронизации — syncEngine, интерфейс — types, действия — *Actions.
 
-import React, { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react'
+import React, { createContext, memo, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import type { Card } from '../types'
 import { SyncEngine } from './syncEngine'
 import type { SyncStatus, StoreSnapshot } from './syncEngine'
@@ -29,6 +29,10 @@ export function hasUnsavedChanges(): boolean {
 
 const StoreContext = createContext<BoardStore | null>(null)
 const EngineContext = createContext<SyncEngine | null>(null)
+/** Всегда свежий store, но сам объект-ссылка не меняется: для обработчиков событий
+ *  в мемоизированных компонентах (карточки доски), чтобы они не перерисовывались
+ *  на каждое изменение данных */
+const StoreRefContext = createContext<{ current: BoardStore | null }>({ current: null })
 
 export function BoardProvider({ adapter, children }: { adapter: StorageAdapter; children: React.ReactNode }) {
   const engine = useMemo(() => new SyncEngine(adapter), [adapter])
@@ -48,13 +52,62 @@ export function BoardProvider({ adapter, children }: { adapter: StorageAdapter; 
     if (!snap.data) return null
     return buildStore(engine, snap)
   }, [engine, snap])
+  const storeRef = useRef<{ current: BoardStore | null }>({ current: null }).current
+  storeRef.current = store
 
   return (
     <EngineContext.Provider value={engine}>
-      <StoreContext.Provider value={store}>{children}</StoreContext.Provider>
+      <StoreRefContext.Provider value={storeRef}>
+        <StoreContext.Provider value={store}>{children}</StoreContext.Provider>
+      </StoreRefContext.Provider>
     </EngineContext.Provider>
   )
 }
+
+/** Свежий store для обработчиков событий; сам хук не вызывает перерисовок */
+export function useBoardRef(): () => BoardStore {
+  const ref = useContext(StoreRefContext)
+  return useMemo(
+    () => () => {
+      if (!ref.current) throw new Error('useBoardRef: данные ещё не загружены')
+      return ref.current
+    },
+    [ref],
+  )
+}
+
+/**
+ * Раздел, открытый раньше, остаётся смонтированным (скрытым), чтобы возврат в него
+ * был мгновенным. Пока он скрыт, его компоненты видят «замороженные» данные и не
+ * перерисовываются на каждое изменение; при показе — получают свежие.
+ */
+export function KeepAlive({ active, children }: { active: boolean; children: React.ReactNode }) {
+  return (
+    <div className="view-pane" hidden={!active}>
+      <ViewActiveContext.Provider value={active}>
+        <Frozen active={active}>{children}</Frozen>
+      </ViewActiveContext.Provider>
+    </div>
+  )
+}
+
+const ViewActiveContext = createContext(true)
+
+/** Раздел сейчас показан (false — скрыт, но остаётся смонтированным) */
+export function useViewActive(): boolean {
+  return useContext(ViewActiveContext)
+}
+
+/** Скрытый раздел не перерисовывается: ни от новых пропсов, ни от новых данных */
+const Frozen = memo(
+  function Frozen({ active, children }: { active: boolean; children: React.ReactNode }) {
+    const live = useContext(StoreContext)
+    const frozen = useRef(live)
+    if (active || !frozen.current) frozen.current = live
+    return <StoreContext.Provider value={frozen.current}>{children}</StoreContext.Provider>
+  },
+  (_prev, next) => !next.active,
+)
 
 /** Статус синхронизации до того, как данные загрузились */
 export function useSyncMeta(): { status: SyncStatus; lastError: string | null } {

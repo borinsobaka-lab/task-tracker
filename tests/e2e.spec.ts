@@ -179,7 +179,7 @@ test('таймлайн календаря: хронология с закреп�
 
   // Открываем календарь и переключаемся в «Таймлайн»
   await page.getByRole('button', { name: 'Календарь' }).click()
-  await page.locator('.cal-view-select').selectOption('timeline')
+  await page.getByLabel('Как показывать календарь').selectOption('timeline')
   await expect(page.locator('.cal-timeline')).toBeVisible()
   // Задача видна в таймлайне (в блоке «Сегодня» или «Просрочено» — зависит от времени запуска)
   await expect(page.locator('.tl-card', { hasText: 'Задача таймлайна' })).toBeVisible()
@@ -304,7 +304,7 @@ test('мобильная навигация: разделы в нижнем ме
   await expect(page.locator('.header-title-mobile')).toHaveText('Доска')
   // Переключаемся на «Календарь» через нижнее меню
   await page.locator('.bottom-nav-item', { hasText: 'Календарь' }).click()
-  await expect(page.locator('.cal-view-select')).toBeVisible()
+  await expect(page.getByLabel('Как показывать календарь')).toBeVisible()
   await expect(page.locator('.header-title-mobile')).toHaveText('Календарь')
 })
 
@@ -475,7 +475,7 @@ test('живая публичная ссылка на таймлайн — вн�
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await createIdentity(page)
   await page.getByRole('button', { name: 'Календарь' }).click()
-  await page.locator('.cal-view-select').selectOption('timeline')
+  await page.getByLabel('Как показывать календарь').selectOption('timeline')
   // Кнопка «Ссылка» копирует стабильную живую ссылку #timeline
   await page.getByRole('button', { name: 'Ссылка' }).click()
   const url = await page.evaluate(() => navigator.clipboard.readText())
@@ -1023,10 +1023,10 @@ test('календарь: клик по времени создаёт «Блок
   await expect(ev).toBeVisible()
   await expect(ev.locator('.cal-event-check')).toHaveCount(0)
 
-  // На доске блока нет
+  // На доске блока нет (скрытый календарь остаётся в DOM — смотрим только открытый раздел)
   await page.locator('.app-header .view-tabs button', { hasText: 'Доска' }).click()
   await expect(page.getByText('Нужно сделать')).toBeVisible()
-  await expect(page.getByText('Сон')).toHaveCount(0)
+  await expect(page.locator('.view-pane:not([hidden])').getByText('Сон')).toHaveCount(0)
 })
 
 /**
@@ -1353,7 +1353,7 @@ test('календарь: будущие повторения регулярно
   await page.getByRole('button', { name: 'Сохранить' }).click()
 
   await page.getByRole('button', { name: 'Календарь' }).click()
-  await page.locator('.cal-view-select').selectOption('7')
+  await page.getByLabel('Как показывать календарь').selectOption('7')
   // Следующая неделя целиком в будущем: ежедневная задача — 7 прогнозных повторений
   await page.getByRole('button', { name: 'Показать следующие дни' }).click()
   const projected = page.locator('[data-testid="cal-projected"]', { hasText: 'Зарядка' })

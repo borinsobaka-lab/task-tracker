@@ -10,6 +10,9 @@ import type { Card, Column, ID } from '../../types'
 
 type CardsByCol = Record<ID, ID[]>
 
+const MOUSE_SENSOR = { activationConstraint: { distance: 5 } }
+const TOUCH_SENSOR = { activationConstraint: { delay: 220, tolerance: 6 } }
+
 function findColumnOf(map: CardsByCol, cardId: ID): ID | undefined {
   for (const colId of Object.keys(map)) {
     if (map[colId].includes(cardId)) return colId
@@ -28,10 +31,9 @@ export function useBoardDnd(columns: Column[], matchesFilter: (card: Card) => bo
 
   // Мышь — тащим почти сразу; палец — только после удержания (~220 мс), иначе
   // при вертикальной прокрутке списка карточки случайно переносились бы.
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 6 } }),
-  )
+  // Настройки — константы: новый объект на каждую перерисовку менял бы контекст
+  // перетаскивания и заставлял перерисовываться все карточки доски.
+  const sensors = useSensors(useSensor(MouseSensor, MOUSE_SENSOR), useSensor(TouchSensor, TOUCH_SENSOR))
 
   const isColumnId = useCallback((id: string) => columns.some((c) => c.id === id), [columns])
 

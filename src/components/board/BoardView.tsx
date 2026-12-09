@@ -2,7 +2,7 @@
 // Колонки — этапы открытой доски: их можно добавлять, переименовывать,
 // переставлять и удалять. Перетаскивание карточек — useBoardDnd.
 
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { DndContext, DragOverlay, MeasuringStrategy } from '@dnd-kit/core'
 import { useBoard } from '../../store'
 import type { Card } from '../../types'
@@ -11,7 +11,8 @@ import { SubHeader } from '../SubHeader'
 import { BoardPicker } from '../BoardPicker'
 import { BoardFilters } from './BoardFilters'
 import { BoardColumn } from './BoardColumn'
-import { CardContent, cardClassName } from './BoardCard'
+import { CardContent, cardClassName, cardInfo } from './BoardCard'
+import { useCommentsSeen } from '../commentsSeen'
 import { AddColumn } from './Composers'
 import { useBoardDnd } from './useBoardDnd'
 import './board.css'
@@ -29,6 +30,11 @@ export function BoardView({
   // Открытая доска (App уже подставил доступную); её этапы — колонки
   const boardId = boardSel
   const columns = store.columnsOf(boardId)
+  const { seenAt } = useCommentsSeen()
+  // Участники — тот же массив, пока они не менялись (карточки мемоизированы по нему)
+  const membersList = store.members
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const members = useMemo(() => membersList, [store.data.members])
 
   const matchesFilter = useCallback(
     // Встречи, блоки и экземпляры регулярных задач на доске не показываем
@@ -66,7 +72,7 @@ export function BoardView({
               key={col.id}
               column={col}
               items={itemsFor(col)}
-              members={store.members}
+              members={members}
               cardDragActive={activeCardId !== null}
               suppressClickRef={suppressClickRef}
               onOpenCard={onOpenCard}
@@ -79,7 +85,7 @@ export function BoardView({
         <DragOverlay>
           {activeItem ? (
             <div className={cardClassName(activeItem) + ' card-overlay'}>
-              <CardContent item={activeItem} members={store.members} />
+              <CardContent item={activeItem} info={cardInfo(store, activeItem, seenAt(activeItem.card.id))} members={members} />
             </div>
           ) : null}
         </DragOverlay>
