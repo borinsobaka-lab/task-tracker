@@ -336,6 +336,7 @@
 }
 .cm-title::placeholder {
   color: var(--text-faint);
+  font-weight: 700;
 }
 
 .cm-subline {
