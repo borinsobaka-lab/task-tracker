@@ -592,6 +592,58 @@ test('заметки: чек-лист, закрепление и удалени�
   await expect(page.locator('.note-row')).toHaveCount(2)
 })
 
+test('заметки: теги — создание, выбор существующего и фильтр под поиском', async ({ page }) => {
+  await createIdentity(page)
+  await page.locator('.view-tabs button', { hasText: 'Заметки' }).click()
+  const compose = page.getByRole('button', { name: 'Новая заметка' }).first()
+
+  // Первая заметка: создаём новый тег
+  await compose.click()
+  await page.keyboard.type('Отчёт')
+  await page.locator('.note-tag-add').click()
+  await page.getByLabel('Тег', { exact: true }).fill('Работа')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.note-tags .note-tag')).toHaveText(['#Работа'])
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.note-tag-menu')).toHaveCount(0)
+
+  // Вторая заметка: выбираем существующий тег из списка и создаём ещё один
+  await compose.click()
+  await page.keyboard.type('Список дел')
+  await page.locator('.note-tag-add').click()
+  await page.getByRole('menuitemcheckbox', { name: /Работа/ }).click()
+  await page.getByLabel('Тег', { exact: true }).fill('#дом')
+  await page.getByRole('menuitem', { name: 'Создать тег «дом»' }).click()
+  await expect(page.locator('.note-tags .note-tag')).toHaveText(['#Работа', '#дом'])
+  await page.locator('.note-attach-backdrop').click()
+
+  // Третья — без тегов
+  await compose.click()
+  await page.keyboard.type('Без тегов')
+
+  // Теги под поиском фильтруют список
+  const chips = page.locator('.notes-tags .notes-tag-chip')
+  await expect(chips).toHaveText(['Все', '#дом1', '#Работа2'])
+  await chips.filter({ hasText: '#Работа' }).click()
+  await expect(page.locator('.note-row .note-row-title')).toHaveText(['Список дел', 'Отчёт'])
+  await chips.filter({ hasText: '#дом' }).click()
+  await expect(page.locator('.note-row .note-row-title')).toHaveText(['Список дел'])
+  await chips.filter({ hasText: 'Все' }).click()
+  await expect(page.locator('.note-row')).toHaveCount(3)
+
+  // Снять тег крестиком
+  await page.locator('.note-row', { hasText: 'Отчёт' }).locator('.note-row-main').click()
+  await page.getByRole('button', { name: 'Убрать тег Работа' }).click()
+  await expect(chips).toHaveText(['Все', '#дом1', '#Работа1'])
+  const tags = () =>
+    page.evaluate(() =>
+      Object.values(JSON.parse(localStorage.getItem('tt.local.data')!).notes as Record<string, { title: string; tags?: string[] }>)
+        .filter((n) => n.tags)
+        .map((n) => n.tags),
+    )
+  await expect.poll(tags).toEqual([['Работа', 'дом']])
+})
+
 test('заметки: картинка прямо в тексте, миниатюра в списке и просмотр', async ({ page }) => {
   await createIdentity(page)
   await page.locator('.view-tabs button', { hasText: 'Заметки' }).click()

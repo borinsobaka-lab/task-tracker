@@ -15,10 +15,13 @@ import type { Attachment, CustomBoard, ID, Note } from '../types'
 import { isMobileViewport } from '../config'
 import {
   addPendingUpload,
+  cleanTagName,
+  collectNoteTags,
   finishPendingUpload,
   NOTE_MAX_FILE_SIZE,
   noteDisplayTitle,
   noteGroupLabel,
+  noteHasTag,
   noteLongDate,
   noteMatchesQuery,
   notePreview,
@@ -43,12 +46,15 @@ import {
   IcoCompose,
   IcoFile,
   IcoGallery,
+  IcoLabel,
   IcoNone,
   IcoNotes,
   IcoPaperclip,
   IcoPin,
+  IcoPlus,
   IcoSearch,
   IcoTrash,
+  IcoX,
 } from '../icons'
 import './notes.css'
 import { Button, IconButton } from '../ui'
@@ -91,7 +97,14 @@ export function NotesView({
     () => (boardFilter.size === 0 ? store.notes : store.notes.filter((n) => inBoardFilter(n.boardId, boardFilter))),
     [store.notes, boardFilter],
   )
-  const visible = useMemo(() => notes.filter((n) => noteMatchesQuery(n, query)), [notes, query])
+  // Теги под поиском: все теги видимых заметок; выбранный тег фильтрует список
+  const allTags = useMemo(() => collectNoteTags(notes), [notes])
+  const [tagFilter, setTagFilter] = useState<string | null>(null)
+  const activeTag = tagFilter && allTags.some((t) => t.name.toLowerCase() === tagFilter.toLowerCase()) ? tagFilter : null
+  const visible = useMemo(
+    () => notes.filter((n) => noteMatchesQuery(n, query) && (!activeTag || noteHasTag(n, activeTag))),
+    [notes, query, activeTag],
+  )
   const openNote = openId ? store.note(openId) : undefined
 
   // Уход из заметки: пустую удаляем, вложения, убранные из текста, стираем.
@@ -150,6 +163,8 @@ export function NotesView({
     // Выбраны доски в шапке — новая заметка сразу относится к первой из них
     // (иначе пропала бы из отфильтрованного списка)
     const id = store.addNote(store.boards.find((b) => boardFilter.has(b.id))?.id)
+    // Выбран тег — новая заметка сразу с ним (иначе пропала бы из списка)
+    if (activeTag) store.updateNote(id, { tags: [activeTag] })
     setFreshId(id)
     setQuery('')
     open(id)
@@ -260,6 +275,33 @@ export function NotesView({
             aria-label="Поиск заметок"
           />
         </div>
+        {allTags.length > 0 && (
+          <div className="notes-tags" role="toolbar" aria-label="Фильтр по тегам">
+            <button
+              type="button"
+              className={'notes-tag-chip' + (!activeTag ? ' on' : '')}
+              aria-pressed={!activeTag}
+              onClick={() => setTagFilter(null)}
+            >
+              Все
+            </button>
+            {allTags.map((t) => {
+              const on = activeTag?.toLowerCase() === t.name.toLowerCase()
+              return (
+                <button
+                  key={t.name.toLowerCase()}
+                  type="button"
+                  className={'notes-tag-chip' + (on ? ' on' : '')}
+                  aria-pressed={on}
+                  onClick={() => setTagFilter(on ? null : t.name)}
+                >
+                  #{t.name}
+                  <span className="notes-tag-count">{t.count}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
         <div className="notes-list" onScroll={() => swipedId && setSwipedId(null)}>
           {notes.length === 0 ? (
             <div className="notes-empty">
@@ -273,7 +315,7 @@ export function NotesView({
               </Button>
             </div>
           ) : visible.length === 0 ? (
-            <div className="notes-empty muted">Ничего не найдено</div>
+            <div className="notes-empty muted">{activeTag && !query.trim() ? `Нет заметок с тегом #${activeTag}` : 'Ничего не найдено'}</div>
           ) : (
             groups.map((g) => (
               <section className="notes-group" key={g.label}>
@@ -437,6 +479,15 @@ function NoteRow({
             <span className="note-row-date">{noteShortDate(note.updatedAt)}</span>
             <span className="note-row-preview">{notePreview(note)}</span>
           </div>
+          {!!note.tags?.length && (
+            <div className="note-row-tags">
+              {note.tags.map((t) => (
+                <span key={t} className="note-row-tag">
+                  #{t}
+                </span>
+              ))}
+            </div>
+          )}
           {(project || author) && (
             <div className="note-row-author">
               {project && (
@@ -690,6 +741,7 @@ function NoteEditor({
               {author ? ` · ${author.name}` : ''}
             </div>
             <NoteBoardPicker note={note} />
+            <NoteTagPicker note={note} />
             <textarea
               ref={titleRef}
               className="note-title"
@@ -846,6 +898,110 @@ function NoteBoardPicker({ note }: { note: Note }) {
                 {current?.id === b.id && <IcoCheck size={16} />}
               </button>
             ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+// ---------- Теги заметки ----------
+
+/** Теги открытой заметки: чипы с крестиком и «+ Тег» — выбрать из существующих или создать новый. */
+function NoteTagPicker({ note }: { note: Note }) {
+  const store = useBoard()
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  const tags = note.tags ?? []
+  const all = useMemo(() => collectNoteTags(store.notes), [store.notes])
+  const q = cleanTagName(text).toLowerCase()
+  const options = all.filter((t) => !q || t.name.toLowerCase().includes(q))
+  const exists = !!q && all.some((t) => t.name.toLowerCase() === q)
+
+  const setTags = (next: string[]) => store.updateNote(note.id, { tags: next })
+  const toggle = (name: string) => {
+    if (noteHasTag(note, name)) setTags(tags.filter((t) => t.toLowerCase() !== name.toLowerCase()))
+    else setTags([...tags, name])
+  }
+  const create = () => {
+    const name = cleanTagName(text)
+    if (!name) return
+    if (!noteHasTag(note, name)) setTags([...tags, all.find((t) => t.name.toLowerCase() === name.toLowerCase())?.name ?? name])
+    setText('')
+  }
+  const close = () => {
+    setOpen(false)
+    setText('')
+  }
+
+  return (
+    <div className="note-tags">
+      {tags.map((t) => (
+        <span key={t} className="note-tag">
+          #{t}
+          <button type="button" className="note-tag-x" onClick={() => toggle(t)} aria-label={`Убрать тег ${t}`} title="Убрать тег">
+            <IcoX size={12} />
+          </button>
+        </span>
+      ))}
+      <button
+        type="button"
+        className="note-tag-add"
+        onClick={() => (open ? close() : setOpen(true))}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title="Добавить тег"
+      >
+        {tags.length ? <IcoPlus size={14} /> : <IcoLabel size={14} />}
+        {tags.length ? '' : 'Тег'}
+      </button>
+      {open && (
+        <>
+          <div className="note-attach-backdrop" onClick={close} />
+          <div className="note-project-menu note-tag-menu" role="menu">
+            <input
+              className="note-tag-input"
+              autoFocus
+              placeholder={all.length ? 'Найти или создать тег' : 'Название нового тега'}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  if (exists) {
+                    toggle(all.find((t) => t.name.toLowerCase() === q)!.name)
+                    setText('')
+                  } else create()
+                } else if (e.key === 'Escape') close()
+              }}
+              aria-label="Тег"
+            />
+            {q && !exists && (
+              <button type="button" role="menuitem" onClick={create}>
+                <span className="note-project-opt-ico">
+                  <IcoPlus size={16} />
+                </span>
+                <span className="note-project-opt-text">
+                  <span className="note-project-opt-name">Создать тег «{cleanTagName(text)}»</span>
+                </span>
+              </button>
+            )}
+            {options.map((t) => {
+              const on = noteHasTag(note, t.name)
+              return (
+                <button key={t.name} type="button" role="menuitemcheckbox" aria-checked={on} onClick={() => toggle(t.name)}>
+                  <span className="note-project-opt-ico">
+                    <IcoLabel size={16} />
+                  </span>
+                  <span className="note-project-opt-text">
+                    <span className="note-project-opt-name">{t.name}</span>
+                    <span className="note-project-opt-who">{t.count === 1 ? '1 заметка' : `заметок: ${t.count}`}</span>
+                  </span>
+                  {on && <IcoCheck size={16} />}
+                </button>
+              )
+            })}
+            {!q && options.length === 0 && <div className="note-tag-empty">Тегов пока нет — введите название нового</div>}
           </div>
         </>
       )}

@@ -303,6 +303,8 @@ export interface Note {
   boardId?: ID
   /** Кто создал заметку */
   authorId?: ID
+  /** Теги заметки (названия). Список всех тегов — объединение тегов видимых заметок. */
+  tags?: string[]
   /** Надгробие для синхронизации удалений */
   deleted?: boolean
   createdAt: string

@@ -2,7 +2,7 @@
 
 import type { Attachment } from '../types'
 import { nowISO, uid } from '../utils'
-import { noteHasAttachment, noteText } from '../notes'
+import { noteHasAttachment, noteText, normalizeNoteTags } from '../notes'
 import { isLegacyHtml } from '../markdownText'
 import { deleteFiles, touch } from './helpers'
 import type { StoreCtx } from './context'
@@ -59,6 +59,14 @@ export function notesActions(ctx: StoreCtx): NoteActions {
             if (!n.authorId && identity) n.authorId = identity.id
           }
           changed = true
+        }
+        if (patch.tags !== undefined) {
+          const tags = normalizeNoteTags(patch.tags)
+          if (tags.join('\n') !== (n.tags ?? []).join('\n')) {
+            if (tags.length) n.tags = tags
+            else delete n.tags
+            changed = true
+          }
         }
         if (changed) touch(n)
       }),
