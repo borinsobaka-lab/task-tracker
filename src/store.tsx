@@ -710,13 +710,15 @@ export interface BoardStore {
   setIdentity(id: ID | null): void
 
   // Участники
-  addMember(name: string, color: string): Member
-  updateMember(id: ID, patch: Partial<Pick<Member, 'name' | 'color' | 'sleepUntil' | 'avatar' | 'filters'>>): void
+  addMember(name: string, color: string, email?: string): Member
+  updateMember(id: ID, patch: Partial<Pick<Member, 'name' | 'color' | 'sleepUntil' | 'avatar' | 'filters' | 'email'>>): void
   archiveMember(id: ID): void
 
   // Доски: у каждой свои этапы (колонки) и задачи; доступ — создатель и отмеченные участники
   /** Доски, видимые текущему участнику (пустой memberIds — видна всем) */
   boards: CustomBoard[]
+  /** Все доски без фильтра доступа — для настроек владельца */
+  allBoards: CustomBoard[]
   /** Создать доску с этапами по умолчанию (создатель — текущий участник); возвращает её id */
   addBoard(init: { name: string; icon?: string; memberIds: ID[] }): ID
   updateBoard(id: ID, patch: { name?: string; icon?: string | undefined; memberIds?: ID[] }): void
@@ -982,9 +984,10 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
     identity,
     setIdentity: (id) => engine.setIdentity(id),
 
-    addMember: (name, color) => {
+    addMember: (name, color, email) => {
       const ts = nowISO()
-      const member: Member = { id: uid(), name: name.trim(), color, createdAt: ts, updatedAt: ts }
+      const mail = email?.trim().toLowerCase()
+      const member: Member = { id: uid(), name: name.trim(), color, ...(mail ? { email: mail } : {}), createdAt: ts, updatedAt: ts }
       engine.update((d) => {
         d.members.push(member)
       })
@@ -995,6 +998,11 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
         const m = d.members.find((x) => x.id === id)
         if (!m) return
         Object.assign(m, patch)
+        if ('email' in patch) {
+          const mail = patch.email?.trim().toLowerCase()
+          if (mail) m.email = mail
+          else delete m.email
+        }
         touch(m)
       }),
     archiveMember: (id) =>
@@ -1006,6 +1014,7 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
       }),
 
     boards: visibleBoards,
+    allBoards: (data.boards ?? []).filter((b) => !b.deleted),
     addBoard: (init) => {
       const ts = nowISO()
       const id = uid()

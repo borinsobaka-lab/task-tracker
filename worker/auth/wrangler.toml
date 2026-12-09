@@ -1,0 +1,25 @@
+# Вход по почте («Задачи»). Разворачивается GitHub Actions:
+# .github/workflows/auth-worker.yml (id хранилища KV подставляется там же).
+
+name = "task-tracker-auth"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "__KV_ID__"
+
+[vars]
+DATA_OWNER = "borinsobaka-lab"
+DATA_REPO = "task-tracker-data"
+DATA_BRANCH = "tasks-data"
+AUTH_OWNER = "borinsobaka-lab"
+AUTH_REPO = "task-tracker"
+APP_URL = "https://borinsobaka-lab.github.io/task-tracker/"
+ALLOWED_ORIGINS = "https://borinsobaka-lab.github.io"
+MAIL_FROM = "__MAIL_FROM__"
+
+# Секреты (задаёт workflow из секретов репозитория GitHub):
+#   RESEND_API_KEY — ключ Resend
+#   DATA_TOKEN     — GitHub-токен к приватному репозиторию данных (секрет DATA_REPO_TOKEN)

@@ -9,7 +9,8 @@
 2. Pull request в основную ветку `claude/task-tracker-service-lpv708` и сразу
    squash-merge (заголовок коммита — с номером PR, например `… (#12)`).
 3. Дождись GitHub Actions: `deploy.yml` (сайт на GitHub Pages) и, если менялся
-   `android/**`, `android.yml` (APK в релизе `android-latest`).
+   `android/**`, `android.yml` (APK в релизе `android-latest`); если менялся
+   `worker/auth/**` — `auth-worker.yml` (воркер входа по почте на Cloudflare).
 4. Проверь, что на https://borinsobaka-lab.github.io/task-tracker/ новая версия,
    и коротко сообщи владельцу, что опубликовано.
 

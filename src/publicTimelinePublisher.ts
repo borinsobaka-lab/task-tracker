@@ -48,10 +48,10 @@ function repoCoords(): { owner: string; repo: string } {
 }
 
 /** PUT timeline.json в app-config (best-effort). Возвращает true при успехе/без изменений. */
-export async function publishTimeline(token: string, items: TLItem[]): Promise<boolean> {
+export async function publishTimeline(token: string, items: TLItem[], apiBase = 'https://api.github.com'): Promise<boolean> {
   const { owner, repo } = repoCoords()
   const branch = 'app-config'
-  const api = `https://api.github.com/repos/${owner}/${repo}/contents/timeline.json`
+  const api = `${apiBase}/repos/${owner}/${repo}/contents/timeline.json`
   const headers: Record<string, string> = {
     Authorization: `Bearer ${token}`,
     Accept: 'application/vnd.github+json',

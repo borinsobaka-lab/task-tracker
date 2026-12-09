@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useBoard } from '../store'
-import { getDataRepoConfig, getNotifyOn, getSoundOn, getToken, setDataRepoConfig, setNotifyOn, setSoundOn } from '../config'
+import { getDataRepoConfig, getNotifyOn, getSession, getSoundOn, getToken, setDataRepoConfig, setNotifyOn, setSoundOn } from '../config'
 import { playTaskChime } from '../sound'
 import { notifyPermission, notifyTest, requestNotifyPermission } from '../notify'
 import type { NotifyPermission } from '../notify'
 import { saveEncryptedToken } from '../auth'
 import { imageFileToAvatar, imageFileToIcon, MEMBER_COLORS } from '../utils'
 import { IcoCamera, IcoChevronRight, IcoClose, IcoPlus, IcoX } from '../icons'
-import type { Member } from '../types'
-import { Avatar } from './Avatar'
+import type { CustomBoard, Member } from '../types'
+import { Avatar, BoardAvatar } from './Avatar'
 import { SheetGrabber } from './SheetGrabber'
 import './settings.css'
 
@@ -40,8 +40,7 @@ export function SettingsModal({ onClose, onLogout }: { onClose: () => void; onLo
 
         <div className="settings-body">
           <MembersSection />
-          
-          <IdentitySection />
+          {!getSession() && <IdentitySection />}
           <NotificationsSection />
           <DataSection />
           <AccountSection onLogout={onLogout} />
@@ -177,6 +176,8 @@ function MemberRow({ member }: { member: Member }) {
             Архивировать
           </button>
         </div>
+        <MemberEmail member={member} />
+        <MemberBoards member={member} />
         <div className="settings-member-row2">
           <label className="settings-sleep" title="До скольки часов спит — в календаре это время будет серым">
             <span>спит до</span>
@@ -218,16 +219,100 @@ function MemberRow({ member }: { member: Member }) {
   )
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Почта участника — по ней он входит (письмо со ссылкой и кодом). */
+function MemberEmail({ member }: { member: Member }) {
+  const store = useBoard()
+  const [draft, setDraft] = useState(member.email ?? '')
+  const [err, setErr] = useState<string | null>(null)
+  useEffect(() => setDraft(member.email ?? ''), [member.email])
+  const commit = () => {
+    const v = draft.trim().toLowerCase()
+    if (v === (member.email ?? '')) return setErr(null)
+    if (v && !EMAIL_RE.test(v)) return setErr('Похоже, в адресе ошибка')
+    if (v && store.members.some((m) => m.id !== member.id && m.email === v)) return setErr('Эта почта уже у другого участника')
+    setErr(null)
+    store.updateMember(member.id, { email: v || undefined })
+  }
+  return (
+    <label className="settings-member-email">
+      <span>почта для входа</span>
+      <input
+        className="input"
+        type="email"
+        placeholder="name@company.ru"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+        aria-label={`Почта для входа: ${member.name}`}
+      />
+      {err ? <em className="settings-member-email-err">{err}</em> : !member.email && <em>без почты войти нельзя</em>}
+    </label>
+  )
+}
+
+/**
+ * Доступ участника к доскам. Доска без списка участников открыта всем; если у
+ * всех открытой доски снять одного — она становится закрытой для него, остальные
+ * остаются.
+ */
+function MemberBoards({ member }: { member: Member }) {
+  const store = useBoard()
+  const boards = store.allBoards
+  if (boards.length === 0) return null
+  const has = (b: CustomBoard) => !b.memberIds?.length || b.memberIds.includes(member.id) || b.createdBy === member.id
+  const toggle = (b: CustomBoard) => {
+    if (b.createdBy === member.id) return // создатель видит доску всегда
+    const cur = b.memberIds?.length ? b.memberIds : store.members.map((m) => m.id)
+    const next = has(b) ? cur.filter((id) => id !== member.id) : [...cur, member.id]
+    // Снова отмечены все — доска опять открыта всем
+    const all = store.members.every((m) => next.includes(m.id) || b.createdBy === m.id)
+    store.updateBoard(b.id, { memberIds: all ? [] : next })
+  }
+  return (
+    <div className="settings-member-boards">
+      <span>доски</span>
+      <div className="settings-member-boards-list">
+        {boards.map((b) => {
+          const on = has(b)
+          return (
+            <button
+              key={b.id}
+              type="button"
+              className={'settings-board-chip' + (on ? ' on' : '')}
+              aria-pressed={on}
+              onClick={() => toggle(b)}
+              title={b.createdBy === member.id ? 'Создатель доски — видит её всегда' : on ? 'Есть доступ — нажмите, чтобы закрыть' : 'Нет доступа — нажмите, чтобы открыть'}
+            >
+              <BoardAvatar board={b} size="xs" />
+              {b.name}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function AddMemberForm() {
   const store = useBoard()
   const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [err, setErr] = useState<string | null>(null)
   const [color, setColor] = useState(MEMBER_COLORS[store.members.length % MEMBER_COLORS.length])
 
   const add = () => {
     const trimmed = name.trim()
     if (!trimmed) return
-    store.addMember(trimmed, color)
+    const mail = email.trim().toLowerCase()
+    if (mail && !EMAIL_RE.test(mail)) return setErr('Похоже, в адресе ошибка')
+    if (mail && store.members.some((m) => m.email === mail)) return setErr('Эта почта уже у другого участника')
+    setErr(null)
+    store.addMember(trimmed, color, mail || undefined)
     setName('')
+    setEmail('')
     setColor(MEMBER_COLORS[(store.members.length + 1) % MEMBER_COLORS.length])
   }
 
@@ -247,10 +332,22 @@ function AddMemberForm() {
             if (e.key === 'Enter') add()
           }}
         />
+        <input
+          className="input"
+          type="email"
+          placeholder="Почта для входа"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') add()
+          }}
+          aria-label="Почта нового участника"
+        />
         <button className="btn btn-primary" onClick={add} disabled={!name.trim()}>
           Добавить
         </button>
       </div>
+      {err && <p className="settings-hint" style={{ color: 'var(--danger)' }}>{err}</p>}
       <div className="color-row settings-add-colors">
         {MEMBER_COLORS.map((c) => (
           <button
@@ -499,15 +596,22 @@ function AccountSection({ onLogout }: { onLogout: () => void }) {
     }
   }
 
+  const emailMode = !!getSession()
   const logout = () => {
-    const ok = confirm('Выйти?\n\nНа этом устройстве потребуется снова ввести пароль. Данные останутся на месте.')
+    const how = emailMode ? 'снова войти по почте' : 'снова ввести пароль'
+    const ok = confirm(`Выйти?\n\nНа этом устройстве потребуется ${how}. Данные останутся на месте.`)
     if (ok) onLogout()
   }
 
   return (
     <section className="settings-section">
-      <h3 className="field-label settings-section-title">Пароль и вход</h3>
-      {token ? (
+      <h3 className="field-label settings-section-title">{emailMode ? 'Вход' : 'Пароль и вход'}</h3>
+      {emailMode ? (
+        <p className="settings-hint" style={{ marginTop: 0 }}>
+          Вход по почте: войти могут участники, у которых указана почта. Убрали почту или
+          архивировали участника — доступ закрывается в течение минуты.
+        </p>
+      ) : token ? (
         <>
           <p className="settings-hint" style={{ marginTop: 0 }}>
             Сменить пароль для входа (например, если ушёл кто-то из команды):

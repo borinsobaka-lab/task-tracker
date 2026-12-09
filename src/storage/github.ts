@@ -23,11 +23,13 @@ export class GitHubApiError extends Error {
 
 interface GitHubAuth extends DataRepoConfig {
   token: string
+  /** Адрес API: по умолчанию GitHub; при входе по почте — прокси воркера (…/gh) */
+  apiBase?: string
 }
 
 /** Запрос к API; ошибки (кроме 304 — «не изменилось») бросаются как GitHubApiError. */
 async function request(auth: GitHubAuth, path: string, init: RequestInit = {}, accept = 'application/vnd.github+json'): Promise<Response> {
-  const res = await fetch(`${API}${path}`, {
+  const res = await fetch(`${auth.apiBase ?? API}${path}`, {
     ...init,
     // GitHub присылает Cache-Control: max-age=60, из-за чего браузер отдавал бы
     // из кэша устаревший board.json при опросе/перезагрузке (свежесозданная

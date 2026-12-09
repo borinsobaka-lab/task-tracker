@@ -129,3 +129,53 @@ async function safeMessage(res: Response): Promise<string> {
     return String(res.status)
   }
 }
+
+// ---------- Вход по почте (воркер worker/auth) ----------
+
+/** Адрес воркера входа по почте из app-config/auth-api.json. null — вход по почте ещё не включён. */
+export async function loadAuthApi(): Promise<string | null> {
+  const { owner, repo, branch } = AUTH_REPO
+  const res = await ghJson(`/repos/${owner}/${repo}/contents/auth-api.json?ref=${encodeURIComponent(branch)}`)
+  if (res.status === 404) return null
+  if (!res.ok) throw new AuthError(`Не удалось прочитать настройки входа (${res.status})`)
+  const file = await res.json()
+  const json = JSON.parse(b64DecodeUtf8(file.content))
+  return typeof json.url === 'string' && /^https:\/\//.test(json.url) ? json.url.replace(/\/+$/, '') : null
+}
+
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  } catch {
+    throw new AuthError('Нет связи с сервером входа. Проверьте интернет.')
+  }
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new AuthError(data?.message || `Ошибка входа (${res.status})`)
+  return data as T
+}
+
+/** Отправить письмо со ссылкой и кодом. Возвращает id запроса (для ввода кода). */
+export async function requestEmailLogin(api: string, email: string): Promise<string> {
+  const r = await postJson<{ reqId: string }>(`${api}/auth/request`, { email })
+  return r.reqId
+}
+
+/** Проверить код из письма (reqId + code) или ссылку (link). */
+export async function verifyEmailLogin(
+  api: string,
+  by: { reqId: string; code: string } | { link: string },
+): Promise<{ session: string; memberId: string }> {
+  return postJson(`${api}/auth/verify`, by)
+}
+
+/** Сессия ещё действует? false — истекла или владелец закрыл доступ; null — нет связи. */
+export async function checkEmailSession(api: string, session: string): Promise<boolean | null> {
+  try {
+    const res = await fetch(`${api}/auth/me`, { headers: { Authorization: `Bearer ${session}` }, cache: 'no-store' })
+    if (res.status === 401 || res.status === 403) return false
+    return res.ok ? true : null
+  } catch {
+    return null
+  }
+}
