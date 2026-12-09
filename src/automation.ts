@@ -32,6 +32,41 @@ function matchRule(card: Card, col: Column | undefined, map: Map<string, ID>): {
 /** Задача может отражаться на других досках: обычная, не встреча/блок, не экземпляр серии */
 const mirrorable = (c: Card): boolean => !c.deleted && !c.seriesId && c.kind !== 'meeting' && c.kind !== 'block'
 
+/**
+ * Правила по сроку: задача получила срок (или срок изменился) в этом изменении и лежит
+ * в одном из этапов правила — переносим её в этап назначения. prev — состояние до изменения.
+ */
+export function applyDueRules(d: BoardData, prev: BoardData): void {
+  const boards = (d.boards ?? []).filter((b) => !b.deleted && b.dueRules?.some((r) => r.enabled))
+  if (!boards.length) return
+  const ts = nowISO()
+  for (const board of boards) {
+    const cols = d.columns.filter((c) => c.boardId === board.id && !c.deleted)
+    for (const rule of board.dueRules!) {
+      const to = cols.find((c) => c.id === rule.to)
+      if (!rule.enabled || !to) continue
+      for (const colId of rule.fromColumnIds) {
+        const from = cols.find((c) => c.id === colId)
+        if (!from || from.id === to.id) continue
+        for (const id of [...from.cardIds]) {
+          const card = d.cards[id]
+          if (!card || card.deleted || card.done || card.columnId !== from.id || card.kind === 'meeting' || card.kind === 'block') continue
+          if (!card.date || (rule.requireTime && !card.start)) continue
+          const old = prev.cards[id]
+          const hadSame = old && !old.deleted && old.date === card.date && old.start === card.start
+          if (hadSame) continue
+          from.cardIds = from.cardIds.filter((x) => x !== id)
+          from.updatedAt = ts
+          to.cardIds.push(id)
+          to.updatedAt = ts
+          card.columnId = to.id
+          card.updatedAt = ts
+        }
+      }
+    }
+  }
+}
+
 export function applyAutomations(d: BoardData): void {
   const boards = (d.boards ?? []).filter((b) => !b.deleted)
   const hasRules = boards.some((b) => b.automations?.some((r) => r.enabled))

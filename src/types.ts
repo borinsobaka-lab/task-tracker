@@ -233,11 +233,27 @@ export interface CustomBoard {
   createdBy?: ID
   /** Правила автоматизации: какие задачи других досок показывать здесь зеркалами */
   automations?: AutomationRule[]
+  /** Правила по сроку: задача получила срок — переезжает в нужный этап */
+  dueRules?: DueRule[]
   /** Метки задач этой доски */
   labels?: BoardLabel[]
   deleted?: boolean
   createdAt: string
   updatedAt: string
+}
+
+/**
+ * Правило по сроку: задаче этой доски поставили срок (или изменили его), а она лежит
+ * в одном из этапов `fromColumnIds` — задача переезжает в этап `to`. Задачи из других
+ * этапов (дальше по воронке) не двигаются.
+ */
+export interface DueRule {
+  id: ID
+  enabled: boolean
+  fromColumnIds: ID[]
+  to: ID
+  /** Срабатывать, только если у срока указано время */
+  requireTime?: boolean
 }
 
 /** Особый «этап» источника в правиле: задача отмечена выполненной (галочка) */

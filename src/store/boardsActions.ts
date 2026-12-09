@@ -82,6 +82,10 @@ export function boardsActions(ctx: StoreCtx): BoardActions {
           if (patch.automations.length) b.automations = patch.automations
           else delete b.automations
         }
+        if (patch.dueRules !== undefined) {
+          if (patch.dueRules.length) b.dueRules = patch.dueRules
+          else delete b.dueRules
+        }
         if (patch.memberIds !== undefined) {
           if (patch.memberIds.length) b.memberIds = [...patch.memberIds]
           else delete b.memberIds // пустой список = доску видят все
