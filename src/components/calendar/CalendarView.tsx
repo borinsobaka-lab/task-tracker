@@ -9,6 +9,7 @@ import type { Card, Member } from '../../types'
 import type { ViewProps } from '../../viewProps'
 import { IcoArrowLeft, IcoArrowRight } from '../../icons'
 import { SubHeader } from '../SubHeader'
+import { boardAccentOf } from '../../boardBackgrounds'
 import { describeRule } from '../../recurrence'
 import { addDays, clamp, parseDateKey, fmtDayMonth, fmtWeekday, inBoardFilter, minToTime, startOfWeek, toDateKey } from '../../utils'
 import { GanttView } from './GanttView'
@@ -172,6 +173,7 @@ export function CalendarView({
     grid: refs.grid,
     assigneesOf: (c) => c.assigneeIds.map((id) => memberById.get(id)).filter((m): m is Member => !!m),
     boardOf: (c) => store.tagOf(c),
+    boardColorOf: (c) => boardAccentOf((k) => store.boardBackground(k), c.boardId).solid,
     isOverdue,
     projectedTitle: (c, extra = '') => {
       if (!projection.source.has(c.id)) return undefined

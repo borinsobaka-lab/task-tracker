@@ -10,6 +10,7 @@ import { IcoCheck, IcoNone, IcoRecurring, IcoX } from '../icons'
 import { Avatar, AvatarStack, BoardAvatar, BoardInitial } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
 import { SubHeader } from './SubHeader'
+import { boardAccentOf } from '../boardBackgrounds'
 import { Button, Modal, ModalActions, ModalHeader } from '../ui'
 import './recurring.css'
 
@@ -140,7 +141,10 @@ function RecRow({
     if (card.start) dateLabel += `, ${card.start}`
   }
   return (
-    <div className={'rec-row' + (done ? ' done' : '')}>
+    <div
+      className={'rec-row' + (done ? ' done' : '')}
+      style={{ borderLeftColor: boardAccentOf((k) => store.boardBackground(k), card.boardId).solid }}
+    >
       <button
         type="button"
         className={'rec-check' + (done ? ' on' : '')}
