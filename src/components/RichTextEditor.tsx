@@ -2,7 +2,7 @@
 // onChange с debounce 700 мс и аккуратная синхронизация внешнего value
 // (содержимое не перезаписывается, пока пользователь печатает).
 
-import { IcoBold, IcoBullets, IcoClearFormat, IcoHeading, IcoItalic, IcoLink, IcoNumbers, IcoQuote, IcoStrike, IcoUnderline } from '../icons'
+import { IcoBold, IcoBullets, IcoClearFormat, IcoCode, IcoCodeBlock, IcoHr, IcoHeading, IcoItalic, IcoLink, IcoNumbers, IcoQuote, IcoStrike, IcoUnderline } from '../icons'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
@@ -19,10 +19,11 @@ import './card/card.css'
 const CHANGE_DEBOUNCE_MS = 700
 
 /** Общий набор расширений редактора — для описания и для комментариев. */
-export function richTextExtensions(placeholder?: string) {
+export function richTextExtensions(placeholder?: string, opts: { underline?: boolean } = {}) {
   return [
     StarterKit.configure({ heading: { levels: [2, 3] } }),
-    Underline,
+    // Подчёркивания нет в Markdown — в заметках его не включаем
+    ...(opts.underline === false ? [] : [Underline]),
     ShortLink.configure({ openOnClick: false, autolink: true }),
     Placeholder.configure({ placeholder: placeholder ?? 'Добавьте описание…' }),
   ]
@@ -126,6 +127,7 @@ export function useSyncedEditor({
   editorProps,
   className = 'rte-content',
   onLocalUpdate,
+  serialize = (ed) => ed.getHTML(),
 }: {
   value: string
   onChange: (html: string) => void
@@ -134,7 +136,10 @@ export function useSyncedEditor({
   className?: string
   /** Каждое изменение текста (без debounce) — например, чтобы помнить свежий HTML */
   onLocalUpdate?: (html: string) => void
+  /** Во что сохранять текст: по умолчанию HTML (заметки — Markdown) */
+  serialize?: (ed: Editor) => string
 }): Editor | null {
+  const serializeRef = useRef(serialize)
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
   const onLocalUpdateRef = useRef(onLocalUpdate)
@@ -167,7 +172,7 @@ export function useSyncedEditor({
       attributes: { class: className },
     },
     onUpdate: ({ editor: ed }) => {
-      const html = ed.getHTML()
+      const html = serializeRef.current(ed)
       localHtmlRef.current = html
       pendingRef.current = html
       onLocalUpdateRef.current?.(html)
@@ -182,7 +187,7 @@ export function useSyncedEditor({
   useEffect(() => {
     if (!editor || editor.isDestroyed || editor.isFocused) return
     if (value === localHtmlRef.current) return
-    if (value === editor.getHTML()) {
+    if (value === serializeRef.current(editor)) {
       localHtmlRef.current = value
       return
     }
@@ -203,10 +208,13 @@ export function useSyncedEditor({
 export function EditorToolbar({
   editor,
   compact,
+  markdown,
   leading,
   children,
 }: {
   editor: Editor | null
+  /** Только элементы Markdown (заметки): без подчёркивания, с кодом и разделителем */
+  markdown?: boolean
   /** Короткий набор (для узкой панели над клавиатурой на телефоне) — без «убрать форматирование» */
   compact?: boolean
   /** Дополнительные кнопки в начале панели */
@@ -243,12 +251,19 @@ export function EditorToolbar({
       <RteButton title="Курсив" active={active('italic')} onClick={() => run((c) => c.toggleItalic())}>
         <IcoItalic />
       </RteButton>
-      <RteButton title="Подчёркнутый" active={active('underline')} onClick={() => run((c) => c.toggleUnderline())}>
-        <IcoUnderline />
-      </RteButton>
+      {!markdown && (
+        <RteButton title="Подчёркнутый" active={active('underline')} onClick={() => run((c) => c.toggleUnderline())}>
+          <IcoUnderline />
+        </RteButton>
+      )}
       <RteButton title="Зачёркнутый" active={active('strike')} onClick={() => run((c) => c.toggleStrike())}>
         <IcoStrike />
       </RteButton>
+      {markdown && (
+        <RteButton title="Код" active={active('code')} onClick={() => run((c) => c.toggleCode())}>
+          <IcoCode />
+        </RteButton>
+      )}
       <span className="rte-sep" />
       <RteButton
         title="Заголовок"
@@ -275,11 +290,21 @@ export function EditorToolbar({
       <RteButton title="Цитата" active={active('blockquote')} onClick={() => run((c) => c.toggleBlockquote())}>
         <IcoQuote />
       </RteButton>
+      {markdown && (
+        <>
+          <RteButton title="Блок кода" active={active('codeBlock')} onClick={() => run((c) => c.toggleCodeBlock())}>
+            <IcoCodeBlock />
+          </RteButton>
+          <RteButton title="Разделитель" onClick={() => run((c) => c.setHorizontalRule())}>
+            <IcoHr />
+          </RteButton>
+        </>
+      )}
       <span className="rte-sep" />
       <RteButton title="Ссылка" active={active('link')} onClick={editLink}>
         <IcoLink size={16} />
       </RteButton>
-      {!compact && (
+      {!compact && !markdown && (
         <RteButton title="Убрать форматирование" onClick={() => run((c) => c.clearNodes().unsetAllMarks())}>
           <IcoClearFormat />
         </RteButton>

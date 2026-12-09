@@ -47,6 +47,12 @@ function CardModalInner({ card, onClose, onOpenCard }: { card: Card; onClose: ()
   const { uploads, upload } = useAttachmentUploads(card)
   const { dragActive, dropProps } = useFileDrop(isTask, (files) => void upload(files))
 
+  // Задача открыта — её уведомления прочитаны (и те, что придут, пока она открыта)
+  const unreadHere = store.unreadForCard(card.id)
+  useEffect(() => {
+    if (unreadHere) store.markCardNotificationsRead(card.id)
+  }, [unreadHere, card.id, store])
+
   return (
     <Modal onClose={onClose} className={'cm' + (isTask ? ' cm-wide' : '') + (dragActive ? ' dragging' : '')} dialogProps={dropProps}>
       {dragActive && <div className="cm-drop-hint">Отпустите, чтобы прикрепить файлы</div>}

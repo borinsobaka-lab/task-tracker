@@ -14,7 +14,11 @@ export function columnsActions(ctx: StoreCtx): ColumnActions {
       const id = uid()
       engine.update((d) => {
         const ts = nowISO()
-        d.columns.push({ id, title: title.trim() || 'Новый этап', cardIds: [], boardId, createdAt: ts, updatedAt: ts })
+        const col = { id, title: title.trim() || 'Новый этап', cardIds: [], boardId, createdAt: ts, updatedAt: ts }
+        // Крайний правый этап — всегда «Готово»: новый этап встаёт перед ним
+        const own = d.columns.filter((c) => c.boardId === boardId && !c.deleted)
+        if (own.length > 1) d.columns.splice(d.columns.indexOf(own[own.length - 1]), 0, col)
+        else d.columns.push(col)
       })
       return id
     },

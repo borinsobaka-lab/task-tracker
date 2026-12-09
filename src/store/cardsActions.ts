@@ -1,6 +1,6 @@
 // Карточки: поля, чек-лист, комментарии, календарь, зависимости, вложения.
 
-import type { ID } from '../types'
+import type { BoardData, Column, ID } from '../types'
 import { produce } from 'immer'
 import { nextOccurrence } from '../recurrence'
 import { clamp, nowISO, toDateKey, uid } from '../utils'
@@ -109,6 +109,13 @@ export function cardsActions(ctx: StoreCtx): CardActions {
           mirror.columnId = to.id
           touch(mirror)
           touch(to)
+          // Зеркало в «Готово» своей доски — задача выполнена
+          const task = d.cards[mirror.cardId]
+          if (task && !task.deleted && !task.done && isDoneColumn(d, to)) {
+            task.done = true
+            touch(task)
+            engine.requestCelebrate()
+          }
           return
         }
         const card = d.cards[id]
@@ -124,6 +131,16 @@ export function cardsActions(ctx: StoreCtx): CardActions {
         to.cardIds.splice(clamp(toIndex, 0, to.cardIds.length), 0, id)
         card.columnId = toColumnId
         card.boardId = to.boardId
+        // Крайний правый этап доски — всегда «Готово»: перенос туда отмечает задачу
+        // выполненной (с конфетти), перенос обратно — снимает отметку
+        if (from?.id !== to.id) {
+          if (isDoneColumn(d, to)) {
+            if (!card.done) {
+              card.done = true
+              engine.requestCelebrate()
+            }
+          } else if (card.done && from && isDoneColumn(d, from)) card.done = false
+        }
         touch(card)
         touch(to)
       }),
@@ -375,4 +392,10 @@ export function cardsActions(ctx: StoreCtx): CardActions {
       setTimeout(() => URL.revokeObjectURL(url), 30_000)
     },
   }
+}
+
+/** Крайний правый этап доски — «Готово» */
+function isDoneColumn(d: BoardData, col: Column): boolean {
+  const cols = d.columns.filter((c) => c.boardId === col.boardId && !c.deleted)
+  return cols.length > 1 && cols[cols.length - 1].id === col.id
 }

@@ -241,8 +241,10 @@ export interface Mirror {
 export interface Note {
   id: ID
   title: string
-  /** HTML из редактора */
-  html: string
+  /** Текст заметки — только Markdown. Вложение в тексте: ![имя](att:<id>) */
+  md: string
+  /** Текст старых версий (HTML) — при открытии раздела переводится в md и удаляется */
+  html?: string
   attachments: Attachment[]
   /** id удалённых вложений — «надгробия» для слияния (как у карточек) */
   removedAttachmentIds?: ID[]

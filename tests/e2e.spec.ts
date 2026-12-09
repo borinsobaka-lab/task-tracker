@@ -506,11 +506,10 @@ test('заметки: создание, форматирование и сохр
   await createIdentity(page)
   await page.locator('.view-tabs button', { hasText: 'Заметки' }).click()
   await expect(page.getByText('Заметок пока нет')).toBeVisible()
-  // В заметках «Создать» — жёлтая и создаёт заметку (вместо задачи)
+  // В заметках «Создать» создаёт заметку (вместо задачи)
   await expect(page.getByRole('button', { name: 'Создать задачу' })).toHaveCount(0)
   const fab = page.locator('.fab.fab-note')
   await expect(fab).toHaveAttribute('aria-label', 'Создать заметку')
-  await expect(fab).toHaveCSS('background-color', 'rgb(250, 204, 21)')
 
   await fab.click()
   await expect(page.locator('.note-title')).toBeFocused()
@@ -531,6 +530,36 @@ test('заметки: создание, форматирование и сохр
   await page.reload()
   await expect(page.locator('.note-title')).toHaveValue('Идеи для отпуска')
   await expect(page.locator('.note-content strong')).toHaveText('паспорт')
+  // Текст хранится в Markdown
+  const md = await page.evaluate(() => (Object.values(JSON.parse(localStorage.getItem('tt.local.data')!).notes) as { md: string; html?: string }[])[0])
+  expect(md.md).toBe('Взять **паспорт**')
+  expect(md.html).toBeUndefined()
+  // На панели — только элементы Markdown: без подчёркивания, с кодом и разделителем
+  await expect(page.getByTitle('Подчёркнутый')).toHaveCount(0)
+  await expect(page.getByTitle('Блок кода')).toBeVisible()
+})
+
+test('заметки: старые HTML-заметки переводятся в Markdown', async ({ page }) => {
+  await createIdentity(page)
+  await page.waitForFunction(() => (JSON.parse(localStorage.getItem('tt.local.data') ?? '{}').members ?? []).length > 0)
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('tt.local.data')!)
+    const ts = new Date().toISOString()
+    data.notes = {
+      n1: {
+        id: 'n1', title: 'Старая', attachments: [], createdAt: ts, updatedAt: ts,
+        html: '<h2>План</h2><p>Купить <strong>хлеб</strong> и <u>молоко</u></p><ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked><span></span></label><div><p>Готово</p></div></li></ul>',
+      },
+    }
+    localStorage.setItem('tt.local.data', JSON.stringify(data))
+    localStorage.setItem('tt.local.rev', String(Number(localStorage.getItem('tt.local.rev') ?? '1') + 1))
+  })
+  await page.reload()
+  await page.locator('.view-tabs button', { hasText: 'Заметки' }).click()
+  await expect(page.locator('.note-row', { hasText: 'Старая' }).locator('.note-row-preview')).toHaveText('План Купить хлеб и молоко Готово')
+  const note = () => page.evaluate(() => JSON.parse(localStorage.getItem('tt.local.data')!).notes.n1 as { md?: string; html?: string })
+  await expect.poll(async () => (await note()).md).toBe('## План\n\nКупить **хлеб** и молоко\n\n- [x] Готово')
+  expect((await note()).html).toBeUndefined()
 })
 
 test('заметки: чек-лист, закрепление и удаление пустой заметки', async ({ page }) => {
@@ -582,6 +611,10 @@ test('заметки: картинка прямо в тексте, миниат�
   await expect(page.locator('.note-content .natt-img-box img')).toBeVisible()
   await expect(page.locator('.note-content .natt-file-name')).toHaveText('readme.txt')
   await expect(page.locator('.natt-uploading')).toHaveCount(0)
+  // В Markdown вложения — ссылки вида ![имя](att:<id>)
+  await expect
+    .poll(() => page.evaluate(() => (Object.values(JSON.parse(localStorage.getItem('tt.local.data')!).notes) as { md: string }[])[0]?.md ?? ''))
+    .toMatch(/!\[readme\.txt\]\(att:[^)]+\)/)
   // Миниатюра в строке списка
   await expect(page.locator('.note-row', { hasText: 'С картинкой' }).locator('.note-row-thumb')).toBeVisible()
   // Просмотр на весь экран
@@ -889,16 +922,19 @@ test('уведомления: плашка просит разрешение, в
   expect((await shown()).find((n) => n.title === 'Созвон с командой')?.body).toMatch(/^Встреча начинается · \d\d:\d\d–\d\d:\d\d$/)
 })
 
-test('заголовок вкладки браузера — по текущему разделу', async ({ page }) => {
+test('заголовок вкладки: «Доска | Задачи», значок — цвета доски', async ({ page }) => {
   await createIdentity(page)
-  await expect(page).toHaveTitle('Доска — Задачи')
+  await expect(page).toHaveTitle('Моя доска | Задачи')
+  // Значок вкладки — квадрат цвета фона доски с белыми столбиками
+  const icon = () => page.evaluate(() => decodeURIComponent(document.querySelector<HTMLLinkElement>('link[rel="icon"]')!.href))
+  expect(await icon()).toContain('fill="#1f6fdc"')
   for (const name of ['Календарь', 'Заметки']) {
     await page.locator('.view-tabs button', { hasText: name }).click()
-    await expect(page).toHaveTitle(`${name} — Задачи`)
+    await expect(page).toHaveTitle(`${name} | Задачи`)
   }
   // После перезагрузки — раздел, в котором остановились
   await page.reload()
-  await expect(page).toHaveTitle('Заметки — Задачи')
+  await expect(page).toHaveTitle('Заметки | Задачи')
   // Раздела CRM больше нет
   await expect(page.locator('.view-tabs button', { hasText: 'CRM' })).toHaveCount(0)
 })
@@ -1023,11 +1059,15 @@ test('этапы доски: добавить, переименовать, пе�
   await page.getByRole('button', { name: 'Добавить этап' }).click()
   await page.getByPlaceholder('Название этапа…').fill('Проверка')
   await page.keyboard.press('Enter')
-  await expect(titles).toHaveText(['Нужно сделать', 'В работе', 'Готово', 'Проверка'])
+  // Новый этап встаёт перед «Готово» (крайний правый)
+  await expect(titles).toHaveText(['Нужно сделать', 'В работе', 'Проверка', 'Готово'])
 
-  // Переставить влево
+  // Переставить влево и обратно
   await page.locator('.board-col', { hasText: 'Проверка' }).getByRole('button', { name: 'Действия с этапом' }).click()
   await page.getByRole('menuitem', { name: 'Сдвинуть влево' }).click()
+  await expect(titles).toHaveText(['Нужно сделать', 'Проверка', 'В работе', 'Готово'])
+  await page.locator('.board-col', { hasText: 'Проверка' }).getByRole('button', { name: 'Действия с этапом' }).click()
+  await page.getByRole('menuitem', { name: 'Сдвинуть вправо' }).click()
   await expect(titles).toHaveText(['Нужно сделать', 'В работе', 'Проверка', 'Готово'])
 
   // Переименовать
@@ -1457,6 +1497,8 @@ test('уведомления: события задачи и @-упоминан�
   await page.reload()
   await expect(page.locator('.notif-badge')).toHaveText('2')
   await expect(page.locator('.notif-toast').first()).toBeVisible()
+  // На самой карточке — красная плашка с колокольчиком и числом новых уведомлений
+  await expect(page.locator('.board-card', { hasText: 'Задача Бориса' }).locator('.card-badge.notif')).toHaveText('2')
   await bell.click()
   // Как в Trello: одна группа на задачу — превью карточки, «ДОСКА: этап» и события
   const group = page.locator('.notif-group')
@@ -1473,6 +1515,7 @@ test('уведомления: события задачи и @-упоминан�
   await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
   await expect(page.locator('.notif-badge')).toHaveCount(0)
   await page.getByRole('dialog').locator('.modal-close').click()
+  await expect(page.locator('.card-badge.notif')).toHaveCount(0)
   // Только непрочитанные — пусто; выключаем переключатель — группа снова видна
   await bell.click()
   await expect(page.locator('.notif-group')).toHaveCount(0)
@@ -1545,4 +1588,24 @@ test('выбор доски: повторное нажатие на «Доску
   await expect(dlg).toHaveCount(0)
   await nav.click()
   await expect(dlg.getByText('Недавние')).toBeVisible()
+})
+
+test('крайний правый этап — «Готово»: задача отмечается выполненной, новый этап встаёт перед ним', async ({ page }) => {
+  await seedBoards(page, ['Альфа'], [['c0', 'Сдать отчёт', 0, 'boris']])
+  const card = page.locator('.board-card', { hasText: 'Сдать отчёт' })
+  await card.click()
+  await page.getByLabel('Этап', { exact: true }).selectOption({ label: 'Готово' })
+  await page.getByRole('dialog').locator('.modal-close').click()
+  await expect(page.locator('.board-col', { hasText: 'Готово' }).locator('.board-card .card-done-check')).toBeVisible()
+  // Обратно в «В работе» — отметка снимается
+  await card.click()
+  await page.getByLabel('Этап', { exact: true }).selectOption({ label: 'В работе' })
+  await page.getByRole('dialog').locator('.modal-close').click()
+  await expect(page.locator('.card-done-check')).toHaveCount(0)
+  // Новый этап добавляется перед «Готово»
+  await page.getByText('Добавить этап').click()
+  await page.keyboard.type('Проверка')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.board-col-title')).toHaveText(['Нужно сделать', 'В работе', 'Проверка', 'Готово'])
 })

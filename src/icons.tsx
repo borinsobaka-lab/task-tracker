@@ -10,6 +10,9 @@ import {
   Ban,
   Bell,
   Bold,
+  Code,
+  SquareCode,
+  Minus,
   Calendar,
   Camera,
   Check,
@@ -162,5 +165,8 @@ export const IcoHeading = lucide(Heading2, 16)
 export const IcoBullets = lucide(List, 16)
 export const IcoNumbers = lucide(ListOrdered, 16)
 export const IcoQuote = lucide(Quote, 16)
+export const IcoCode = lucide(Code, 16)
+export const IcoCodeBlock = lucide(SquareCode, 16)
+export const IcoHr = lucide(Minus, 16)
 export const IcoClearFormat = lucide(RemoveFormatting, 16)
 

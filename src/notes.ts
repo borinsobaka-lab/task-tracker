@@ -53,33 +53,60 @@ export function noteLongDate(iso: string): string {
   return `${LONG_FMT.format(d)} в ${TIME_FMT.format(d)}`
 }
 
+/** Текст заметки в Markdown (у старой, ещё не переведённой, — HTML без тегов) */
+export function noteText(note: Pick<Note, 'md' | 'html'>): string {
+  if (typeof note.md === 'string' && (note.md || note.html === undefined)) return note.md
+  return (note.html ?? '').replace(/<div data-note-att="([^"]+)"[^>]*><\/div>/g, ' ![](att:$1) ').replace(/<\/(p|h[1-6]|li|blockquote)>/g, '\n').replace(/<[^>]*>/g, '')
+}
+
+/** Есть ли вложение в тексте заметки */
+export function noteHasAttachment(note: Pick<Note, 'md' | 'html'>, id: string): boolean {
+  return noteText(note).includes(`(att:${id})`)
+}
+
+const ATT_RE = /!\[[^\]]*\]\(att:([^)\s]+)\)/g
+
+/** Строка Markdown без разметки: «## Итоги **встречи**» → «Итоги встречи» */
+function plainLine(line: string): string {
+  return line
+    .replace(ATT_RE, ' ')
+    .replace(/^\s{0,3}(#{1,6}\s+|>\s?|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/, '')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__|\*|_|~~|`)/g, '')
+    .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, '$1')
+    .trim()
+}
+
+function textLines(note: Note): string[] {
+  return noteText(note)
+    .split('\n')
+    .filter((l) => !/^\s*(```|---+|\*\*\*+)\s*$/.test(l))
+    .map(plainLine)
+    .filter(Boolean)
+}
+
 /** Название для списка: своё или первая строка текста (как в Apple Notes) */
 export function noteDisplayTitle(note: Note): string {
   const t = note.title.trim()
   if (t) return t
-  return plainSnippet(firstBlock(note.html), 60) || 'Новая заметка'
+  return plainSnippet(textLines(note)[0] ?? '', 60) || 'Новая заметка'
 }
 
 /** Превью текста для второй строки списка */
 export function notePreview(note: Note): string {
-  const html = note.title.trim() ? note.html : note.html.replace(firstBlockRe, '')
-  const text = plainSnippet(html.replace(/<div data-note-att[^>]*><\/div>/g, ' '), 120)
+  const lines = textLines(note)
+  const text = plainSnippet((note.title.trim() ? lines : lines.slice(1)).join(' '), 120)
   if (text) return text
   const files = note.attachments.length
   if (files) return files === 1 ? '1 вложение' : `Вложений: ${files}`
   return 'Нет дополнительного текста'
 }
 
-const firstBlockRe = /^\s*<(p|h2|h3|li|blockquote)[^>]*>.*?<\/\1>/s
-function firstBlock(html: string): string {
-  const m = html.match(/<(p|h2|h3|li)[^>]*>(.*?)<\/\1>/s)
-  return m ? m[2] : ''
-}
-
 /** Первая картинка заметки (в порядке появления в тексте) — миниатюра в списке */
 export function noteThumb(note: Note): string | undefined {
   const byId = new Map(note.attachments.map((a) => [a.id, a]))
-  for (const m of note.html.matchAll(/data-note-att="([^"]+)"/g)) {
+  for (const m of noteText(note).matchAll(ATT_RE)) {
     const a = byId.get(m[1])
     if (a?.thumb) return a.thumb
   }
@@ -89,7 +116,7 @@ export function noteThumb(note: Note): string | undefined {
 export function noteMatchesQuery(note: Note, query: string): boolean {
   const q = query.trim().toLowerCase()
   if (!q) return true
-  const hay = (note.title + ' ' + note.html.replace(/<[^>]*>/g, ' ') + ' ' + note.attachments.map((a) => a.name).join(' ')).toLowerCase()
+  const hay = (note.title + ' ' + textLines(note).join(' ') + ' ' + note.attachments.map((a) => a.name).join(' ')).toLowerCase()
   return hay.includes(q)
 }
 

@@ -7,6 +7,7 @@ import type { BoardStore } from '../store'
 import { getBoardSel, getNotifyOn, getSavedView, OWNER_PASSWORD, setBoardSel, setSavedView } from '../config'
 import { Header, BottomNav, viewLabel } from '../components/Header'
 import { boardBackgroundOf } from '../boardBackgrounds'
+import { setFavicon } from './favicon'
 import { Confetti } from '../components/Confetti'
 import { TaskStartChime } from '../components/TaskStartChime'
 import { NotifyPrompt } from '../components/NotifyPrompt'
@@ -64,10 +65,6 @@ function useShellEffects(store: BoardStore | null, view: ViewKind) {
     if (boardReady) prefetchChunks()
   }, [boardReady])
 
-  // Заголовок вкладки браузера — по текущему разделу: «Заметки — Задачи», …
-  useEffect(() => {
-    document.title = `${viewLabel(view)} — Задачи`
-  }, [view])
 }
 
 export function Shell({ onLogout }: { onLogout: () => void }) {
@@ -114,7 +111,14 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   const boardBg = boardBackgroundOf((k) => store?.boardBackground(k), openBoardId)
   useEffect(() => {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', boardBg.solid)
-  }, [boardBg.solid])
+    setFavicon(boardBg.solid, !!boardBg.light) // значок вкладки — цвета доски
+  }, [boardBg.solid, boardBg.light])
+  // Заголовок вкладки: «Название доски | Задачи» (в других разделах — название раздела)
+  const boardName = store?.boards.find((b) => b.id === openBoardId)?.name
+  useEffect(() => {
+    const head = view === 'board' && boardName ? boardName : viewLabel(view)
+    document.title = `${head} | Задачи`
+  }, [view, boardName])
 
   if (!store) {
     if (status !== 'error') return <BootScreen text="Загружаем задачи…" />

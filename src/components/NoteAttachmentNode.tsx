@@ -1,6 +1,6 @@
 // Вложение внутри текста заметки: картинка показывается прямо в тексте, прочие
 // файлы — карточкой с иконкой (как в Apple Notes). В HTML хранится пустой
-// <div data-note-att="id" …>, а сам файл лежит в хранилище вложений.
+// ![имя](att:<id>) в Markdown, а сам файл лежит в хранилище вложений.
 
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
@@ -62,7 +62,30 @@ export const NoteAttachment = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: 'div[data-note-att]' }]
+    return [
+      { tag: 'div[data-note-att]' },
+      // Markdown: ![имя](att:<id>) → <img src="att:<id>" alt="имя">
+      {
+        tag: 'img[src^="att:"]',
+        getAttrs: (el) => {
+          const img = el as HTMLElement
+          return { id: (img.getAttribute('src') ?? '').slice(4), name: img.getAttribute('alt') || null }
+        },
+      },
+    ]
+  },
+
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state: { write: (s: string) => void; closeBlock: (n: unknown) => void }, node: { attrs: Record<string, unknown> }) {
+          const name = String(node.attrs.name ?? '').replace(/[[\]\\]/g, '\\$&')
+          state.write(`![${name}](att:${String(node.attrs.id)})`)
+          state.closeBlock(node)
+        },
+        parse: {},
+      },
+    }
   },
 
   renderHTML({ HTMLAttributes }) {
@@ -93,8 +116,15 @@ export const TrailingParagraph = Extension.create({
 
 function NoteAttachmentView({ node, selected, deleteNode }: NodeViewProps) {
   const ctx = useContext(NoteAttContext)
-  const { id, name, mime, size, w, h } = node.attrs as NoteAttAttrs
+  const attrs = node.attrs as NoteAttAttrs
+  const id = attrs.id
   const att = ctx?.attachments.find((a) => a.id === id)
+  // В Markdown хранится только id и имя — остальное берём из метаданных вложения
+  const name = attrs.name ?? att?.name ?? null
+  const mime = attrs.mime ?? att?.mime ?? null
+  const size = attrs.size ?? att?.size ?? null
+  const w = attrs.w ?? att?.w ?? null
+  const h = attrs.h ?? att?.h ?? null
   const pend = usePendingUpload(id)
   const image = isImageMime(mime ?? '')
   const [url, setUrl] = useState<string | undefined>(pend?.url)
