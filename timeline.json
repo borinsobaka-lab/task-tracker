@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T20:39:37.393Z",
+  "generatedAt": "2026-12-09T20:40:41.905Z",
   "items": [
     {
       "id": "022d32c7-58d7-40f3-a693-2a303bb6ceb1",
@@ -433,6 +433,15 @@
       "date": "2026-12-10",
       "start": "01:30",
       "durationMin": 30,
+      "members": []
+    },
+    {
+      "id": "dcb2e264-5732-4cbd-9574-5cab4e52328b",
+      "title": "Ntcn",
+      "date": "2026-12-10",
+      "start": "07:30",
+      "durationMin": 60,
+      "kind": "meeting",
       "members": []
     },
     {
