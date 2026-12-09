@@ -1792,6 +1792,75 @@ test('окно задачи: пустые участники, метки и ср
   await expect(page.locator('.board-card', { hasText: 'Чистая задача' })).toHaveCount(0)
 })
 
+test('встречи из Google и Яндекс Календаря: показ, подробности, ответ на приглашение', async ({ page }) => {
+  await createIdentity(page)
+  // Вход по почте имитируем: адрес воркера и сессия — календари доступны
+  await page.evaluate(() => {
+    localStorage.setItem('tt.authApi', 'https://worker.test')
+    localStorage.setItem('tt.session', JSON.stringify({ token: 't', memberId: localStorage.getItem('tt.identity') }))
+  })
+  const now = new Date()
+  const at = (h: number, m = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m).toISOString()
+  const responded: unknown[] = []
+  await page.route('https://worker.test/cal/**', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname === '/cal/events') {
+      return route.fulfill({
+        json: {
+          errors: [],
+          events: [
+            {
+              id: 'g:primary:e1', provider: 'google', calendarId: 'primary', calendarName: 'Работа', color: '#039be5', eventId: 'e1',
+              title: 'Планёрка с клиентом', description: 'Повестка: <b>сроки</b>', descriptionHtml: true, location: 'Переговорная 2', url: '',
+              allDay: false, start: at(15), end: at(16), organizer: { name: 'Ольга', email: 'olga@client.ru' },
+              attendees: [
+                { name: 'Ольга', email: 'olga@client.ru', status: 'accepted', optional: false, resource: false, organizer: true, self: false },
+                { name: 'Борис', email: 'boris@mail.ru', status: 'needsAction', optional: false, resource: false, organizer: false, self: true },
+              ],
+              myStatus: 'needsAction', canRespond: true,
+              conference: { name: 'Google Meet', video: [{ uri: 'https://meet.google.com/abc-defg-hij', label: '' }], phones: [{ uri: 'tel:+74950000000', label: '+7 495 000-00-00', pin: '123456' }] },
+              link: 'https://calendar.google.com/event?eid=1', recurring: false, updated: '', cardId: '',
+            },
+            {
+              id: 'y:abc:0', provider: 'yandex', calendarId: '/calendars/b/events/', calendarName: 'Мои события', color: '', eventId: 'u1', href: '/calendars/b/events/u1.ics',
+              title: 'Конференция', description: '', descriptionHtml: false, location: '', url: '', allDay: true,
+              start: at(12).slice(0, 10), end: at(12).slice(0, 10), organizer: null, attendees: [], myStatus: '', canRespond: false,
+              conference: null, link: '', recurring: false, updated: '', cardId: '',
+            },
+          ],
+        },
+      })
+    }
+    if (url.pathname === '/cal/respond') {
+      responded.push(route.request().postDataJSON())
+      return route.fulfill({ json: { ok: true } })
+    }
+    if (url.pathname === '/cal/accounts') {
+      return route.fulfill({ json: { googleAvailable: true, google: { email: 'boris@gmail.com', push: 'timed', error: '' }, yandex: null } })
+    }
+    return route.fulfill({ status: 404, json: {} })
+  })
+  await page.getByRole('button', { name: 'Календарь' }).click()
+
+  const ext = page.getByTestId('cal-external').filter({ hasText: 'Планёрка с клиентом' })
+  await expect(ext).toBeVisible()
+  await ext.click()
+  const dlg = page.getByRole('dialog', { name: 'Планёрка с клиентом' })
+  await expect(dlg.getByRole('link', { name: /Подключиться/ })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij')
+  await expect(dlg.getByText('olga@client.ru')).toBeVisible()
+  await expect(dlg.getByText('PIN: 123456')).toBeVisible()
+  await expect(dlg.getByText('Переговорная 2')).toBeVisible()
+  await expect(dlg.locator('.extev-desc b')).toHaveText('сроки')
+  await dlg.getByRole('button', { name: 'Пойду', exact: true }).click()
+  await expect(dlg.getByText('Вы приняли приглашение')).toBeVisible()
+  expect(responded).toEqual([{ provider: 'google', calendarId: 'primary', eventId: 'e1', status: 'accepted' }])
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: 'Календари' }).click()
+  await expect(page.getByText('Подключён: boris@gmail.com')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Подключить Яндекс Календарь' })).toBeDisabled()
+})
+
 test('фото прямо в тексте: описание и комментарий', async ({ page }) => {
   await createIdentity(page)
   await page.getByText('Добавить карточку').first().click()

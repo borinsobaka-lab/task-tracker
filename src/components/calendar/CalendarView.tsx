@@ -7,7 +7,7 @@ import { useBoard } from '../../store'
 import { getCalDays, getCalPanelOpen, getCalGantt, isMobileViewport, setCalDays, setCalPanelOpen, setCalGantt } from '../../config'
 import type { Card, Member } from '../../types'
 import type { ViewProps } from '../../viewProps'
-import { IcoArrowLeft, IcoArrowRight } from '../../icons'
+import { IcoArrowLeft, IcoArrowRight, IcoCalendarSync } from '../../icons'
 import { SubHeader } from '../SubHeader'
 import { boardAccentOf } from '../../boardBackgrounds'
 import { describeRule } from '../../recurrence'
@@ -20,11 +20,27 @@ import { useCalendarDrag } from './useCalendarDrag'
 import { CalChip, CalEvent, CalGhost } from './CalendarItems'
 import type { CalItemCtx } from './CalendarItems'
 import { UnscheduledPanel } from './UnscheduledPanel'
+import { CalendarAccountsModal } from './CalendarAccounts'
+import { ExternalEventModal } from './ExternalEventModal'
+import { EXT_PREFIX, calendarSyncAvailable, extTiming, extToCard, useExternalEvents } from '../../externalCalendar'
+import type { ExtEvent } from '../../externalCalendar'
 import './calendar.css'
 import { Button, IconButton } from '../../ui'
 
 const TAP_SLOP = 8 // px: больший сдвиг между нажатием и отпусканием — прокрутка, не тап
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
+
+/** Возврат из входа Google: ?calendar=google[&calendar_error=…] — открыть окно календарей */
+function takeCalendarReturn(): { ok: boolean; text: string } | null {
+  const q = new URLSearchParams(location.search)
+  if (!q.has('calendar')) return null
+  const error = q.get('calendar_error')
+  q.delete('calendar')
+  q.delete('calendar_error')
+  const rest = q.toString()
+  history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + location.hash)
+  return error ? { ok: false, text: error } : { ok: true, text: 'Google Календарь подключён. Встречи появятся через несколько секунд.' }
+}
 
 /** Значение, сохраняемое в настройках браузера */
 function usePersisted<T>(get: () => T, set: (v: T) => void): [T, (v: T) => void] {
@@ -84,6 +100,11 @@ export function CalendarView({
     if (isMobileViewport()) setCalPanelOpen(open)
   }
   const [now, setNow] = useState<Date>(() => new Date())
+  // Внешние календари (Google, Яндекс): окно подключений и открытая встреча
+  const [calReturn] = useState(takeCalendarReturn)
+  const [accountsOpen, setAccountsOpen] = useState(!!calReturn)
+  const [extOpen, setExtOpen] = useState<ExtEvent | null>(null)
+  const syncOn = calendarSyncAvailable()
 
   const refs = {
     scroll: useRef<HTMLDivElement>(null),
@@ -126,11 +147,43 @@ export function CalendarView({
   })
   const d = drag.drag
 
+  // ---------- Встречи из Google / Яндекс Календаря ----------
+
+  const ext = useExternalEvents(days[0], addDays(days[days.length - 1], 1), syncOn && !gantt)
+  const extById = useMemo(() => new Map(ext.events.map((e) => [EXT_PREFIX + e.id, e])), [ext.events])
+  // Свои встречи участника видны без фильтра или при фильтре по нему самому
+  const meId = store.identity?.id
+  const showExt = memberFilter.size === 0 || (!!meId && memberFilter.has(meId))
+  // Отправленные из «Задач» не дублируем: задача и так в календаре
+  const extCards = showExt ? ext.events.filter((e) => !(e.cardId && store.card(e.cardId))).map(extToCard) : []
+
+  // Время или название встречи, отправленной из «Задач», поменяли во внешнем
+  // календаре позже, чем задачу, — переносим в задачу.
+  const pulled = useRef(new Set<string>())
+  useEffect(() => {
+    for (const e of ext.events) {
+      if (!e.extChanged || !e.cardId) continue
+      const c = store.card(e.cardId)
+      if (!c || c.deleted || !e.updated || Date.parse(e.updated) <= Date.parse(c.updatedAt)) continue
+      const key = `${e.id}@${e.updated}`
+      if (pulled.current.has(key)) continue
+      pulled.current.add(key)
+      const t = extTiming(e)
+      const title = e.title.replace(/^✓\s*/, '').trim()
+      if (title && title !== c.title) store.updateCard(c.id, { title })
+      if (t.endDate) {
+        if (t.date !== c.date || t.endDate !== c.endDate || c.start) store.updateCard(c.id, { date: t.date, endDate: t.endDate, start: undefined, durationMin: undefined })
+      } else if (t.date !== c.date || (t.start ?? null) !== (c.start ?? null) || (t.start && t.durationMin !== (c.durationMin ?? 60)) || c.endDate) {
+        store.scheduleCard(c.id, t.date, t.start ?? null, t.durationMin)
+      }
+    }
+  }, [ext.events, store])
+
   // ---------- Какие карточки и где показывать ----------
 
   // Просроченная задача: не выполнена, не встреча и не блок, есть дата, и её конец уже прошёл.
   const isOverdue = (c: Card): boolean =>
-    !c.id.startsWith('proj:') &&
+    !c.id.startsWith('proj:') && !c.id.startsWith(EXT_PREFIX) &&
     !c.done && c.kind !== 'meeting' && c.kind !== 'block' && !!c.date && cardEndMs(c) < now.getTime()
 
   const memberById = useMemo(() => new Map(store.members.map((m) => [m.id, m])), [store.members])
@@ -145,7 +198,7 @@ export function CalendarView({
   // Фильтр по приоритету прячет только задачи — встречи и блоки остаются
   const visibleReal = store.liveCards().filter((c) => passesFilter(c))
   const projection = projectRecurring(visibleReal, store.seriesById, dayKeys, todayKey)
-  const visible = [...visibleReal, ...projection.cards]
+  const visible = [...visibleReal, ...projection.cards, ...extCards]
 
   // Выполненные задачи в панель «Без даты» не показываем — распределять их по датам не нужно.
   const unscheduled = visible
@@ -183,6 +236,8 @@ export function CalendarView({
     openProjected: (c) => onOpenCard(projection.source.get(c.id)!),
     onOpenCard,
     toggleDone: (c) => store.setCardDone(c.id, !c.done),
+    externalOf: (c) => (c.id.startsWith(EXT_PREFIX) ? extById.get(c.id) : undefined),
+    openExternal: setExtOpen,
   }
 
   const ghostTitle = d?.moved ? store.card(d.source.cardId)?.title ?? '' : ''
@@ -288,7 +343,20 @@ export function CalendarView({
             />
           </div>
         )}
+        {syncOn && (
+          <Button
+            size="sm"
+            icon={IcoCalendarSync}
+            className={'cal-extcal-btn' + (ext.errors.length ? ' has-error' : '')}
+            onClick={() => setAccountsOpen(true)}
+            title={ext.errors.length ? ext.errors.map((e) => e.message).join('\n') : 'Google и Яндекс Календарь'}
+          >
+            <span className="cal-extcal-label">Календари</span>
+          </Button>
+        )}
       </SubHeader>
+      {accountsOpen && <CalendarAccountsModal notice={calReturn} onClose={() => setAccountsOpen(false)} />}
+      {extOpen && <ExternalEventModal event={extOpen} onClose={() => setExtOpen(null)} />}
 
       {gantt ? (
         <GanttView ref={ganttRef} cards={visibleReal} onOpenCard={onOpenCard} />

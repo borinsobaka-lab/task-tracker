@@ -21,6 +21,8 @@ ALLOWED_ORIGINS = "https://borinsobaka-lab.github.io"
 MAIL_FROM = "__MAIL_FROM__"
 # Часовой пояс дат и времени задач (минуты от UTC): Москва — 180
 TZ_OFFSET_MIN = "180"
+# Тот же пояс по имени — для событий Google/Яндекс Календаря
+TZ_NAME = "Europe/Moscow"
 
 # Push-уведомления: раз в минуту проверяем новые события и встречи
 [triggers]
@@ -29,3 +31,5 @@ crons = ["* * * * *"]
 # Секреты (задаёт workflow из секретов репозитория GitHub):
 #   RESEND_API_KEY — ключ Resend
 #   DATA_TOKEN     — GitHub-токен к приватному репозиторию данных (секрет DATA_REPO_TOKEN)
+#   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET — OAuth-клиент Google (необязательно: без них
+#                    недоступен только Google Календарь; Яндекс работает по паролю приложения)

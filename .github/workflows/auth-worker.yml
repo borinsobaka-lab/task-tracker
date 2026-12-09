@@ -8,6 +8,8 @@ name: Вход по почте (Cloudflare Worker)
 #   CLOUDFLARE_API_TOKEN   — токен Cloudflare по шаблону «Edit Cloudflare Workers»
 #   CLOUDFLARE_ACCOUNT_ID  — Account ID из панели Cloudflare
 #   DATA_REPO_TOKEN        — уже есть: GitHub-токен к репозиторию данных
+#   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET — необязательно: OAuth-клиент Google
+#               для синхронизации с Google Календарём (см. README, «Внешние календари»)
 # Переменная (вкладка Variables):
 #   MAIL_FROM — отправитель, например «Задачи <login@ваш-домен.ru>»
 #               (домен должен быть подтверждён в Resend)
@@ -38,6 +40,8 @@ jobs:
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       DATA_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
       MAIL_FROM: ${{ vars.MAIL_FROM }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
     steps:
       - name: Проверка секретов
         id: check
@@ -84,12 +88,13 @@ jobs:
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           [ -n "$url" ] || { echo "Не нашёл адрес воркера в выводе"; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
-          node -e 'console.log(JSON.stringify({RESEND_API_KEY:process.env.RESEND_API_KEY,DATA_TOKEN:process.env.DATA_TOKEN}))' > secrets.json
+          node -e 'const e=process.env,s={RESEND_API_KEY:e.RESEND_API_KEY,DATA_TOKEN:e.DATA_TOKEN};if(e.GOOGLE_CLIENT_ID&&e.GOOGLE_CLIENT_SECRET){s.GOOGLE_CLIENT_ID=e.GOOGLE_CLIENT_ID;s.GOOGLE_CLIENT_SECRET=e.GOOGLE_CLIENT_SECRET}console.log(JSON.stringify(s))' > secrets.json
           npx --yes wrangler@4 secret bulk secrets.json
           rm secrets.json
           # Проверка: воркер отвечает
           sleep 5
           curl -fsS "$url/health"
+          echo "::notice::Адрес возврата для OAuth-клиента Google: $url/cal/google/callback"
 
       - name: Адрес воркера — в приложение (app-config/auth-api.json)
         if: steps.check.outputs.ready == 'true'
