@@ -13,7 +13,7 @@ import { NodeSelection, Selection } from '@tiptap/pm/state'
 import TaskList from '@tiptap/extension-task-list'
 import TaskItem from '@tiptap/extension-task-item'
 import { useBoard } from '../store'
-import type { Attachment, ID, Note, Project } from '../types'
+import type { Attachment, CustomBoard, ID, Note } from '../types'
 import { isMobileViewport } from '../config'
 import {
   addPendingUpload,
@@ -29,12 +29,12 @@ import {
   NOTES_COLOR,
   prepareNoteFile,
 } from '../notes'
-import { formatBytes, inProjectFilter, uid } from '../utils'
+import { formatBytes, inBoardFilter, uid } from '../utils'
 import { EditorToolbar, RteButton, richTextExtensions, useSyncedEditor } from './RichTextEditor'
 import { NoteAttachment, NoteAttContext, TrailingParagraph } from './NoteAttachmentNode'
 import { ImageViewer } from './ImageViewer'
 import type { NoteAttContextValue } from './NoteAttachmentNode'
-import { ProjectAvatar } from './Avatar'
+import { BoardAvatar } from './Avatar'
 import {
   IcoArrowLeft,
   IcoCamera,
@@ -64,14 +64,14 @@ function enqueueUpload<T>(fn: () => Promise<T>): Promise<T> {
 /**
  * composeRef — сюда раздел кладёт функцию «новая заметка», чтобы кнопка «+» в нижнем
  * меню вызывала её прямо в обработчике нажатия (важно для клавиатуры на iOS).
- * projectFilter — выбранные в шапке проекты (пустой набор — «Все»): показываем только их заметки.
+ * boardFilter — выбранные в шапке доски (пустой набор — «Все»): показываем только их заметки.
  */
 export function NotesView({
   composeRef,
-  projectFilter,
+  boardFilter,
 }: {
   composeRef: MutableRefObject<(() => void) | null>
-  projectFilter: ReadonlySet<ID>
+  boardFilter: ReadonlySet<ID>
 }) {
   const store = useBoard()
   const [openId, setOpenId] = useState<ID | null>(null)
@@ -82,10 +82,10 @@ export function NotesView({
   openIdRef.current = openId
   const pushedRef = useRef(false) // на телефоне открытие заметки кладёт шаг в историю («назад» закрывает)
 
-  // store.notes — уже без заметок закрытых для участника проектов
+  // store.notes — уже без заметок закрытых для участника досок
   const notes = useMemo(
-    () => (projectFilter.size === 0 ? store.notes : store.notes.filter((n) => inProjectFilter(n.projectId, projectFilter))),
-    [store.notes, projectFilter],
+    () => (boardFilter.size === 0 ? store.notes : store.notes.filter((n) => inBoardFilter(n.boardId, boardFilter))),
+    [store.notes, boardFilter],
   )
   const visible = useMemo(() => notes.filter((n) => noteMatchesQuery(n, query)), [notes, query])
   const openNote = openId ? store.note(openId) : undefined
@@ -143,9 +143,9 @@ export function NotesView({
 
   const compose = () => {
     if (isMobileViewport()) kbProxyRef.current?.focus({ preventScroll: true })
-    // Выбраны проекты в шапке — новая заметка сразу относится к первому из них
+    // Выбраны доски в шапке — новая заметка сразу относится к первой из них
     // (иначе пропала бы из отфильтрованного списка)
-    const id = store.addNote(store.projects.find((p) => projectFilter.has(p.id))?.id)
+    const id = store.addNote(store.boards.find((b) => boardFilter.has(b.id))?.id)
     setFreshId(id)
     setQuery('')
     open(id)
@@ -262,7 +262,7 @@ export function NotesView({
               <div className="notes-empty-ico" aria-hidden>
                 <IcoNotes size={44} color={NOTES_COLOR} />
               </div>
-              <div className="notes-empty-title">{projectFilter.size ? 'В выбранных проектах заметок пока нет' : 'Заметок пока нет'}</div>
+              <div className="notes-empty-title">{boardFilter.size ? 'На выбранных досках заметок пока нет' : 'Заметок пока нет'}</div>
               <div className="muted">Записывайте мысли, списки, фото и файлы — всё сохранится само.</div>
               <button type="button" className="btn btn-primary notes-empty-btn" onClick={compose}>
                 Новая заметка
@@ -344,7 +344,7 @@ function NoteRow({
 }) {
   const store = useBoard()
   const author = note.authorId ? store.members.find((m) => m.id === note.authorId) : undefined
-  const project = note.projectId ? store.projects.find((p) => p.id === note.projectId) : undefined
+  const project = note.boardId ? store.boards.find((b) => b.id === note.boardId) : undefined
   const thumb = noteThumb(note)
   const contentRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; y: number; dx: number; axis: 'x' | 'y' | null } | null>(null)
@@ -437,8 +437,8 @@ function NoteRow({
             <div className="note-row-author">
               {project && (
                 <span className="note-row-project">
-                  <ProjectAvatar project={project} size="xs" />
-                  {project.name || 'Проект'}
+                  <BoardAvatar board={project} size="xs" />
+                  {project.name || 'Доска'}
                 </span>
               )}
               {project && author && ' · '}
@@ -699,7 +699,7 @@ function NoteEditor({
               {noteLongDate(note.updatedAt)}
               {author ? ` · ${author.name}` : ''}
             </div>
-            <NoteProjectPicker note={note} />
+            <NoteBoardPicker note={note} />
             <textarea
               ref={titleRef}
               className="note-title"
@@ -785,44 +785,34 @@ function NoteEditor({
   )
 }
 
-// ---------- Проект заметки (кто её видит) ----------
+// ---------- Доска заметки (кто её видит) ----------
 
-/** Кто видит заметку: без проекта — только автор; с проектом — «все» или участники проекта. */
-function useAudience(): (project: Project | undefined, note?: Note) => string {
+/** Кто видит заметку: без доски — только автор; с доской — «все» или участники доски. */
+function useAudience(): (board: CustomBoard | undefined, note?: Note) => string {
   const store = useBoard()
-  return (project, note) => {
-    if (!project) return note && !note.authorId ? 'видят все' : 'видите только вы'
-    if (!project.memberIds?.length) return 'видят все'
-    const names = project.memberIds
-      .map((id) => store.members.find((m) => m.id === id)?.name)
-      .filter(Boolean)
-    return names.length ? `видят только: ${names.join(', ')}` : 'видят только участники проекта'
+  return (board, note) => {
+    if (!board) return note && !note.authorId ? 'видят все' : 'видите только вы'
+    if (!board.memberIds?.length) return 'видят все'
+    const ids = [...new Set([...(board.createdBy ? [board.createdBy] : []), ...board.memberIds])]
+    const names = ids.map((id) => store.members.find((m) => m.id === id)?.name).filter(Boolean)
+    return names.length ? `видят только: ${names.join(', ')}` : 'видят только участники доски'
   }
 }
 
 /**
- * Выбор проекта заметки. Без проекта заметка личная — её видит только автор;
- * с проектом — те, кому виден проект (участники проекта; у проекта без
- * участников — все).
+ * Доска заметки. Без доски заметка личная — её видит только автор;
+ * с доской — те, кому видна доска.
  */
-function NoteProjectPicker({ note }: { note: Note }) {
+function NoteBoardPicker({ note }: { note: Note }) {
   const store = useBoard()
   const audience = useAudience()
   const [open, setOpen] = useState(false)
-  const projects = store.projects
-  const current = note.projectId ? projects.find((p) => p.id === note.projectId) : undefined
-  // Проектов нет — выбирать не из чего, но кто видит заметку, всё равно подскажем
-  if (projects.length === 0 && !current) {
-    return (
-      <div className="note-project">
-        <span className="note-project-who">{audience(undefined, note)}</span>
-      </div>
-    )
-  }
+  const boards = store.boards
+  const current = note.boardId ? boards.find((b) => b.id === note.boardId) : undefined
 
-  const pick = (projectId: ID | null) => {
+  const pick = (boardId: ID | null) => {
     setOpen(false)
-    store.updateNote(note.id, { projectId })
+    store.updateNote(note.id, { boardId })
   }
 
   return (
@@ -833,10 +823,10 @@ function NoteProjectPicker({ note }: { note: Note }) {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Проект заметки — от него зависит, кто её видит"
+        title="Доска заметки — от неё зависит, кто её видит"
       >
-        {current ? <ProjectAvatar project={current} size="xs" /> : <IcoNone size={16} />}
-        <span className="note-project-name">{current ? current.name || 'Проект' : 'Без проекта'}</span>
+        {current ? <BoardAvatar board={current} size="xs" /> : <IcoNone size={16} />}
+        <span className="note-project-name">{current ? current.name || 'Доска' : 'Личная'}</span>
         <IcoChevronDown size={14} />
       </button>
       <span className="note-project-who">{audience(current, note)}</span>
@@ -849,21 +839,21 @@ function NoteProjectPicker({ note }: { note: Note }) {
                 <IcoNone size={18} />
               </span>
               <span className="note-project-opt-text">
-                <span className="note-project-opt-name">Без проекта</span>
+                <span className="note-project-opt-name">Личная</span>
                 <span className="note-project-opt-who">видите только вы</span>
               </span>
               {!current && <IcoCheck size={16} />}
             </button>
-            {projects.map((p) => (
-              <button key={p.id} type="button" role="menuitemradio" aria-checked={current?.id === p.id} onClick={() => pick(p.id)}>
+            {boards.map((b) => (
+              <button key={b.id} type="button" role="menuitemradio" aria-checked={current?.id === b.id} onClick={() => pick(b.id)}>
                 <span className="note-project-opt-ico">
-                  <ProjectAvatar project={p} size="xs" />
+                  <BoardAvatar board={b} size="xs" />
                 </span>
                 <span className="note-project-opt-text">
-                  <span className="note-project-opt-name">{p.name || 'Проект'}</span>
-                  <span className="note-project-opt-who">{audience(p)}</span>
+                  <span className="note-project-opt-name">{b.name || 'Доска'}</span>
+                  <span className="note-project-opt-who">{audience(b)}</span>
                 </span>
-                {current?.id === p.id && <IcoCheck size={16} />}
+                {current?.id === b.id && <IcoCheck size={16} />}
               </button>
             ))}
           </div>

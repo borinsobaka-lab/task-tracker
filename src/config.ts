@@ -28,7 +28,7 @@ export const AUTH_REPO = {
 }
 
 /** Пароль владельца — запрашивается при открытии настроек. Это UI-барьер от
- *  случайных правок сотрудниками (настройки, участники, проекты, доступы),
+ *  случайных правок сотрудниками (настройки, участники),
  *  а не криптографическая защита данных. */
 export const OWNER_PASSWORD = '1234'
 
@@ -86,11 +86,12 @@ export function setSavedView(v: SavedView): void {
 }
 
 /**
- * Какая доска открыта в разделе «Доска»: '' — общая (все задачи), NO_PROJECT —
- * задачи без проекта, 'p:<id>' — доска проекта, 'b:<id>' — своя доска.
+ * Какая доска открыта в разделе «Доска» (id доски; '' — первая доступная).
+ * Старые значения 'p:<id>' / 'b:<id>' — проект и своя доска — тоже id доски.
  */
 export function getBoardSel(): string {
-  return localStorage.getItem('tt.boardSel') ?? ''
+  const v = localStorage.getItem('tt.boardSel') ?? ''
+  return /^[pb]:/.test(v) ? v.slice(2) : v.startsWith('__') ? '' : v
 }
 export function setBoardSel(sel: string): void {
   localStorage.setItem('tt.boardSel', sel)

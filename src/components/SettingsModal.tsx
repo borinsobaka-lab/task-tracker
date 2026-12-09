@@ -7,7 +7,7 @@ import type { NotifyPermission } from '../notify'
 import { saveEncryptedToken } from '../auth'
 import { imageFileToAvatar, imageFileToIcon, MEMBER_COLORS } from '../utils'
 import { IcoCamera, IcoChevronRight, IcoClose, IcoPlus, IcoX } from '../icons'
-import type { Member, Project } from '../types'
+import type { Member } from '../types'
 import { Avatar } from './Avatar'
 import { SheetGrabber } from './SheetGrabber'
 import './settings.css'
@@ -40,7 +40,7 @@ export function SettingsModal({ onClose, onLogout }: { onClose: () => void; onLo
 
         <div className="settings-body">
           <MembersSection />
-          <ProjectsSection />
+          
           <IdentitySection />
           <NotificationsSection />
           <DataSection />
@@ -178,18 +178,6 @@ function MemberRow({ member }: { member: Member }) {
           </button>
         </div>
         <div className="settings-member-row2">
-          <label className="settings-nick" title="Ник в Telegram — бот подставит его в уведомления, чтобы упоминать участника">
-            <span>Telegram</span>
-            <input
-              className="input settings-nick-input"
-              value={member.tgUsername ?? ''}
-              placeholder="@ник"
-              onChange={(e) => {
-                const v = e.target.value.trim()
-                store.updateMember(member.id, { tgUsername: v || undefined })
-              }}
-            />
-          </label>
           <label className="settings-sleep" title="До скольки часов спит — в календаре это время будет серым">
             <span>спит до</span>
             <select
@@ -274,165 +262,6 @@ function AddMemberForm() {
           />
         ))}
       </div>
-    </div>
-  )
-}
-
-// ---------- Проекты ----------
-
-function ProjectsSection() {
-  const store = useBoard()
-  const projects = store.allProjects
-  return (
-    <section className="settings-section">
-      <h3 className="field-label settings-section-title">Проекты</h3>
-      <p className="muted settings-hint" style={{ marginBottom: 12 }}>
-        Проекты — это табы-логотипы в шапке для фильтра задач. У каждого загрузите иконку
-        (можно SVG), задайте название и, при желании, ID Telegram-группы — бот шлёт туда
-        отчёты по задачам этого проекта (задачи без проекта попадают во все группы). Таб
-        «Все» есть всегда. Проектов можно добавить сколько нужно. В строке «Доступ»
-        отметьте, кто входит в проект: если отмечен хотя бы один участник, таб проекта и
-        его задачи видят только отмеченные; если никто не отмечен — видят все.
-      </p>
-      <div className="settings-projects">
-        {projects.length === 0 ? (
-          <p className="muted settings-hint" style={{ margin: 0 }}>
-            Проектов пока нет — добавьте первый кнопкой ниже.
-          </p>
-        ) : (
-          projects.map((p) => <ProjectRow key={p.id} project={p} />)
-        )}
-      </div>
-      <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => store.addProject()}>
-        <IcoPlus size={16} /> Добавить проект
-      </button>
-    </section>
-  )
-}
-
-function ProjectRow({ project }: { project: Project }) {
-  const store = useBoard()
-  const fileRef = useRef<HTMLInputElement>(null)
-  const placeholder = 'Название проекта'
-  const name = project.name ?? ''
-
-  const pickIcon = async (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0]
-    e.target.value = '' // позволяем выбрать тот же файл снова
-    if (!f) return
-    try {
-      const icon = await imageFileToIcon(f)
-      store.updateProject(project.id, { icon })
-    } catch {
-      alert('Не удалось загрузить иконку. Попробуйте другой файл (SVG или PNG).')
-    }
-  }
-
-  const remove = () => {
-    const nm = name.trim() || 'без названия'
-    if (
-      confirm(
-        `Удалить проект «${nm}»?\n\nОн исчезнет из табов и фильтра, а задачи с этим проектом станут «без проекта».`
-      )
-    ) {
-      store.deleteProject(project.id)
-    }
-  }
-
-  return (
-    <div className="settings-project">
-      <span className="settings-avatar-wrap">
-        <button
-          type="button"
-          className="settings-project-iconbtn"
-          onClick={() => fileRef.current?.click()}
-          title="Загрузить иконку проекта"
-          aria-label={`Загрузить иконку для «${name || placeholder}»`}
-        >
-          {project.icon ? (
-            <img className="settings-project-icon" src={project.icon} alt="" />
-          ) : (
-            <span className="settings-project-ph" aria-hidden>
-              {name.trim() ? name.trim().charAt(0).toUpperCase() : 'П'}
-            </span>
-          )}
-          <span className="settings-avatar-cam" aria-hidden>
-            <IcoCamera size={16} />
-          </span>
-        </button>
-        {project.icon && (
-          <button
-            type="button"
-            className="settings-avatar-remove"
-            onClick={() => store.updateProject(project.id, { icon: undefined })}
-            title="Убрать иконку"
-            aria-label="Убрать иконку"
-          >
-            <IcoClose size={13} color="currentColor" />
-          </button>
-        )}
-        <input ref={fileRef} type="file" accept=".svg,image/svg+xml,image/*" hidden onChange={pickIcon} />
-      </span>
-      <div className="settings-project-fields">
-        <input
-          className="input settings-project-name"
-          value={name}
-          placeholder={placeholder}
-          onChange={(e) => store.updateProject(project.id, { name: e.target.value })}
-        />
-        <label
-          className="settings-project-tg"
-          title="ID Telegram-группы проекта — туда бот шлёт отчёты по задачам этого проекта (и по задачам без проекта)"
-        >
-          <span>Telegram-группа</span>
-          <input
-            className="input settings-project-tg-input"
-            value={project.tgGroupId ?? ''}
-            placeholder="ID группы, например -1001234567890"
-            inputMode="numeric"
-            onChange={(e) => store.updateProject(project.id, { tgGroupId: e.target.value })}
-          />
-        </label>
-        <div
-          className="settings-project-access"
-          title="Кто входит в проект. Отмечен хотя бы один — таб и задачи проекта видят только отмеченные участники. Никто не отмечен — видят все."
-        >
-          <span>Доступ</span>
-          <div className="settings-project-access-list">
-            {store.members.map((m) => {
-              const on = (project.memberIds ?? []).includes(m.id)
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  className={'settings-project-member' + (on ? ' on' : '')}
-                  onClick={() => {
-                    const cur = project.memberIds ?? []
-                    const next = on ? cur.filter((x) => x !== m.id) : [...cur, m.id]
-                    store.updateProject(project.id, { memberIds: next })
-                  }}
-                  title={`${m.name} — ${on ? 'входит в проект (нажмите, чтобы убрать)' : 'не входит (нажмите, чтобы добавить)'}`}
-                  aria-pressed={on}
-                >
-                  <Avatar member={m} size="sm" />
-                </button>
-              )
-            })}
-            <span className="muted settings-project-access-hint">
-              {(project.memberIds ?? []).length ? 'видят только отмеченные' : 'видят все'}
-            </span>
-          </div>
-        </div>
-      </div>
-      <button
-        type="button"
-        className="icon-btn settings-project-del"
-        onClick={remove}
-        title="Удалить проект"
-        aria-label={`Удалить проект «${name || placeholder}»`}
-      >
-        <IcoClose size={16} />
-      </button>
     </div>
   )
 }

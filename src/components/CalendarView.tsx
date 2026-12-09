@@ -19,13 +19,13 @@ import {
   parseDateKey,
   fmtDayMonth,
   fmtWeekday,
-  inProjectFilter,
+  inBoardFilter,
   minToTime,
   startOfWeek,
   timeToMin,
   toDateKey,
 } from '../utils'
-import { AvatarStack, ProjectAvatar } from './Avatar'
+import { AvatarStack, BoardAvatar } from './Avatar'
 import './calendar.css'
 
 const HOUR_H = 48 // высота часа, px (синхронизировано с calendar.css)
@@ -156,7 +156,7 @@ export function CalendarView({
   onMemberFilterChange,
   priorityFilter,
   onPriorityFilterChange,
-  projectFilter,
+  boardFilter,
   onOpenCard,
   onCreateDraft,
 }: ViewProps) {
@@ -299,13 +299,13 @@ export function CalendarView({
 
   const memberById = useMemo(() => new Map(store.members.map((m) => [m.id, m])), [store.members])
 
-  // Блок личный (без участников и проекта): виден при фильтре по его автору,
-  // а фильтр по проектам его не прячет.
+  // Блок личный (без участников): виден при фильтре по его автору,
+  // а фильтр по доскам его не прячет.
   const passesFilter = (c: Card): boolean =>
     c.kind === 'block'
       ? memberFilter.size === 0 || (!!c.createdBy && memberFilter.has(c.createdBy))
       : (memberFilter.size === 0 || c.assigneeIds.some((id) => memberFilter.has(id))) &&
-        inProjectFilter(c.projectId, projectFilter)
+        inBoardFilter(c.boardId, boardFilter)
 
   // Фильтр по приоритету прячет только задачи — встречи и блоки остаются
   const visibleReal = store.liveCards().filter((c) => passesFilter(c) && cardMatchesPriority(priorityFilter, c))
@@ -349,21 +349,14 @@ export function CalendarView({
   const openProjected = (c: Card): void => onOpenCard(projectedSource.get(c.id)!)
   const visible = [...visibleReal, ...projected]
   const liveColumns = store.columns
-  // Задачи со статусом «Готово» в панель «Без даты» не показываем — они уже
-  // сделаны, распределять их по датам не нужно.
-  const doneColIds = new Set(liveColumns.filter((c) => c.role === 'done').map((c) => c.id))
+  // Выполненные задачи в панель «Без даты» не показываем — распределять их по датам не нужно.
   const unscheduled = visible
-    .filter((c) => !c.date && !c.done && !doneColIds.has(c.columnId))
+    .filter((c) => !c.date && !c.done)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
-  // Группируем «Без даты» по статусу колонки. Порядок: Нужно сделать → В работе →
-  // Ожидает проверки → колонки без роли. «Готово» уже отфильтровано выше.
-  const UNSCHED_RANK: Record<string, number> = { inbox: -1, todo: 0, doing: 1, review: 2 }
-  const colRank = (role?: string): number => (role && role in UNSCHED_RANK ? UNSCHED_RANK[role] : 3)
+  // Группируем «Без даты» по этапам — в порядке досок и этапов на них
   const unscheduledGroups = liveColumns
-    .filter((col) => col.role !== 'done')
     .map((col) => ({ col, cards: unscheduled.filter((c) => c.columnId === col.id) }))
     .filter((g) => g.cards.length > 0)
-    .sort((a, b) => colRank(a.col.role) - colRank(b.col.role))
   const unscheduledOther = unscheduled.filter((c) => !liveColumns.some((col) => col.id === c.columnId))
   // Просроченные задачи с прошлых дней закрепляем вверху сегодняшнего дня (в зоне
   // «весь день», без времени). Механизм включается, только когда сегодня в поле
@@ -387,7 +380,7 @@ export function CalendarView({
 
   const assigneesOf = (c: Card): Member[] =>
     c.assigneeIds.map((id) => memberById.get(id)).filter((m): m is Member => !!m)
-  // Аватарка проекта, а у задачи своей доски — доски
+  // Аватарка доски задачи
   const projectOf = (c: Card) => store.tagOf(c)
   const isMeeting = (c: Card): boolean => c.kind === 'meeting'
   // Блок — занятое личное время (сон, спорт…): серый, штрихованный, без галочки
@@ -673,7 +666,7 @@ export function CalendarView({
       <span className="cal-chip-title">{c.title}</span>
       {(projectOf(c) || assigneesOf(c).length > 0) && (
         <span className="cal-chip-avatars">
-          {projectOf(c) && <ProjectAvatar project={projectOf(c)!} size="xs" />}
+          {projectOf(c) && <BoardAvatar board={projectOf(c)!} size="xs" />}
           <AvatarStack members={assigneesOf(c)} size="xs" />
         </span>
       )}
@@ -718,7 +711,7 @@ export function CalendarView({
         <span className="cal-chip-title">{c.title}</span>
         {(projectOf(c) || assigneesOf(c).length > 0) && (
           <span className="cal-chip-avatars">
-            {projectOf(c) && <ProjectAvatar project={projectOf(c)!} size="xs" />}
+            {projectOf(c) && <BoardAvatar board={projectOf(c)!} size="xs" />}
             <AvatarStack members={assigneesOf(c)} size="xs" />
           </span>
         )}
@@ -761,7 +754,7 @@ export function CalendarView({
           </div>
           <div className="cal-event-time">{label}</div>
           <div className="cal-event-avatars">
-            {projectOf(c) && <ProjectAvatar project={projectOf(c)!} size="xs" />}
+            {projectOf(c) && <BoardAvatar board={projectOf(c)!} size="xs" />}
             <AvatarStack members={assigneesOf(c)} size="xs" />
           </div>
         </div>
@@ -836,7 +829,7 @@ export function CalendarView({
         </div>
         <div className="cal-event-time">{label}</div>
         <div className="cal-event-avatars">
-          {projectOf(c) && <ProjectAvatar project={projectOf(c)!} size="xs" />}
+          {projectOf(c) && <BoardAvatar board={projectOf(c)!} size="xs" />}
           <AvatarStack members={assigneesOf(c)} size="xs" />
         </div>
         <div
@@ -897,7 +890,7 @@ export function CalendarView({
         </div>
         {(project || assignees.length > 0) && (
           <div className="cal-side-meta">
-            {project && <ProjectAvatar project={project} size="xs" />}
+            {project && <BoardAvatar board={project} size="xs" />}
             <AvatarStack members={assignees} size="xs" />
           </div>
         )}
@@ -1019,7 +1012,10 @@ export function CalendarView({
               {unscheduled.length === 0 && <div className="cal-sidebar-empty muted">Все задачи запланированы</div>}
               {unscheduledGroups.map((g) => (
                 <React.Fragment key={g.col.id}>
-                  <div className="cal-side-status">{g.col.title}</div>
+                  <div className="cal-side-status">
+                    {store.boards.length > 1 && `${store.boards.find((b) => b.id === g.col.boardId)?.name ?? ''} · `}
+                    {g.col.title}
+                  </div>
                   {g.cards.map(renderSideCard)}
                 </React.Fragment>
               ))}

@@ -154,7 +154,7 @@ export function imageFileToAvatar(file: File, size = 96): Promise<string> {
 }
 
 /**
- * Иконка проекта из файла. SVG сохраняем как есть (векторно, без растеризации) —
+ * Иконка доски из файла. SVG сохраняем как есть (векторно, без растеризации) —
  * data-URL рендерим через <img>, скрипты внутри не исполняются. Растровые
  * форматы вписываем (contain) в квадрат 128px с прозрачным фоном, чтобы логотип
  * не обрезался.
@@ -206,17 +206,10 @@ export function cardMatchesQuery(c: { title: string; description?: string }, que
   return hay.includes(q)
 }
 
-/** Фильтр проектов: пустой набор — «Все»; иначе задача/заметка должна быть в одном из выбранных проектов. */
-/**
- * Особый ключ в фильтре проектов: «задачи без проекта». Живёт в том же наборе,
- * что и ID проектов, поэтому сочетается с ними: «Альфа + Бета + без проекта» —
- * всё, кроме Гаммы. Сохраняется вместе с фильтром участника, как обычный ID.
- */
-export const NO_PROJECT = '__no_project__'
-
-export function inProjectFilter(projectId: string | undefined, filter: ReadonlySet<string>): boolean {
+/** Фильтр досок: пустой набор — «Все»; иначе задача/заметка должна быть на одной из выбранных досок. */
+export function inBoardFilter(boardId: string | undefined, filter: ReadonlySet<string>): boolean {
   if (filter.size === 0) return true
-  return projectId ? filter.has(projectId) : filter.has(NO_PROJECT)
+  return !!boardId && filter.has(boardId)
 }
 
 export function initials(name: string): string {

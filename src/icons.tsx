@@ -47,6 +47,7 @@ import {
   Settings,
   Square,
   SquarePen,
+  Pencil,
   Star,
   Strikethrough,
   Trash2,
@@ -57,7 +58,6 @@ import {
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { ColumnRole } from './types'
 import { SOLAR } from './solarIcons'
 
 export interface IconProps {
@@ -122,6 +122,7 @@ export const IcoLink = lucide(Link)
 export const IcoComment = lucide(MessageSquare)
 export const IcoNotes = lucide(NotebookPen)
 export const IcoCompose = lucide(SquarePen)
+export const IcoPencil = lucide(Pencil)
 export const IcoPin = lucide(Pin)
 export const IcoChecklist = lucide(ListChecks)
 export const IcoGallery = lucide(Image)
@@ -148,11 +149,3 @@ export const IcoNumbers = lucide(ListOrdered, 16)
 export const IcoQuote = lucide(Quote, 16)
 export const IcoClearFormat = lucide(RemoveFormatting, 16)
 
-/** Иконки статусов колонок в интерфейсе (в отчётах Telegram — эмодзи из ROLE_META) */
-export const ROLE_ICON: Record<ColumnRole, ComponentType<IconProps>> = {
-  inbox: lucide(Inbox),
-  todo: lucide(Square),
-  doing: lucide(Wrench),
-  review: lucide(Eye),
-  done: lucide(CircleCheck),
-}

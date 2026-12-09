@@ -82,63 +82,32 @@ function useDebouncedValue(fn: (v: string) => void, ms: number): { run: (v: stri
 // ---------- Корневой компонент ----------
 
 /** Выбор приоритета по матрице Эйзенхауэра прямо из карточки. */
-/** Выбор проекта задачи/встречи: «Без проекта» + проекты с логотипами. */
-function ProjectPicker({ card }: { card: Card }) {
+/** Доска задачи/встречи: можно перенести на другую доступную доску. */
+function BoardPickerSection({ card }: { card: Card }) {
   const store = useBoard()
-  const projects = store.projects
-  // Задача своей доски — не в проекте, а на доске: показываем доску (без выбора)
-  const board = card.boardId ? store.boards.find((b) => b.id === card.boardId) : undefined
-  if (board) {
-    return (
-      <section className="cm-section">
-        <span className="field-label">Доска</span>
-        <div className="cm-projects">
-          <span className="cm-project active" title={board.name}>
-            {board.icon ? (
-              <img className="cm-project-icon" src={board.icon} alt="" />
-            ) : (
-              <span className="cm-project-ph" aria-hidden>
-                {(board.name || 'Д').charAt(0).toUpperCase()}
-              </span>
-            )}
-            <span className="cm-project-name">{board.name}</span>
-          </span>
-        </div>
-      </section>
-    )
-  }
-  if (projects.length === 0) return null // проектов ещё нет — выбирать не из чего
-  const current = card.projectId ?? null
+  const boards = store.boards
+  if (boards.length < 2) return null // доска одна — выбирать не из чего
   return (
     <section className="cm-section">
-      <span className="field-label">Проект</span>
+      <span className="field-label">Доска</span>
       <div className="cm-projects">
-        <button
-          type="button"
-          className={'cm-project' + (current === null ? ' active' : '')}
-          onClick={() => store.updateCard(card.id, { projectId: undefined })}
-        >
-          <span className="cm-project-none" aria-hidden>
-            <IcoNone size={18} />
-          </span>
-          Без проекта
-        </button>
-        {projects.map((p) => (
+        {boards.map((b) => (
           <button
-            key={p.id}
+            key={b.id}
             type="button"
-            className={'cm-project' + (current === p.id ? ' active' : '')}
-            title={p.name}
-            onClick={() => store.updateCard(card.id, { projectId: p.id })}
+            className={'cm-project' + (card.boardId === b.id ? ' active' : '')}
+            title={b.name}
+            aria-pressed={card.boardId === b.id}
+            onClick={() => store.moveCardToBoard(card.id, b.id)}
           >
-            {p.icon ? (
-              <img className="cm-project-icon" src={p.icon} alt="" />
+            {b.icon ? (
+              <img className="cm-project-icon" src={b.icon} alt="" />
             ) : (
               <span className="cm-project-ph" aria-hidden>
-                {(p.name || 'П').charAt(0).toUpperCase()}
+                {(b.name || 'Д').charAt(0).toUpperCase()}
               </span>
             )}
-            <span className="cm-project-name">{p.name || 'Проект'}</span>
+            <span className="cm-project-name">{b.name || 'Доска'}</span>
           </button>
         ))}
       </div>
@@ -560,10 +529,10 @@ function CardModalInner({
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const setKind = (kind: CardKind) => {
     if ((card.kind ?? 'task') === kind) return
-    // Блок личный: без участников, проекта, приоритета и зависимостей — его видит
-    // только автор, и он не попадает ни в чужие календари, ни в отчёты бота.
+    // Блок личный: без участников, приоритета и зависимостей — его видит
+    // только автор, и он не попадает в чужие календари.
     if (kind === 'block')
-      store.updateCard(card.id, { kind, assigneeIds: [], projectId: undefined, priority: undefined, blockedBy: undefined, done: false })
+      store.updateCard(card.id, { kind, assigneeIds: [], priority: undefined, blockedBy: undefined, done: false })
     else store.updateCard(card.id, { kind })
   }
 
@@ -833,7 +802,7 @@ function CardModalInner({
                 <span className="cm-subline muted">Блок времени — виден только вам и только в календаре</span>
               ) : (
                 <label className="cm-subline">
-                  в колонке{' '}
+                  на этапе{' '}
                   <select
                     className="cm-col-select"
                     value={card.columnId}
@@ -842,7 +811,7 @@ function CardModalInner({
                       if (colId !== card.columnId) store.moveCard(card.id, colId, store.cardsInColumn(colId).length)
                     }}
                   >
-                    {store.columns.map((c) => (
+                    {store.columnsOf(card.boardId).map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.title}
                       </option>
@@ -992,8 +961,8 @@ function CardModalInner({
           </div>
         </div>
 
-        {/* ---------- Проект (у блока нет) ---------- */}
-        {!isBlock && <ProjectPicker card={card} />}
+        {/* ---------- Доска (у блока нет) ---------- */}
+        {!isBlock && <BoardPickerSection card={card} />}
 
         {/* ---------- Ссылка на созвон (у встреч) ---------- */}
         {isMeeting && (

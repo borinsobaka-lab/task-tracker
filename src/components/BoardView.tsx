@@ -1,6 +1,6 @@
 // Канбан-доска: горизонтальная лента колонок с карточками.
-// Drag-and-drop карточек (внутри и между колонками) — @dnd-kit. Колонки одни на
-// всю систему (все проекты и доски): их набор и порядок фиксированы.
+// Drag-and-drop карточек (внутри и между колонками) — @dnd-kit. Колонки — этапы
+// открытой доски: их можно добавлять, переименовывать, переставлять и удалять.
 // Все изменения данных идут строго через методы store; во время перетаскивания
 // используется локальное optimistic-состояние, а в onDragEnd — один вызов moveCard.
 
@@ -31,15 +31,14 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useBoard } from '../store'
-import type { Card, Column, ColumnRole, EisenhowerQuadrant, ID, Member } from '../types'
-import { ROLE_META, ROLE_ORDER } from '../columnRoles'
+import type { Card, Column, EisenhowerQuadrant, ID, Member } from '../types'
 import { QUADRANT_LABEL, priorityStripeColor } from '../eisenhower'
 import { COLUMN_COLORS, fmtDayMonth, hasContent, parseDateKey, toDateKey } from '../utils'
 import type { ViewProps } from '../viewProps'
-import { IcoCalendar, IcoCheck, IcoClose, IcoComment, IcoDescription, IcoMeeting, IcoMenu, IcoNone, IcoPaperclip, IcoPlus, IcoSort, ROLE_ICON } from '../icons'
-import { Avatar, AvatarStack, ProjectAvatar } from './Avatar'
+import { IcoArrowLeft, IcoArrowRight, IcoCalendar, IcoCheck, IcoClose, IcoComment, IcoDescription, IcoMeeting, IcoMenu, IcoNone, IcoPaperclip, IcoPencil, IcoPlus, IcoSort, IcoTrash } from '../icons'
+import { Avatar, AvatarStack, BoardAvatar } from './Avatar'
 import { SubHeader } from './SubHeader'
-import { BoardPicker, parseBoardSel } from './BoardPicker'
+import { BoardPicker } from './BoardPicker'
 import { BoardBackgroundButton } from './BoardBackgroundPicker'
 import { matchesPriority, priorityForNew } from '../priorityFilter'
 import { hasUnseenComments, liveComments, useCommentsSeen } from './commentsSeen'
@@ -77,18 +76,9 @@ export function BoardView({
   onBoardSelChange,
 }: ViewProps & { boardSel: string; onBoardSelChange: (sel: string) => void }) {
   const store = useBoard()
-  // Какая доска открыта (выбор в выпадающем списке вместо табов проектов в шапке).
-  // Проект или своя доска пропали (удалены, закрыт доступ) — возвращаемся к общей.
-  const sel = parseBoardSel(boardSel)
-  const selGone =
-    (sel.kind === 'project' && !store.projects.some((p) => p.id === sel.id)) ||
-    (sel.kind === 'board' && !store.boards.some((b) => b.id === sel.id))
-  useEffect(() => {
-    if (selGone) onBoardSelChange('')
-  }, [selGone, onBoardSelChange])
-  const boardId = sel.kind === 'board' && !selGone ? sel.id : undefined
-  const projectId = sel.kind === 'project' && !selGone ? sel.id : undefined
-  const columns = store.columns
+  // Открытая доска (App уже подставил доступную); её этапы — колонки
+  const boardId = boardSel
+  const columns = store.columnsOf(boardId)
 
   // Отмечен ровно один приоритет — новые карточки создаём сразу с ним, иначе они бы пропадали
   const newPriority = priorityForNew(prioFilter)
@@ -113,16 +103,8 @@ export function BoardView({
       card.kind !== 'block' &&
       !card.seriesId &&
       (memberFilter.size === 0 || card.assigneeIds.some((id) => memberFilter.has(id))) &&
-      matchesPriority(prioFilter, card.priority) &&
-      // Своя доска показывает все свои задачи; общая — по выбранному проекту
-      // «Все задачи» — все; своя доска — её задачи; проект — его задачи;
-      // «Без проекта» — задачи вне проектов и своих досок
-      (boardId !== undefined
-        ? card.boardId === boardId
-        : projectId !== undefined
-          ? card.projectId === projectId
-          : sel.kind !== 'none' || (!card.projectId && !card.boardId)),
-    [memberFilter, prioFilter, boardId, projectId, sel.kind],
+      matchesPriority(prioFilter, card.priority),
+    [memberFilter, prioFilter],
   )
 
   const isColumnId = useCallback((id: string) => columns.some((c) => c.id === id), [columns])
@@ -259,8 +241,8 @@ export function BoardView({
         priorityFilter={prioFilter}
         onPriorityFilterChange={onPriorityFilterChange}
       >
-        <BoardPicker value={selGone ? '' : boardSel} onChange={onBoardSelChange} />
-        <BoardBackgroundButton boardSel={selGone ? '' : boardSel} />
+        <BoardPicker value={boardId} onChange={onBoardSelChange} />
+        {boardId && <BoardBackgroundButton boardId={boardId} />}
       </SubHeader>
       <DndContext
         sensors={sensors}
@@ -272,7 +254,7 @@ export function BoardView({
         onDragCancel={handleDragCancel}
       >
         <div className="board">
-          {columns.map((col) => (
+          {columns.map((col, i) => (
             <BoardColumn
               key={col.id}
               column={col}
@@ -281,10 +263,12 @@ export function BoardView({
               cardDragActive={activeCardId !== null}
               suppressClickRef={suppressClickRef}
               onOpenCard={onOpenCard}
-              tag={{ projectId, boardId }}
               newPriority={newPriority}
+              index={i}
+              total={columns.length}
             />
           ))}
+          {boardId && <AddColumn boardId={boardId} />}
         </div>
         <DragOverlay>
           {activeCard ? (
@@ -307,8 +291,9 @@ function BoardColumn({
   cardDragActive,
   suppressClickRef,
   onOpenCard,
-  tag,
   newPriority,
+  index,
+  total,
 }: {
   column: Column
   cards: Card[]
@@ -316,10 +301,11 @@ function BoardColumn({
   cardDragActive: boolean
   suppressClickRef: MutableRefObject<boolean>
   onOpenCard: (id: ID) => void
-  /** Открыта доска проекта или своя доска — новые карточки сразу туда */
-  tag: { projectId?: ID; boardId?: ID }
   /** Приоритет для новых карточек (когда фильтр оставил ровно один) */
   newPriority?: EisenhowerQuadrant
+  /** Место этапа на доске — для пунктов «Сдвинуть влево/вправо» */
+  index: number
+  total: number
 }) {
   const store = useBoard()
   const [editing, setEditing] = useState(false)
@@ -369,18 +355,13 @@ function BoardColumn({
           />
         ) : (
           <h3 className="board-col-title" title="Нажмите, чтобы переименовать" onClick={startEdit}>
-            {column.role && (
-              <span className="board-col-role" title={ROLE_META[column.role].label}>
-                <RoleIcon role={column.role} />
-              </span>
-            )}
             {column.title}
           </h3>
         )}
         <span className="board-col-count" title="Карточек в колонке">
           {cards.length}
         </span>
-        <ColumnMenu column={column} />
+        <ColumnMenu column={column} count={cards.length} index={index} total={total} onRename={startEdit} />
       </div>
 
       <SortableContext items={cards.map((c) => c.id)} strategy={verticalListSortingStrategy}>
@@ -399,18 +380,35 @@ function BoardColumn({
       </SortableContext>
 
       <div className="board-col-footer">
-        <AddCard columnId={column.id} tag={tag} priority={newPriority} />
+        <AddCard columnId={column.id} priority={newPriority} />
       </div>
     </section>
   )
 }
 
-function ColumnMenu({ column }: { column: Column }) {
+function ColumnMenu({
+  column,
+  count,
+  index,
+  total,
+  onRename,
+}: {
+  column: Column
+  count: number
+  index: number
+  total: number
+  onRename: () => void
+}) {
   const store = useBoard()
   const [open, setOpen] = useState(false)
 
-  const setRole = (role: ColumnRole | undefined) => {
-    store.setColumnRole(column.id, role)
+  const act = (fn: () => void) => () => {
+    setOpen(false)
+    fn()
+  }
+  const remove = () => {
+    const what = count ? `\n\nВместе с ним удалятся задачи этапа (${count}). Это действие нельзя отменить.` : ''
+    if (confirm(`Удалить этап «${column.title}»?${what}`)) store.deleteColumn(column.id)
   }
 
   const setColor = (color: string | undefined) => {
@@ -426,8 +424,8 @@ function ColumnMenu({ column }: { column: Column }) {
     <div className="col-menu-wrap" onPointerDown={(e) => e.stopPropagation()}>
       <button
         className="icon-btn"
-        title="Действия с колонкой"
-        aria-label="Действия с колонкой"
+        title="Действия с этапом"
+        aria-label="Действия с этапом"
         onClick={() => setOpen((o) => !o)}
       >
         <IcoMenu size={18} />
@@ -436,7 +434,29 @@ function ColumnMenu({ column }: { column: Column }) {
         <>
           <div className="col-menu-backdrop" onClick={() => setOpen(false)} />
           <div className="col-menu" role="menu">
-            <div className="col-menu-label">Действие</div>
+            <div className="col-menu-label">Этап</div>
+            <button className="col-menu-item" role="menuitem" onClick={act(onRename)}>
+              <span className="col-menu-emoji"><IcoPencil size={16} /></span>
+              Переименовать
+            </button>
+            {index > 0 && (
+              <button className="col-menu-item" role="menuitem" onClick={act(() => store.moveColumn(column.id, -1))}>
+                <span className="col-menu-emoji"><IcoArrowLeft size={16} /></span>
+                Сдвинуть влево
+              </button>
+            )}
+            {index < total - 1 && (
+              <button className="col-menu-item" role="menuitem" onClick={act(() => store.moveColumn(column.id, 1))}>
+                <span className="col-menu-emoji"><IcoArrowRight size={16} /></span>
+                Сдвинуть вправо
+              </button>
+            )}
+            <button className="col-menu-item danger" role="menuitem" onClick={act(remove)}>
+              <span className="col-menu-emoji"><IcoTrash size={16} /></span>
+              Удалить этап
+            </button>
+            <div className="col-menu-sep" />
+            <div className="col-menu-label">Сортировка</div>
             <button className="col-menu-item" role="menuitem" onClick={() => sortBy('due')}>
               <span className="col-menu-emoji"><IcoSort size={16} /></span>
               Сортировать по дате выполнения
@@ -450,32 +470,7 @@ function ColumnMenu({ column }: { column: Column }) {
               Сортировать по приоритету
             </button>
             <div className="col-menu-sep" />
-            <div className="col-menu-label">Статус для отчётов</div>
-            {ROLE_ORDER.map((r) => (
-              <button
-                key={r}
-                className={'col-menu-item' + (column.role === r ? ' active' : '')}
-                role="menuitemradio"
-                aria-checked={column.role === r}
-                onClick={() => setRole(r)}
-              >
-                <span className="col-menu-emoji"><RoleIcon role={r} /></span>
-                {ROLE_META[r].label}
-                {column.role === r && <span className="col-menu-check"><IcoCheck size={16} /></span>}
-              </button>
-            ))}
-            <button
-              className={'col-menu-item' + (!column.role ? ' active' : '')}
-              role="menuitemradio"
-              aria-checked={!column.role}
-              onClick={() => setRole(undefined)}
-            >
-              <span className="col-menu-emoji"><IcoNone size={16} /></span>
-              Без статуса
-              {!column.role && <span className="col-menu-check"><IcoCheck size={16} /></span>}
-            </button>
-            <div className="col-menu-sep" />
-            <div className="col-menu-label">Цвет колонки</div>
+            <div className="col-menu-label">Цвет этапа</div>
             <div className="col-menu-colors">
               <button
                 className={'col-color-swatch none' + (!column.color ? ' active' : '')}
@@ -692,7 +687,7 @@ function CardContent({ card, members, interactive }: { card: Card; members: Memb
           )}
           {(interactive || project || assignees.length > 0) && (
             <span className="card-people">
-              {project && <ProjectAvatar project={project} size="sm" />}
+              {project && <BoardAvatar board={project} size="sm" />}
               {interactive ? (
                 <QuickAssign card={card} members={members} assignees={assignees} />
               ) : (
@@ -710,15 +705,87 @@ function CardContent({ card, members, interactive }: { card: Card; members: Memb
   )
 }
 
+// ---------- Новый этап ----------
+
+/** «+ Добавить этап» справа от последней колонки (как «Добавить список» в Trello) */
+function AddColumn({ boardId }: { boardId: ID }) {
+  const store = useBoard()
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  const wrapRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: Event) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false)
+        setText('')
+      }
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [open])
+
+  const submit = () => {
+    const t = text.trim()
+    if (!t) return
+    store.addColumn(boardId, t)
+    setText('')
+    // Прокручиваем доску к новому этапу
+    const board = wrapRef.current?.closest('.board')
+    if (board) requestAnimationFrame(() => board.scrollTo({ left: board.scrollWidth, behavior: 'smooth' }))
+  }
+
+  if (!open) {
+    return (
+      <button type="button" className="board-add-col-btn" onClick={() => setOpen(true)}>
+        <IcoPlus size={16} /> Добавить этап
+      </button>
+    )
+  }
+  return (
+    <div className="board-add-col" ref={wrapRef}>
+      <input
+        className="input"
+        autoFocus
+        placeholder="Название этапа…"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') submit()
+          if (e.key === 'Escape') {
+            setOpen(false)
+            setText('')
+          }
+        }}
+      />
+      <div className="composer-actions">
+        <button className="btn btn-primary btn-sm" onClick={submit}>
+          Добавить этап
+        </button>
+        <button
+          className="icon-btn"
+          title="Отмена"
+          aria-label="Отмена"
+          onClick={() => {
+            setOpen(false)
+            setText('')
+          }}
+        >
+          <IcoClose size={18} />
+        </button>
+      </div>
+    </div>
+  )
+}
+
 // ---------- Быстрое добавление ----------
 
 function AddCard({
   columnId,
-  tag,
   priority,
 }: {
   columnId: ID
-  tag: { projectId?: ID; boardId?: ID }
   priority?: EisenhowerQuadrant
 }) {
   const store = useBoard()
@@ -755,7 +822,7 @@ function AddCard({
       taRef.current?.focus()
       return
     }
-    const id = store.addCard(columnId, t, tag)
+    const id = store.addCard(columnId, t)
     if (priority) store.updateCard(id, { priority })
     setText('')
     // Прокручиваем список к новой карточке
@@ -802,11 +869,6 @@ function AddCard({
 }
 
 // ---------- Иконки ----------
-
-function RoleIcon({ role }: { role: ColumnRole }) {
-  const Icon = ROLE_ICON[role]
-  return <Icon size={15} />
-}
 
 function CheckIcon() {
   return <IcoCheck size={13} color="currentColor" aria-hidden />

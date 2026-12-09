@@ -208,13 +208,13 @@ test('конфетти: кнопка «Готово» в модалке запу
   await expect(page.locator('.confetti-canvas')).toHaveAttribute('data-active', '1')
 })
 
-test('конфетти: смена статуса на «Готово» в модалке запускает анимацию', async ({ page }) => {
+test('конфетти: отметка «выполнено» в модалке запускает анимацию', async ({ page }) => {
   await createIdentity(page)
   await page.getByText('Добавить карточку').first().click()
-  await page.locator('textarea').first().fill('Статус в Готово')
+  await page.locator('textarea').first().fill('Сделать сегодня')
   await page.keyboard.press('Enter')
-  await page.getByText('Статус в Готово').click()
-  await page.locator('.cm-col-select').selectOption({ label: 'Готово' })
+  await page.getByText('Сделать сегодня').click()
+  await page.getByRole('button', { name: 'Отметить выполненной' }).click()
   await expect(page.locator('.confetti-canvas')).toHaveAttribute('data-active', '1')
 })
 
@@ -791,53 +791,25 @@ test('заметки: старая версия приложения стёрл�
   await expect.poll(savedNotes).toBe(1)
 })
 
-test('фильтры: несколько проектов сразу и запоминание фильтров за участником', async ({ page }) => {
-  await createIdentity(page, 'Борис')
-  await page.waitForFunction(() => (JSON.parse(localStorage.getItem('tt.local.data') ?? '{}').members ?? []).length > 0)
-  await page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem('tt.local.data')!)
-    const boris = localStorage.getItem('tt.identity')!
-    const ts = new Date().toISOString()
-    data.members.push({ id: 'anya', name: 'Аня', color: '#ec4899', createdAt: ts, updatedAt: ts })
-    data.projects = ['Альфа', 'Бета', 'Гамма'].map((name, i) => ({ id: `p${i}`, name, createdAt: ts, updatedAt: ts }))
-    const card = (id: string, title: string, projectId: string | undefined, who: string) => ({
-      id, title, description: '', columnId: 'col-todo', assigneeIds: [who], checklist: [], attachments: [],
-      ...(projectId ? { projectId } : {}), createdAt: ts, updatedAt: ts,
-    })
-    const cards = [
-      card('c0', 'Задача Альфы', 'p0', boris),
-      card('c1', 'Задача Беты', 'p1', 'anya'),
-      card('c2', 'Задача Гаммы', 'p2', boris),
-      card('c3', 'Задача без проекта', undefined, boris),
-    ]
-    for (const c of cards) data.cards[c.id] = c
-    data.columns.find((c: { id: string }) => c.id === 'col-todo').cardIds = cards.map((c) => c.id)
-    localStorage.setItem('tt.local.data', JSON.stringify(data))
-    localStorage.setItem('tt.local.rev', String(Number(localStorage.getItem('tt.local.rev') ?? '1') + 1))
-  })
-  await page.reload()
-  // На доске проект выбирается списком досок — табы проектов проверяем в матрице
+test('фильтры: несколько досок сразу и запоминание фильтров за участником', async ({ page }) => {
+  await seedBoards(page, ['Альфа', 'Бета', 'Гамма'], [
+    ['c0', 'Задача Альфы', 0, 'boris'],
+    ['c1', 'Задача Беты', 1, 'anya'],
+    ['c2', 'Задача Гаммы', 2, 'boris'],
+  ])
+  // На доске открыта одна доска — табы досок проверяем в матрице
   await page.locator('.view-tabs').getByRole('button', { name: 'Матрица' }).click()
   const tabs = page.locator('.project-tabs')
   const card = (t: string) => page.locator('.eis-card-body', { hasText: t })
-  await expect(page.locator('.eis-card-body')).toHaveCount(4)
+  await expect(page.locator('.eis-card-body')).toHaveCount(3)
 
-  // Два проекта сразу
   await tabs.getByRole('button', { name: 'Альфа' }).click()
   await tabs.getByRole('button', { name: 'Бета' }).click()
   await expect(card('Задача Альфы')).toBeVisible()
   await expect(card('Задача Беты')).toBeVisible()
   await expect(card('Задача Гаммы')).toHaveCount(0)
-  await expect(card('Задача без проекта')).toHaveCount(0)
   await expect(tabs.getByRole('button', { name: 'Все' })).toHaveAttribute('aria-pressed', 'false')
 
-  // Плюс задачи без проекта: «все, кроме Гаммы»
-  await tabs.getByRole('button', { name: 'Без проекта' }).click()
-  await expect(page.locator('.eis-card-body')).toHaveCount(3)
-  await expect(card('Задача без проекта')).toBeVisible()
-  await expect(card('Задача Гаммы')).toHaveCount(0)
-
-  // Плюс фильтр по участнику
   await page.locator('.member-filter-btn[title^="Аня"]').click()
   await expect(page.locator('.eis-card-body')).toHaveCount(1)
   await expect(card('Задача Беты')).toBeVisible()
@@ -848,72 +820,13 @@ test('фильтры: несколько проектов сразу и запо
   await expect(tabs.getByRole('button', { name: 'Альфа' })).toHaveAttribute('aria-pressed', 'true')
   await expect(tabs.getByRole('button', { name: 'Бета' })).toHaveAttribute('aria-pressed', 'true')
   await expect(tabs.getByRole('button', { name: 'Гамма' })).toHaveAttribute('aria-pressed', 'false')
-  await expect(tabs.getByRole('button', { name: 'Без проекта' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.member-filter-btn[title^="Аня"]')).toHaveClass(/active/)
   await expect(page.locator('.eis-card-body')).toHaveCount(1)
 
-  // Без фильтра по участнику — снова «все, кроме Гаммы»; «Без проекта» выключается повторным нажатием
   await page.locator('.member-filter-btn[title^="Аня"]').click()
-  await expect(page.locator('.eis-card-body')).toHaveCount(3)
-  await tabs.getByRole('button', { name: 'Без проекта' }).click()
-  await expect(card('Задача без проекта')).toHaveCount(0)
   await expect(page.locator('.eis-card-body')).toHaveCount(2)
-
-  // «Все» возвращает всё (фильтр по участнику уже снят выше)
   await tabs.getByRole('button', { name: 'Все' }).click()
-  await expect(page.locator('.eis-card-body')).toHaveCount(4)
-})
-
-test('личные задачи (без проекта) видят только их исполнители и автор', async ({ page }) => {
-  await createIdentity(page, 'Борис')
-  await page.waitForFunction(() => (JSON.parse(localStorage.getItem('tt.local.data') ?? '{}').members ?? []).length > 0)
-  // Борис сам ставит себе задачу без проекта и без исполнителя — он её автор
-  await page.getByText('Добавить карточку').first().click()
-  await page.locator('textarea').first().fill('Моя заметка-задача')
-  await page.keyboard.press('Enter')
-  await expect(page.locator('.board-card', { hasText: 'Моя заметка-задача' })).toBeVisible()
-  await page.waitForTimeout(1500)
-  await page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem('tt.local.data')!)
-    const boris = localStorage.getItem('tt.identity')!
-    const ts = new Date().toISOString()
-    data.members.push({ id: 'anya', name: 'Аня', color: '#ec4899', createdAt: ts, updatedAt: ts })
-    data.projects = [{ id: 'p0', name: 'Общий проект', createdAt: ts, updatedAt: ts }]
-    const card = (id: string, title: string, extra: Record<string, unknown>) => ({
-      id, title, description: '', columnId: 'col-todo', assigneeIds: [], checklist: [], attachments: [], createdAt: ts, updatedAt: ts, ...extra,
-    })
-    const cards = [
-      card('b1', 'Личная Бориса', { assigneeIds: [boris] }),
-      card('a1', 'Личная Ани', { assigneeIds: ['anya'] }),
-      card('a2', 'Аня поставила Борису', { assigneeIds: [boris], createdBy: 'anya' }),
-      card('p1', 'Проектная Ани', { assigneeIds: ['anya'], projectId: 'p0' }),
-      card('o1', 'Старая без хозяина', {}),
-    ]
-    const col = data.columns.find((c: { id: string }) => c.id === 'col-todo')
-    for (const c of cards) {
-      data.cards[c.id] = c
-      col.cardIds.push(c.id)
-    }
-    localStorage.setItem('tt.local.data', JSON.stringify(data))
-    localStorage.setItem('tt.local.rev', String(Number(localStorage.getItem('tt.local.rev') ?? '1') + 1))
-  })
-  await page.reload()
-  const card = (t: string) => page.locator('.board-card', { hasText: t })
-
-  // Борис: свои личные + поставленная ему + проектные + старые без хозяина; чужой личной нет
-  for (const t of ['Моя заметка-задача', 'Личная Бориса', 'Аня поставила Борису', 'Проектная Ани', 'Старая без хозяина']) {
-    await expect(card(t)).toBeVisible()
-  }
-  await expect(card('Личная Ани')).toHaveCount(0)
-
-  // Аня: своя личная, поставленная ею Борису, проектная, старая; личных Бориса — нет
-  await page.evaluate(() => localStorage.setItem('tt.identity', 'anya'))
-  await page.reload()
-  for (const t of ['Личная Ани', 'Аня поставила Борису', 'Проектная Ани', 'Старая без хозяина']) {
-    await expect(card(t)).toBeVisible()
-  }
-  await expect(card('Личная Бориса')).toHaveCount(0)
-  await expect(card('Моя заметка-задача')).toHaveCount(0)
+  await expect(page.locator('.eis-card-body')).toHaveCount(3)
 })
 
 test('быстрый запуск: доска сразу из копии на устройстве, свежие данные — в фоне', async ({ page }) => {
@@ -956,10 +869,10 @@ test('быстрый запуск: доска сразу из копии на у
   // видна копия, а после ответа сервера — и новая задача
   await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem('tt.local.data')!)
-    const col = data.columns.find((c: { role?: string }) => c.role === 'todo') ?? data.columns[0]
+    const col = data.columns[0]
     const now = new Date().toISOString()
     data.cards['colleague'] = {
-      id: 'colleague', title: 'Задача коллеги', description: '', columnId: col.id, assigneeIds: [],
+      id: 'colleague', title: 'Задача коллеги', description: '', columnId: col.id, boardId: col.boardId, assigneeIds: [],
       checklist: [], attachments: [], createdAt: now, updatedAt: now,
     }
     col.cardIds.push('colleague')
@@ -1055,7 +968,7 @@ test('календарь: клик по времени создаёт «Блок
   await page.getByRole('tab', { name: 'Блок' }).click()
   await expect(page.getByRole('tab', { name: 'Блок' })).toHaveAttribute('aria-selected', 'true')
   await page.locator('textarea.cm-title').fill('Сон')
-  // У блока нет участников, проекта, чек-листа, вложений, комментариев и галочки «выполнено»
+  // У блока нет участников, доски, чек-листа, вложений, комментариев и галочки «выполнено»
   await expect(page.getByText('Участники', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Чек-лист')).toHaveCount(0)
   await expect(page.getByText('Вложения')).toHaveCount(0)
@@ -1074,74 +987,128 @@ test('календарь: клик по времени создаёт «Блок
   await expect(page.getByText('Сон')).toHaveCount(0)
 })
 
-/** Борис + Аня, проекты «Альфа»/«Бета» и задачи в них (и без проекта) на общей доске. */
-async function seedProjects(page: import('@playwright/test').Page) {
+/**
+ * Борис + Аня и доски с этапами «Нужно сделать» / «В работе» / «Готово».
+ * cards: [id, название, индекс доски, исполнитель ('boris' — текущий участник)].
+ * boardMembers — у каких досок закрыт доступ (индекс доски → участники).
+ */
+async function seedBoards(
+  page: import('@playwright/test').Page,
+  names: string[],
+  cards: [string, string, number, string][],
+  boardMembers: Record<number, string[]> = {},
+) {
   await createIdentity(page, 'Борис')
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem('tt.local.data') ?? '{}').members ?? []).length > 0)
-  await page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem('tt.local.data')!)
-    const boris = localStorage.getItem('tt.identity')!
-    const ts = new Date().toISOString()
-    data.members.push({ id: 'anya', name: 'Аня', color: '#ec4899', createdAt: ts, updatedAt: ts })
-    data.projects = ['Альфа', 'Бета'].map((name, i) => ({ id: `p${i}`, name, createdAt: ts, updatedAt: ts }))
-    const card = (id: string, title: string, projectId: string | undefined) => ({
-      id, title, description: '', columnId: 'col-todo', assigneeIds: [boris], checklist: [], attachments: [],
-      ...(projectId ? { projectId } : {}), createdAt: ts, updatedAt: ts,
-    })
-    const cards = [card('c0', 'Задача Альфы', 'p0'), card('c1', 'Задача Беты', 'p1'), card('c2', 'Задача без проекта', undefined)]
-    for (const c of cards) data.cards[c.id] = c
-    data.columns.find((c: { id: string }) => c.id === 'col-todo').cardIds = cards.map((c) => c.id)
-    localStorage.setItem('tt.local.data', JSON.stringify(data))
-    localStorage.setItem('tt.local.rev', String(Number(localStorage.getItem('tt.local.rev') ?? '1') + 1))
-  })
+  await page.evaluate(
+    ({ names, cards, boardMembers }) => {
+      const data = JSON.parse(localStorage.getItem('tt.local.data')!)
+      const boris = localStorage.getItem('tt.identity')!
+      const who = (id: string) => (id === 'boris' ? boris : id)
+      const ts = new Date().toISOString()
+      data.members.push({ id: 'anya', name: 'Аня', color: '#ec4899', createdAt: ts, updatedAt: ts })
+      data.boards = names.map((name, i) => ({
+        id: `b${i}`,
+        name,
+        ...(boardMembers[i] ? { memberIds: boardMembers[i].map(who) } : {}),
+        createdAt: ts,
+        updatedAt: ts,
+      }))
+      data.columns = names.flatMap((_, i) =>
+        ['Нужно сделать', 'В работе', 'Готово'].map((title, k) => ({ id: `b${i}-c${k}`, title, boardId: `b${i}`, cardIds: [], createdAt: ts, updatedAt: ts })),
+      )
+      for (const [id, title, b, a] of cards) {
+        data.cards[id] = {
+          id, title, description: '', columnId: `b${b}-c0`, boardId: `b${b}`, assigneeIds: [who(a)], checklist: [], attachments: [], createdAt: ts, updatedAt: ts,
+        }
+        data.columns.find((c: { id: string }) => c.id === `b${b}-c0`).cardIds.push(id)
+      }
+      localStorage.setItem('tt.local.data', JSON.stringify(data))
+      localStorage.setItem('tt.local.rev', String(Number(localStorage.getItem('tt.local.rev') ?? '1') + 1))
+    },
+    { names, cards, boardMembers },
+  )
   await page.reload()
 }
 
-test('доска: проекты выбираются списком досок во втором хедере, а не табами', async ({ page }) => {
-  await seedProjects(page)
+test('доски: открыта одна доска, выбор запоминается, у каждой свои задачи', async ({ page }) => {
+  await seedBoards(page, ['Альфа', 'Бета'], [
+    ['c0', 'Задача Альфы', 0, 'boris'],
+    ['c1', 'Задача Беты', 1, 'boris'],
+  ])
   const card = (t: string) => page.locator('.board-card', { hasText: t })
-  await expect(page.locator('.board-card')).toHaveCount(3)
-  // Табов проектов в шапке на доске нет (в других разделах — есть)
+  // Открыта первая доска; табов досок в шапке на доске нет (в других разделах — есть)
+  await expect(page.locator('.board-pick-btn')).toContainText('Альфа')
+  await expect(page.locator('.board-card')).toHaveCount(1)
   await expect(page.locator('.project-tabs')).toHaveCount(0)
 
   await page.locator('.board-pick-btn').click()
-  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Альфа' }).click()
-  await expect(page.locator('.board-pick-btn')).toContainText('Альфа')
-  await expect(page.locator('.board-card')).toHaveCount(1)
-  await expect(card('Задача Альфы')).toBeVisible()
+  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Бета' }).click()
+  await expect(page.locator('.board-pick-btn')).toContainText('Бета')
+  await expect(card('Задача Беты')).toBeVisible()
+  await expect(card('Задача Альфы')).toHaveCount(0)
 
-  // Новая карточка на доске проекта сразу попадает в проект
+  // Новая карточка — на открытую доску
   await page.getByText('Добавить карточку').first().click()
-  await page.locator('textarea').first().fill('Ещё по Альфе')
+  await page.locator('textarea').first().fill('Ещё по Бете')
   await page.keyboard.press('Enter')
-  await expect(card('Ещё по Альфе')).toBeVisible()
-  await expect(card('Ещё по Альфе').locator('.project-avatar')).toBeVisible()
+  await expect(card('Ещё по Бете')).toBeVisible()
 
-  await page.locator('.board-pick-btn').click()
-  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Без проекта' }).click()
-  await expect(page.locator('.board-card')).toHaveCount(1)
-  await expect(card('Задача без проекта')).toBeVisible()
-
-  // Выбор доски запоминается
   await page.reload()
-  await expect(page.locator('.board-pick-btn')).toContainText('Без проекта')
-  await expect(page.locator('.board-card')).toHaveCount(1)
-
-  await page.locator('.board-pick-btn').click()
-  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Все задачи' }).click()
-  await expect(page.locator('.board-card')).toHaveCount(4)
+  await expect(page.locator('.board-pick-btn')).toContainText('Бета')
+  await expect(page.locator('.board-card')).toHaveCount(2)
 
   await page.locator('.view-tabs').getByRole('button', { name: 'Матрица' }).click()
   await expect(page.locator('.project-tabs')).toBeVisible()
+  await expect(page.locator('.eis-card-body')).toHaveCount(3)
 })
 
-test('своя доска: создание с аватаркой и доступом, общие колонки, задачи в календаре и матрице', async ({ page }) => {
-  await seedProjects(page)
+test('этапы доски: добавить, переименовать, переставить и удалить', async ({ page }) => {
+  await seedBoards(page, ['Альфа'], [['c0', 'Задача Альфы', 0, 'boris']])
+  const titles = page.locator('.board-col-title')
+  await expect(titles).toHaveText(['Нужно сделать', 'В работе', 'Готово'])
+  // Статусов для отчётов больше нет
+  await page.locator('.board-col', { hasText: 'В работе' }).getByRole('button', { name: 'Действия с этапом' }).click()
+  await expect(page.getByText('Статус для отчётов')).toHaveCount(0)
+  await page.locator('.col-menu-backdrop').click()
+
+  // Добавить
+  await page.getByRole('button', { name: 'Добавить этап' }).click()
+  await page.getByPlaceholder('Название этапа…').fill('Проверка')
+  await page.keyboard.press('Enter')
+  await expect(titles).toHaveText(['Нужно сделать', 'В работе', 'Готово', 'Проверка'])
+
+  // Переставить влево
+  await page.locator('.board-col', { hasText: 'Проверка' }).getByRole('button', { name: 'Действия с этапом' }).click()
+  await page.getByRole('menuitem', { name: 'Сдвинуть влево' }).click()
+  await expect(titles).toHaveText(['Нужно сделать', 'В работе', 'Проверка', 'Готово'])
+
+  // Переименовать
+  await page.locator('.board-col', { hasText: 'Проверка' }).getByRole('button', { name: 'Действия с этапом' }).click()
+  await page.getByRole('menuitem', { name: 'Переименовать' }).click()
+  await page.locator('.board-col-title-input').fill('Ревью')
+  await page.keyboard.press('Enter')
+  await expect(titles).toHaveText(['Нужно сделать', 'В работе', 'Ревью', 'Готово'])
+
+  // Порядок и названия сохраняются
+  await page.waitForTimeout(1500)
+  await page.reload()
+  await expect(titles).toHaveText(['Нужно сделать', 'В работе', 'Ревью', 'Готово'])
+
+  // Удалить этап вместе с задачами (с подтверждением)
+  page.once('dialog', (d) => d.accept())
+  await page.locator('.board-col', { hasText: 'Нужно сделать' }).getByRole('button', { name: 'Действия с этапом' }).click()
+  await page.getByRole('menuitem', { name: 'Удалить этап' }).click()
+  await expect(titles).toHaveText(['В работе', 'Ревью', 'Готово'])
+  await expect(page.locator('.board-card', { hasText: 'Задача Альфы' })).toHaveCount(0)
+})
+
+test('доску создаёт любой участник и выбирает, кого добавить', async ({ page }) => {
+  await seedBoards(page, ['Альфа'], [['c0', 'Задача Альфы', 0, 'boris']])
   await page.locator('.board-pick-btn').click()
   await page.locator('.board-pick-pop').getByRole('button', { name: 'Создать доску' }).click()
   const dlg = page.getByRole('dialog', { name: 'Новая доска' })
   await expect(dlg).toBeVisible()
-  // Без названия не создаётся
   await dlg.getByRole('button', { name: 'Создать доску' }).click()
   await expect(dlg.getByText('Укажите название доски')).toBeVisible()
   await dlg.getByPlaceholder('Например: Спринт 12').fill('Марафон')
@@ -1157,10 +1124,10 @@ test('своя доска: создание с аватаркой и досту�
   await dlg.getByRole('button', { name: 'Создать доску' }).click()
   await expect(dlg).toBeHidden()
 
-  // Открылась новая доска: колонки — общие для всей системы, задач нет
+  // Открылась новая доска со своими этапами по умолчанию
   await expect(page.locator('.board-pick-btn')).toContainText('Марафон')
   await expect(page.locator('.board-pick-btn img.project-avatar-img')).toBeVisible()
-  await expect(page.locator('.board-col-title')).toHaveText(['Нужно сделать', 'В работе', 'Проверка', 'Готово'].map((t) => new RegExp(t)))
+  await expect(page.locator('.board-col-title')).toHaveText(['Нужно сделать', 'В работе', 'Готово'])
   await expect(page.locator('.board-card')).toHaveCount(0)
 
   await page.getByText('Добавить карточку').first().click()
@@ -1168,58 +1135,44 @@ test('своя доска: создание с аватаркой и досту�
   await page.keyboard.press('Enter')
   const mcard = page.locator('.board-card', { hasText: 'Этап марафона' })
   await expect(mcard).toBeVisible()
-  await expect(mcard.locator('.project-avatar img')).toBeVisible()
-
-  // Карточка двигается по тем же этапам, что и везде
   await mcard.click()
-  const sel = page.locator('.cm-col-select')
-  await expect(sel.locator('option')).toHaveCount(4)
-  await sel.selectOption({ label: 'В работе' })
+  await page.locator('.cm-col-select').selectOption({ label: 'В работе' })
   await page.keyboard.press('Escape')
   await expect(page.locator('.board-col', { hasText: 'В работе' }).locator('.board-card', { hasText: 'Этап марафона' })).toBeVisible()
 
-  // Колонки нельзя добавлять, удалять и переставлять — набор один на всю систему
-  await expect(page.getByText('Добавить колонку')).toHaveCount(0)
-  await page.locator('.board-col', { hasText: 'В работе' }).getByRole('button', { name: 'Действия с колонкой' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Удалить колонку' })).toHaveCount(0)
-  await page.keyboard.press('Escape')
-  await page.locator('.col-menu-backdrop').click()
-
-  // «Все задачи» показывает и задачи своих досок (в тех же колонках); проекты — без них
-  await page.locator('.board-pick-btn').click()
-  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Все задачи' }).click()
-  await expect(page.locator('.board-col', { hasText: 'В работе' }).locator('.board-card', { hasText: 'Этап марафона' })).toBeVisible()
-  await expect(page.locator('.board-col')).toHaveCount(4)
-  await page.locator('.board-pick-btn').click()
-  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Без проекта' }).click()
-  await expect(page.locator('.board-card', { hasText: 'Этап марафона' })).toHaveCount(0)
-  await expect(page.locator('.board-card', { hasText: 'Задача без проекта' })).toBeVisible()
-
-  // Календарь: задача в списке «Без даты» слева, с аватаркой доски
+  // В календаре и матрице задача видна с аватаркой доски
   await page.locator('.view-tabs').getByRole('button', { name: 'Календарь' }).click()
-  const side = page.locator('.cal-side-card', { hasText: 'Этап марафона' })
-  await expect(side).toBeVisible()
-  await expect(side.locator('.project-avatar img')).toBeVisible()
-
-  // Матрица: задача среди нераспределённых, с аватаркой доски
+  await expect(page.locator('.cal-side-card', { hasText: 'Этап марафона' }).locator('.project-avatar img')).toBeVisible()
   await page.locator('.view-tabs').getByRole('button', { name: 'Матрица' }).click()
-  const eis = page.locator('.eis-card-body', { hasText: 'Этап марафона' })
-  await expect(eis).toBeVisible()
-  await expect(eis.locator('.project-avatar img')).toBeVisible()
+  await expect(page.locator('.eis-card-body', { hasText: 'Этап марафона' }).locator('.project-avatar img')).toBeVisible()
 
-  // Ане (нет доступа) доска и её задачи не видны
+  // Ане доска и её задачи не видны
   await page.waitForTimeout(1500)
   await page.evaluate(() => localStorage.setItem('tt.identity', 'anya'))
   await page.reload()
   await expect(page.locator('.eis-card-body', { hasText: 'Задача Альфы' })).toBeVisible()
   await expect(page.locator('.eis-card-body', { hasText: 'Этап марафона' })).toHaveCount(0)
+
+  // Аня тоже может создать доску; Бориса добавляет участником
   await page.locator('.view-tabs').getByRole('button', { name: 'Доска' }).click()
   await page.locator('.board-pick-btn').click()
   await expect(page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Марафон' })).toHaveCount(0)
+  await page.locator('.board-pick-pop').getByRole('button', { name: 'Создать доску' }).click()
+  const dlg2 = page.getByRole('dialog', { name: 'Новая доска' })
+  await dlg2.getByPlaceholder('Например: Спринт 12').fill('Доска Ани')
+  await dlg2.getByRole('button', { name: /Борис/ }).click()
+  await dlg2.getByRole('button', { name: 'Создать доску' }).click()
+  await expect(page.locator('.board-pick-btn')).toContainText('Доска Ани')
+  await page.waitForTimeout(1500)
+  const boris = await page.evaluate(() => JSON.parse(localStorage.getItem('tt.local.data')!).members.find((m: { name: string }) => m.name === 'Борис').id)
+  await page.evaluate((id) => localStorage.setItem('tt.identity', id), boris)
+  await page.reload()
+  await page.locator('.board-pick-btn').click()
+  await expect(page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Доска Ани' })).toBeVisible()
 })
 
-test('своя доска: настройка доступа и удаление вместе с задачами', async ({ page }) => {
-  await seedProjects(page)
+test('доска: настройка участников и удаление вместе с задачами', async ({ page }) => {
+  await seedBoards(page, ['Альфа'], [['c0', 'Задача Альфы', 0, 'boris']])
   await page.locator('.board-pick-btn').click()
   await page.locator('.board-pick-pop').getByRole('button', { name: 'Создать доску' }).click()
   const dlg = page.getByRole('dialog', { name: 'Новая доска' })
@@ -1230,7 +1183,7 @@ test('своя доска: настройка доступа и удаление
   await page.keyboard.press('Enter')
   await expect(page.locator('.board-card', { hasText: 'Задача спринта' })).toBeVisible()
 
-  // Даём доступ Ане
+  // Добавляем Аню
   await page.getByRole('button', { name: 'Настроить доску' }).click()
   const edit = page.getByRole('dialog', { name: 'Настройки доски' })
   await edit.getByRole('button', { name: /Аня/ }).click()
@@ -1241,39 +1194,74 @@ test('своя доска: настройка доступа и удаление
   await expect(page.locator('.board-pick-btn')).toContainText('Спринт 1')
   await expect(page.locator('.board-card', { hasText: 'Задача спринта' })).toBeVisible()
 
-  // Удаление доски: задачи пропадают, открывается общая доска
+  // Удаление доски: задачи пропадают, открывается другая доска
   page.once('dialog', (d) => d.accept())
   await page.getByRole('button', { name: 'Настроить доску' }).click()
   await page.getByRole('dialog', { name: 'Настройки доски' }).getByRole('button', { name: 'Удалить' }).click()
-  await expect(page.locator('.board-pick-btn')).toContainText('Все задачи')
+  await expect(page.locator('.board-pick-btn')).toContainText('Альфа')
   await page.locator('.view-tabs').getByRole('button', { name: 'Матрица' }).click()
   await expect(page.locator('.eis-card-body', { hasText: 'Задача спринта' })).toHaveCount(0)
 })
 
-test('колонки первой версии своих досок сливаются с общими', async ({ page }) => {
-  await seedProjects(page)
+test('задачу можно перенести на другую доску из карточки', async ({ page }) => {
+  await seedBoards(page, ['Альфа', 'Бета'], [['c0', 'Переезжающая', 0, 'boris']])
+  await page.locator('.board-card', { hasText: 'Переезжающая' }).click()
+  await page.locator('.cm-project', { hasText: 'Бета' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.board-card', { hasText: 'Переезжающая' })).toHaveCount(0)
+  await page.locator('.board-pick-btn').click()
+  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Бета' }).click()
+  await expect(page.locator('.board-col', { hasText: 'Нужно сделать' }).locator('.board-card', { hasText: 'Переезжающая' })).toBeVisible()
+})
+
+test('старые данные: проекты становятся досками, общие колонки — этапами каждой доски', async ({ page }) => {
+  await createIdentity(page, 'Борис')
+  await page.waitForFunction(() => (JSON.parse(localStorage.getItem('tt.local.data') ?? '{}').members ?? []).length > 0)
   await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem('tt.local.data')!)
+    const boris = localStorage.getItem('tt.identity')!
     const ts = new Date().toISOString()
-    data.boards = [{ id: 'b1', name: 'Старая доска', createdAt: ts, updatedAt: ts }]
-    const col = (id: string, title: string, role: string, cardIds: string[]) => ({ id, title, role, boardId: 'b1', cardIds, createdAt: ts, updatedAt: ts })
-    data.columns.push(col('bc1', 'Нужно сделать', 'todo', []), col('bc2', 'В работе', 'doing', ['old1']))
-    data.cards.old1 = {
-      id: 'old1', title: 'Задача старой доски', description: '', columnId: 'bc2', boardId: 'b1', assigneeIds: [], checklist: [], attachments: [], createdAt: ts, updatedAt: ts,
+    const col = (id: string, title: string, role: string, cardIds: string[]) => ({ id, title, role, cardIds, createdAt: ts, updatedAt: ts })
+    data.boards = []
+    data.projects = [{ id: 'p0', name: 'Проект Альфа', tgGroupId: '-100', createdAt: ts, updatedAt: ts }]
+    data.columns = [col('col-todo', 'Нужно сделать', 'todo', ['a', 'n']), col('col-doing', 'В работе', 'doing', ['a2']), col('col-done', 'Готово', 'done', [])]
+    const card = (id: string, title: string, columnId: string, extra: object) => ({
+      id, title, description: '', columnId, assigneeIds: [boris], checklist: [], attachments: [], createdAt: ts, updatedAt: ts, ...extra,
+    })
+    data.cards = {
+      a: card('a', 'Старая задача проекта', 'col-todo', { projectId: 'p0' }),
+      a2: card('a2', 'Проект в работе', 'col-doing', { projectId: 'p0' }),
+      n: card('n', 'Старая личная', 'col-todo', {}),
     }
     localStorage.setItem('tt.local.data', JSON.stringify(data))
     localStorage.setItem('tt.local.rev', String(Number(localStorage.getItem('tt.local.rev') ?? '1') + 1))
   })
   await page.reload()
-  await expect(page.locator('.board-col')).toHaveCount(4)
   await page.locator('.board-pick-btn').click()
-  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Старая доска' }).click()
-  await expect(page.locator('.board-col')).toHaveCount(4)
-  await expect(page.locator('.board-col', { hasText: 'В работе' }).locator('.board-card', { hasText: 'Задача старой доски' })).toBeVisible()
+  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Проект Альфа' }).click()
+  await expect(page.locator('.board-col-title')).toHaveText(['Нужно сделать', 'В работе', 'Готово'])
+  await expect(page.locator('.board-col', { hasText: 'В работе' }).locator('.board-card', { hasText: 'Проект в работе' })).toBeVisible()
+  await expect(page.locator('.board-card', { hasText: 'Старая личная' })).toHaveCount(0)
+  await page.locator('.board-pick-btn').click()
+  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Личные задачи' }).click()
+  await expect(page.locator('.board-card', { hasText: 'Старая личная' })).toBeVisible()
+  // После первой правки в сохранённых данных проектов и статусов больше нет
+  await page.getByText('Добавить карточку').first().click()
+  await page.locator('textarea').first().fill('Новая')
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(1500)
+  const raw = await page.evaluate(() => localStorage.getItem('tt.local.data')!)
+  expect(raw).not.toContain('"projects"')
+  expect(raw).not.toContain('"role"')
+  expect(raw).not.toContain('tgGroupId')
 })
 
 test('фильтр по приоритету: на доске и в других разделах остаются задачи выбранных приоритетов', async ({ page }) => {
-  await seedProjects(page)
+  await seedBoards(page, ['Альфа'], [
+    ['c0', 'Срочная', 0, 'boris'],
+    ['c1', 'Плановая', 0, 'boris'],
+    ['c2', 'Без приоритета', 0, 'boris'],
+  ])
   await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem('tt.local.data')!)
     data.cards.c0.priority = 'q1'
@@ -1290,16 +1278,14 @@ test('фильтр по приоритету: на доске и в других
   await page.locator('.prio-filter-btn').click()
   await pop.getByRole('menuitemcheckbox', { name: 'Срочно и важно' }).click()
   await expect(page.locator('.board-card')).toHaveCount(1)
-  await expect(card('Задача Альфы')).toBeVisible()
+  await expect(card('Срочная')).toBeVisible()
 
-  // Несколько приоритетов сразу, включая «Без приоритета»
   await pop.getByRole('menuitemcheckbox', { name: 'Без приоритета' }).click()
   await expect(page.locator('.board-card')).toHaveCount(2)
-  await expect(card('Задача без проекта')).toBeVisible()
+  await expect(card('Без приоритета')).toBeVisible()
   await expect(page.locator('.prio-filter-btn')).toContainText('Приоритеты: 2')
   await page.keyboard.press('Escape')
 
-  // Фильтр запоминается
   await page.reload()
   await expect(page.locator('.board-card')).toHaveCount(2)
 
@@ -1314,11 +1300,10 @@ test('фильтр по приоритету: на доске и в других
   await expect(card('Новая важная')).toBeVisible()
   await expect(page.locator('.board-card')).toHaveCount(2)
 
-  // Фильтр общий для разделов: в матрице тоже только «Срочно и важно»
   await page.locator('.view-tabs').getByRole('button', { name: 'Матрица' }).click()
   await expect(page.locator('.prio-filter-btn')).toContainText('Срочно и важно')
   await expect(page.locator('.eis-card')).toHaveCount(2)
-  await expect(page.locator('.eis-card', { hasText: 'Задача Беты' })).toHaveCount(0)
+  await expect(page.locator('.eis-card', { hasText: 'Плановая' })).toHaveCount(0)
 
   await page.locator('.prio-filter-btn').click()
   await pop.getByRole('button', { name: 'Показать все' }).click()

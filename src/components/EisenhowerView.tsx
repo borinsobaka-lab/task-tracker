@@ -18,11 +18,11 @@ import type { Card, EisenhowerQuadrant, ID, Member } from '../types'
 import type { ViewProps } from '../viewProps'
 import { QUADRANTS } from '../eisenhower'
 import { IcoMeeting } from '../icons'
-import { AvatarStack, ProjectAvatar } from './Avatar'
+import { AvatarStack, BoardAvatar } from './Avatar'
 import { SubHeader } from './SubHeader'
 import { matchesPriority } from '../priorityFilter'
 import './eisenhower.css'
-import { inProjectFilter } from '../utils'
+import { inBoardFilter } from '../utils'
 
 const INBOX = 'inbox'
 
@@ -31,7 +31,7 @@ export function EisenhowerView({
   onMemberFilterChange,
   priorityFilter,
   onPriorityFilterChange,
-  projectFilter,
+  boardFilter,
   onOpenCard,
 }: ViewProps) {
   const store = useBoard()
@@ -47,7 +47,7 @@ export function EisenhowerView({
 
   const inFilter = (c: Card) =>
     (memberFilter.size === 0 || c.assigneeIds.some((id) => memberFilter.has(id))) &&
-    inProjectFilter(c.projectId, projectFilter) &&
+    inBoardFilter(c.boardId, boardFilter) &&
     matchesPriority(priorityFilter, c.priority)
   // В матрице только обычные задачи: без встреч, без регулярных и без готовых
   const cards = store.liveCards().filter((c) => c.kind !== 'meeting' && c.kind !== 'block' && !c.seriesId && !c.done && inFilter(c))
@@ -198,7 +198,7 @@ function EisCardBody({
   dragging?: boolean
 }) {
   const store = useBoard()
-  const project = store.tagOf(card) // проект или своя доска
+  const project = store.tagOf(card) // доска задачи
   return (
     <div className={'eis-card-body' + (dragging ? ' overlay' : '')} style={color ? { borderLeftColor: color } : undefined}>
       <div className="eis-card-title">
@@ -207,7 +207,7 @@ function EisCardBody({
       </div>
       {(project || members.length > 0) && (
         <div className="eis-card-meta">
-          {project && <ProjectAvatar project={project} size="sm" />}
+          {project && <BoardAvatar board={project} size="sm" />}
           <AvatarStack members={members} size="sm" />
         </div>
       )}

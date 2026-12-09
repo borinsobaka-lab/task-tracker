@@ -1,15 +1,15 @@
-import type { Member, Project } from '../types'
+import type { CustomBoard, Member } from '../types'
 import { initials } from '../utils'
 
-/** Аватарка проекта (или своей доски) — логотип (или буква-заглушка) скруглённым квадратом,
+/** Аватарка доски — логотип (или буква-заглушка) скруглённым квадратом,
  *  чтобы визуально отличаться от круглых аватарок участников. */
-export function ProjectAvatar({ project, size }: { project: Pick<Project, 'name' | 'icon'>; size?: 'xs' | 'sm' | 'lg' }) {
+export function BoardAvatar({ board: project, size }: { board: Pick<CustomBoard, 'name' | 'icon'>; size?: 'xs' | 'sm' | 'lg' }) {
   return (
     <span className={`project-avatar${size ? ' ' + size : ''}`} title={project.name}>
       {project.icon ? (
         <img className="project-avatar-img" src={project.icon} alt="" draggable={false} />
       ) : (
-        (project.name || 'П').trim().charAt(0).toUpperCase()
+        (project.name || 'Д').trim().charAt(0).toUpperCase()
       )}
     </span>
   )

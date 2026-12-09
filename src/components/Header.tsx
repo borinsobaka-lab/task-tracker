@@ -4,8 +4,8 @@ import type { ViewKind } from '../App'
 import { useBoard } from '../store'
 import type { ID } from '../types'
 import { QUADRANT_COLOR, QUADRANT_LABEL } from '../eisenhower'
-import { cardMatchesQuery, NO_PROJECT } from '../utils'
-import { IcoNavBoard, IcoNavCalendar, IcoNavMatrix, IcoNavNotes, IcoNavRecurring, IcoNone, IcoPlus, IcoSearch, IcoSettings } from '../icons'
+import { cardMatchesQuery } from '../utils'
+import { IcoNavBoard, IcoNavCalendar, IcoNavMatrix, IcoNavNotes, IcoNavRecurring, IcoPlus, IcoSearch, IcoSettings } from '../icons'
 import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
 import './header.css'
@@ -37,15 +37,15 @@ export function Header({
   onViewChange,
   onOpenSettings,
   onOpenCard,
-  projectFilter,
-  onProjectFilterChange,
+  boardFilter,
+  onBoardFilterChange,
 }: {
   view: ViewKind
   onViewChange: (v: ViewKind) => void
   onOpenSettings: () => void
   onOpenCard: (id: ID) => void
-  projectFilter: ReadonlySet<ID>
-  onProjectFilterChange: (f: ReadonlySet<ID>) => void
+  boardFilter: ReadonlySet<ID>
+  onBoardFilterChange: (f: ReadonlySet<ID>) => void
 }) {
   const store = useBoard()
   const status = STATUS_LABEL[store.status] ?? STATUS_LABEL.synced
@@ -72,8 +72,8 @@ export function Header({
         ))}
       </nav>
 
-      {/* В разделе «Доска» проект выбирается списком досок во втором хедере */}
-      {view !== 'board' && <ProjectTabs projectFilter={projectFilter} onChange={onProjectFilterChange} />}
+      {/* В разделе «Доска» открыта одна доска — она выбирается во втором хедере */}
+      {view !== 'board' && <BoardTabs boardFilter={boardFilter} onChange={onBoardFilterChange} />}
 
       {/* Поиск задач к заметкам не относится — у них свой поиск */}
       {view !== 'notes' && <SearchBox onOpenCard={onOpenCard} />}
@@ -140,55 +140,51 @@ export function BottomNav({
 }
 
 /**
- * Табы проектов в шапке: по логотипу на каждый проект, таб «Без проекта» и таб
- * «Все». Как и фильтр участников, это набор: можно выбрать один проект, несколько
- * (клик включает и выключает) или «Все» (пустой набор). «Без проекта» входит в тот
- * же набор и сочетается с проектами: «все проекты, кроме одного, плюс задачи без
- * проекта». В каждом разделе остаются только задачи выбранного. Проекты
- * (имя/иконка/Telegram-группа) добавляются в настройках.
+ * Табы досок в шапке (календарь, матрица, повтор, заметки): по логотипу на каждую
+ * доску и таб «Все». Это набор, как и фильтр участников: можно выбрать одну доску,
+ * несколько (клик включает и выключает) или «Все» (пустой набор). В разделе
+ * «Доска» не показываются — там открыта одна доска.
  */
-function ProjectTabs({ projectFilter, onChange }: { projectFilter: ReadonlySet<ID>; onChange: (f: ReadonlySet<ID>) => void }) {
+function BoardTabs({ boardFilter, onChange }: { boardFilter: ReadonlySet<ID>; onChange: (f: ReadonlySet<ID>) => void }) {
   const store = useBoard()
-  const projects = store.projects
+  const boards = store.boards
 
-  // В фильтре есть удалённые/недоступные проекты (например, из сохранённого
+  // В фильтре есть удалённые/недоступные доски (например, из сохранённого
   // фильтра) — убираем их, иначе фильтр «молча» прятал бы всё
   useEffect(() => {
-    const live = [...projectFilter].filter((id) => id === NO_PROJECT || projects.some((p) => p.id === id))
-    if (live.length !== projectFilter.size) onChange(new Set(live))
-  }, [projectFilter, projects, onChange])
+    const live = [...boardFilter].filter((id) => boards.some((b) => b.id === id))
+    if (live.length !== boardFilter.size) onChange(new Set(live))
+  }, [boardFilter, boards, onChange])
 
-  if (projects.length === 0) return null // проектов ещё нет — табы не показываем
+  if (boards.length < 2) return null // одна доска — фильтровать нечего
 
   const toggle = (id: ID) => {
-    const next = new Set(projectFilter)
+    const next = new Set(boardFilter)
     if (next.has(id)) next.delete(id)
     else next.add(id)
     onChange(next)
   }
 
   return (
-    <div className="project-tabs" role="group" aria-label="Фильтр по проектам">
-      {projects.map((p, i) => {
-        const named = p.name?.trim()
-        const label = named || `Проект ${i + 1}`
-        const ph = named ? named.charAt(0).toUpperCase() : String(i + 1)
-        const selected = projectFilter.has(p.id)
+    <div className="project-tabs" role="group" aria-label="Фильтр по доскам">
+      {boards.map((b) => {
+        const label = b.name?.trim() || 'Доска'
+        const selected = boardFilter.has(b.id)
         return (
           <button
-            key={p.id}
+            key={b.id}
             type="button"
             aria-pressed={selected}
             aria-label={label}
-            title={selected ? `${label} — убрать из фильтра` : `${label} — показать задачи проекта`}
+            title={selected ? `${label} — убрать из фильтра` : `${label} — показать задачи доски`}
             className={'project-tab project-tab-logo' + (selected ? ' active' : '')}
-            onClick={() => toggle(p.id)}
+            onClick={() => toggle(b.id)}
           >
-            {p.icon ? (
-              <img className="project-tab-icon" src={p.icon} alt="" />
+            {b.icon ? (
+              <img className="project-tab-icon" src={b.icon} alt="" />
             ) : (
               <span className="project-tab-ph" aria-hidden>
-                {ph}
+                {label.charAt(0).toUpperCase()}
               </span>
             )}
           </button>
@@ -196,23 +192,8 @@ function ProjectTabs({ projectFilter, onChange }: { projectFilter: ReadonlySet<I
       })}
       <button
         type="button"
-        aria-pressed={projectFilter.has(NO_PROJECT)}
-        title={projectFilter.has(NO_PROJECT) ? 'Без проекта — убрать из фильтра' : 'Показать задачи без проекта'}
-        aria-label="Без проекта"
-        className={'project-tab project-tab-all project-tab-none' + (projectFilter.has(NO_PROJECT) ? ' active' : '')}
-        onClick={() => toggle(NO_PROJECT)}
-      >
-        {/* На телефоне — значок размером с логотип проекта (подпись не влезает
-            рядом с «Все»), на широком экране — подпись */}
-        <span className="project-tab-none-icon" aria-hidden>
-          <IcoNone size={16} />
-        </span>
-        <span className="project-tab-none-label">Без проекта</span>
-      </button>
-      <button
-        type="button"
-        aria-pressed={projectFilter.size === 0}
-        className={'project-tab project-tab-all' + (projectFilter.size === 0 ? ' active' : '')}
+        aria-pressed={boardFilter.size === 0}
+        className={'project-tab project-tab-all' + (boardFilter.size === 0 ? ' active' : '')}
         onClick={() => onChange(new Set())}
       >
         Все

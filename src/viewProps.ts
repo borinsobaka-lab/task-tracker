@@ -9,8 +9,8 @@ export interface ViewProps {
   /** Фильтр по приоритету (общий для разделов с задачами); пустой набор — все. */
   priorityFilter: ReadonlySet<PriorityKey>
   onPriorityFilterChange: (f: ReadonlySet<PriorityKey>) => void
-  /** Выбранные в шапке проекты; пустой набор — «Все». */
-  projectFilter: ReadonlySet<ID>
+  /** Выбранные в шапке доски; пустой набор — «Все». */
+  boardFilter: ReadonlySet<ID>
   onOpenCard: (id: ID) => void
   /** Создать новую задачу-черновик (пустой заголовок, курсор в поле) и открыть её.
    *  Можно сразу запланировать на дату/время (клик по календарю). */

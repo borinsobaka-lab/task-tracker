@@ -3,7 +3,7 @@
 // удаления — через надгробия (deleted: true). После слияния доска нормализуется:
 // каждая живая карточка лежит ровно в одной живой колонке.
 
-import type { Attachment, BoardData, Card, ChecklistItem, Column, Comment, CustomBoard, Member, ID, Note, Project, Series } from './types'
+import type { Attachment, BoardData, Card, ChecklistItem, Column, Comment, CustomBoard, Member, ID, Note, Series } from './types'
 import { nowISO } from './utils'
 
 const TOMBSTONE_TTL_MS = 45 * 24 * 60 * 60 * 1000
@@ -123,7 +123,11 @@ function mergeRecords<T extends { updatedAt: string }>(
 export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
   const members: Member[] = mergeById(local.members, remote.members)
   const columns: Column[] = mergeById(local.columns, remote.columns)
-  const projects: Project[] = mergeById(local.projects ?? [], remote.projects ?? [])
+  // Проекты старых версий: сливаем, чтобы миграция в normalizeBoard превратила их в доски
+  type L = BoardData & { projects?: LegacyProject[] }
+  const lp = (local as L).projects
+  const rp = (remote as L).projects
+  const projects = lp || rp ? mergeById(lp ?? [], rp ?? []) : undefined
   const boards: CustomBoard[] = mergeById(local.boards ?? [], remote.boards ?? [])
 
   const cards: Record<ID, Card> = {}
@@ -158,7 +162,7 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
     columns,
     cards,
     series,
-    projects,
+    ...(projects ? { projects } : {}),
     ...((local.boards || remote.boards) ? { boards } : {}),
     ...(Object.keys(bgs).length ? { boardBackgrounds: bgs } : {}),
     notes,
@@ -176,13 +180,14 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
  * - старые надгробия вычищаются.
  */
 export function normalizeBoard(input: BoardData): BoardData {
-  const data = foldBoardColumns(input)
+  const data = ensureBoards(migrateToBoards(input))
   const liveColumns = data.columns.filter((c) => !c.deleted)
   const isLiveCard = (id: ID) => {
     const c = data.cards[id]
     return !!c && !c.deleted
   }
 
+  const colBoard = new Map(liveColumns.map((c) => [c.id, c.boardId]))
   // Где карточка встречается в cardIds
   const occurrences = new Map<ID, ID[]>()
   for (const col of liveColumns) {
@@ -197,8 +202,10 @@ export function normalizeBoard(input: BoardData): BoardData {
   // Выбираем для каждой карточки одну колонку
   const homeOf = new Map<ID, ID>()
   for (const [cardId, cols] of occurrences) {
-    const preferred = data.cards[cardId].columnId
-    homeOf.set(cardId, cols.includes(preferred) ? preferred : cols[0])
+    const card = data.cards[cardId]
+    const own = cols.filter((id) => colBoard.get(id) === card.boardId)
+    if (own.length === 0) continue // лежит в колонке чужой доски — переложим ниже
+    homeOf.set(cardId, own.includes(card.columnId) ? card.columnId : own[0])
   }
 
   const columns: Column[] = data.columns.map((col) => {
@@ -213,8 +220,9 @@ export function normalizeBoard(input: BoardData): BoardData {
   const liveColsAfter = columns.filter((c) => !c.deleted)
   for (const [id, card] of Object.entries(data.cards)) {
     if (card.deleted || card.seriesId || placed.has(id)) continue
-    if (liveColsAfter.length === 0) continue
-    const target = liveColsAfter.find((c) => c.id === card.columnId) ?? liveColsAfter[0]
+    const own = liveColsAfter.filter((c) => c.boardId === card.boardId)
+    if (own.length === 0) continue
+    const target = own.find((c) => c.id === card.columnId) ?? own.find((c) => c.id === `${card.boardId}~${card.columnId}`) ?? own[0]
     target.cardIds = [...target.cardIds, id]
     homeOf.set(id, target.id)
   }
@@ -275,63 +283,233 @@ export function normalizeBoard(input: BoardData): BoardData {
   return result
 }
 
+/** Поля старых версий данных (проекты, статусы колонок, Telegram) — только для миграции */
+interface LegacyProject {
+  id: ID
+  name: string
+  icon?: string
+  memberIds?: ID[]
+  deleted?: boolean
+  createdAt: string
+  updatedAt: string
+}
+type Legacy = { projectId?: ID; role?: string; tgUsername?: string; boardId?: ID }
+
+/** Доска для задач, которые раньше были «личными» (без проекта и без доски) */
+export const PERSONAL_BOARD_ID = 'personal'
+/** Доска по умолчанию в новой установке */
+export const MAIN_BOARD_ID = 'main'
+
+/** Колонки новой доски по умолчанию */
+export function defaultColumns(boardId: ID, ts: string, idOf: (i: number) => ID): Column[] {
+  return ['Нужно сделать', 'В работе', 'Готово'].map((title, i) => ({
+    id: idOf(i),
+    title,
+    cardIds: [],
+    boardId,
+    createdAt: ts,
+    updatedAt: ts,
+  }))
+}
+
 /**
- * Колонки одни на всю систему. Первая версия своих досок заводила им отдельные
- * колонки (Column.boardId) — переносим их задачи в общую колонку с тем же
- * статусом (без статуса — с тем же названием, иначе в первую), а сами колонки
- * удаляем. Задачи остаются на своей доске (Card.boardId).
+ * Переход на модель «только доски» (проектов больше нет, у каждой доски свои этапы):
+ * - проект → доска с тем же id, названием, логотипом и участниками;
+ * - задача без доски берёт доску своего проекта, иначе — «Личные задачи»
+ *   (её видят авторы и исполнители таких задач);
+ * - общие колонки копируются в каждую доску (id «<доска>~<колонка>»), задачи
+ *   переезжают в копию своей колонки, сами общие колонки удаляются;
+ * - статусы колонок (role) и ники Telegram вычищаются.
+ * Детерминирована: два устройства, мигрирующие одновременно, получают одни и те же id.
  */
-function foldBoardColumns(data: BoardData): BoardData {
-  const extra = data.columns.filter((c) => c.boardId && !c.deleted)
-  if (extra.length === 0) return data
-  const main = data.columns.filter((c) => !c.boardId && !c.deleted)
-  if (main.length === 0) return data
+function migrateToBoards(input: BoardData): BoardData {
+  const data = input as BoardData & { projects?: LegacyProject[] }
+  const cardsAll = Object.values(data.cards) as (Card & Legacy)[]
+  const colsAll = data.columns as (Column & Legacy)[]
+  const legacy =
+    data.projects !== undefined ||
+    colsAll.some((c) => (!c.boardId && !c.deleted) || c.role !== undefined) ||
+    cardsAll.some((c) => (!c.deleted && !c.boardId) || c.projectId !== undefined) ||
+    Object.values(data.series ?? {}).some((x) => (!x.deleted && !x.boardId) || (x as Series & Legacy).projectId !== undefined) ||
+    Object.values(data.notes ?? {}).some((n) => (n as Note & Legacy).projectId !== undefined) ||
+    data.members.some((m) => (m as Member & Legacy).tgUsername !== undefined)
+  if (!legacy) return data
   const ts = nowISO()
-  const target = (col: Column): Column =>
-    main.find((m) => col.role && m.role === col.role) ??
-    main.find((m) => m.title.trim().toLowerCase() === col.title.trim().toLowerCase()) ??
-    main[0]
-  const added = new Map<ID, ID[]>()
-  const cards = { ...data.cards }
-  for (const col of extra) {
-    const to = target(col)
-    for (const id of col.cardIds) {
-      const card = cards[id]
-      if (!card || card.deleted) continue
-      cards[id] = { ...card, columnId: to.id, ...(card.boardId ? {} : { boardId: col.boardId }), updatedAt: ts }
-      added.set(to.id, [...(added.get(to.id) ?? []), id])
+
+  // Доски: свои + из проектов
+  const boards: CustomBoard[] = [...(data.boards ?? [])]
+  const liveBoard = (id: ID | undefined) => !!id && boards.some((b) => b.id === id && !b.deleted)
+  const liveProjects = (data.projects ?? []).filter((p) => !p.deleted)
+  for (const p of liveProjects) {
+    if (boards.some((b) => b.id === p.id)) continue
+    boards.push({
+      id: p.id,
+      name: p.name?.trim() || 'Проект',
+      ...(p.icon ? { icon: p.icon } : {}),
+      ...(p.memberIds?.length ? { memberIds: [...p.memberIds] } : {}),
+      createdAt: p.createdAt,
+      updatedAt: ts,
+    })
+  }
+  const boardFor = (x: { boardId?: ID; projectId?: ID }): ID | undefined =>
+    liveBoard(x.boardId) ? x.boardId : liveBoard(x.projectId) ? x.projectId : undefined
+
+  // «Личные задачи» — для задач и серий без доски
+  const orphans = [
+    ...cardsAll.filter((c) => !c.deleted && !boardFor(c)),
+    ...Object.values(data.series ?? {}).filter((x) => !x.deleted && !boardFor(x as Series & Legacy)),
+  ] as { assigneeIds: ID[]; createdBy?: ID }[]
+  if (orphans.length && !liveBoard(PERSONAL_BOARD_ID)) {
+    const active = new Set(data.members.filter((m) => !m.archived).map((m) => m.id))
+    const people = new Set<ID>()
+    for (const o of orphans) for (const id of [...o.assigneeIds, ...(o.createdBy ? [o.createdBy] : [])]) if (active.has(id)) people.add(id)
+    const existing = boards.findIndex((b) => b.id === PERSONAL_BOARD_ID)
+    const personal: CustomBoard = {
+      id: PERSONAL_BOARD_ID,
+      name: 'Личные задачи',
+      ...(people.size ? { memberIds: [...people] } : {}),
+      createdAt: ts,
+      updatedAt: ts,
+    }
+    if (existing >= 0) boards[existing] = personal
+    else boards.push(personal)
+  }
+  const fallback = liveBoard(PERSONAL_BOARD_ID) ? PERSONAL_BOARD_ID : boards.find((b) => !b.deleted)?.id
+  const resolve = (x: { boardId?: ID; projectId?: ID }): ID => boardFor(x) ?? fallback ?? PERSONAL_BOARD_ID
+
+  // Колонки: общие (без доски) копируются в каждую доску, у которой своих нет
+  const global = colsAll.filter((c) => !c.boardId && !c.deleted)
+  const columns: Column[] = colsAll.map((c) => {
+    const { role: _role, ...rest } = c
+    void _role
+    if (!c.boardId && !c.deleted) return { ...rest, boardId: '', deleted: true, cardIds: [], updatedAt: ts } as Column
+    return rest as Column
+  })
+  const cloneId = (boardId: ID, colId: ID) => `${boardId}~${colId}`
+  if (global.length) {
+    for (const b of boards) {
+      if (b.deleted) continue
+      if (columns.some((c) => c.boardId === b.id && !c.deleted)) continue
+      for (const g of global) {
+        const id = cloneId(b.id, g.id)
+        const at = columns.findIndex((c) => c.id === id)
+        const col: Column = { id, title: g.title, cardIds: [], boardId: b.id, ...(g.color ? { color: g.color } : {}), createdAt: ts, updatedAt: ts }
+        if (at >= 0) columns[at] = col
+        else columns.push(col)
+      }
     }
   }
-  const columns = data.columns.map((c) => {
-    if (c.boardId && !c.deleted) return { ...c, deleted: true, cardIds: [], updatedAt: ts }
-    const more = added.get(c.id)
-    return more ? { ...c, cardIds: [...c.cardIds.filter((id) => !more.includes(id)), ...more], updatedAt: ts } : c
+
+  // Задачи — на свою доску, в копию своей колонки (порядок — как в общей колонке)
+  const cards: Record<ID, Card> = {}
+  for (const [id, c] of Object.entries(data.cards) as [ID, Card & Legacy][]) {
+    const { projectId: _p, ...rest } = c
+    void _p
+    if (c.deleted) {
+      cards[id] = { ...rest, boardId: c.boardId ?? '' } as Card
+      continue
+    }
+    const boardId = resolve(c)
+    const moved = boardId !== c.boardId || _p !== undefined
+    cards[id] = { ...rest, boardId, ...(moved ? { updatedAt: ts } : {}) } as Card
+  }
+  for (const g of global) {
+    for (const cardId of g.cardIds) {
+      const card = cards[cardId]
+      if (!card || card.deleted) continue
+      const target = columns.find((c) => c.id === cloneId(card.boardId, g.id) && !c.deleted)
+      if (!target) continue
+      if (!target.cardIds.includes(cardId)) target.cardIds = [...target.cardIds, cardId]
+      cards[cardId] = { ...card, columnId: target.id, updatedAt: ts }
+    }
+  }
+  // Задачи вне колонок (экземпляры серий) — тоже в копию своей колонки
+  for (const [id, card] of Object.entries(cards)) {
+    if (card.deleted || !global.some((g) => g.id === card.columnId)) continue
+    const target = columns.find((c) => c.id === cloneId(card.boardId, card.columnId))
+    if (target) cards[id] = { ...card, columnId: target.id }
+  }
+
+  const series: Record<ID, Series> = {}
+  for (const [id, x] of Object.entries(data.series ?? {}) as [ID, Series & Legacy][]) {
+    const { projectId: _p, ...rest } = x
+    void _p
+    series[id] = { ...rest, boardId: x.deleted ? x.boardId ?? '' : resolve(x) } as Series
+  }
+
+  const notes: Record<ID, Note> = {}
+  for (const [id, n] of Object.entries(data.notes ?? {}) as [ID, Note & Legacy][]) {
+    const { projectId: _p, ...rest } = n
+    void _p
+    const boardId = n.boardId ?? (liveBoard(_p) ? _p : undefined)
+    notes[id] = { ...rest, ...(boardId ? { boardId } : {}) } as Note
+  }
+
+  const members = data.members.map((m) => {
+    const { tgUsername: _t, ...rest } = m as Member & Legacy
+    void _t
+    const f = rest.filters as { members?: ID[]; projects?: ID[]; boards?: ID[] } | undefined
+    if (f && f.projects) {
+      const { projects, ...keep } = f
+      return { ...rest, filters: { ...keep, ...(projects.length ? { boards: projects.filter(liveBoard) } : {}) } }
+    }
+    return rest
   })
-  return { ...data, columns, cards }
+
+  const out: BoardData & { projects?: unknown } = {
+    ...data,
+    members,
+    boards,
+    columns,
+    cards,
+    series,
+    ...(data.notes ? { notes } : {}),
+  }
+  delete out.projects
+  return out
+}
+
+/**
+ * Инварианты «каждая задача — на живой доске, каждая доска — со своими колонками».
+ * Задача с пропавшей доской переезжает на запасную; доска без колонок получает
+ * колонки по умолчанию (иначе в неё некуда положить задачу).
+ */
+function ensureBoards(data: BoardData): BoardData {
+  let boards = data.boards ?? []
+  let columns = data.columns
+  const ts = nowISO()
+  if (!boards.some((b) => !b.deleted)) {
+    boards = [...boards.filter((b) => b.id !== MAIN_BOARD_ID), { id: MAIN_BOARD_ID, name: 'Моя доска', createdAt: ts, updatedAt: ts }]
+  }
+  const live = boards.filter((b) => !b.deleted)
+  const liveIds = new Set(live.map((b) => b.id))
+  const fallback = liveIds.has(PERSONAL_BOARD_ID) ? PERSONAL_BOARD_ID : live[0].id
+  let cards = data.cards
+  const needCols = new Set<ID>()
+  for (const [id, c] of Object.entries(data.cards)) {
+    if (c.deleted || liveIds.has(c.boardId)) continue
+    if (cards === data.cards) cards = { ...data.cards }
+    cards[id] = { ...c, boardId: fallback, updatedAt: ts }
+  }
+  for (const c of Object.values(cards)) if (!c.deleted) needCols.add(c.boardId)
+  for (const b of live) {
+    if (!needCols.has(b.id) && b.id !== MAIN_BOARD_ID) continue
+    if (columns.some((c) => c.boardId === b.id && !c.deleted)) continue
+    columns = [...columns, ...defaultColumns(b.id, ts, (i) => `${b.id}~default-${i}`)]
+  }
+  if (boards === data.boards && columns === data.columns && cards === data.cards) return data
+  return { ...data, boards, columns, cards }
 }
 
 export function emptyBoard(): BoardData {
   const ts = nowISO()
-  const mk = (id: string, title: string, role: Column['role']): Column => ({
-    id,
-    title,
-    cardIds: [],
-    role,
-    createdAt: ts,
-    updatedAt: ts,
-  })
   return {
     schemaVersion: 1,
     members: [],
-    columns: [
-      mk('col-todo', 'Нужно сделать', 'todo'),
-      mk('col-doing', 'В работе', 'doing'),
-      mk('col-review', 'Проверка', 'review'),
-      mk('col-done', 'Готово', 'done'),
-    ],
+    boards: [{ id: MAIN_BOARD_ID, name: 'Моя доска', createdAt: ts, updatedAt: ts }],
+    columns: defaultColumns(MAIN_BOARD_ID, ts, (i) => `${MAIN_BOARD_ID}~default-${i}`),
     cards: {},
     series: {},
-    projects: [],
     notes: {},
     updatedAt: ts,
   }

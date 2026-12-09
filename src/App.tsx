@@ -1,6 +1,7 @@
 import { lazy, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { IcoAlert, IcoPlus } from './icons'
 import { BoardProvider, useMaybeBoard, useSyncMeta } from './store'
+import type { BoardStore } from './store'
 import type { StorageAdapter } from './storage/adapter'
 import { GitHubAdapter } from './storage/github'
 import { LocalAdapter } from './storage/local'
@@ -8,7 +9,7 @@ import { getBoardSel, getDataRepoConfig, getSavedView, getToken, isDemoMode, OWN
 import { getAuthState } from './auth'
 import type { EncryptedBlob } from './crypto'
 import { Header, BottomNav, viewLabel } from './components/Header'
-import { boardBgKey, findBoardBackground } from './boardBackgrounds'
+import { boardBgKey, findBoardBackground, legacyBgKey } from './boardBackgrounds'
 import { Confetti } from './components/Confetti'
 import { TaskStartChime } from './components/TaskStartChime'
 import { NotifyPrompt } from './components/NotifyPrompt'
@@ -223,7 +224,7 @@ function TimelinePublisher({ token }: { token: string }) {
     // иначе виджет мог бы на миг получить устаревший таймлайн.
     if (!store?.fresh) return
     // Публичный таймлайн — общий файл для всех: собираем из ПОЛНОГО списка задач,
-    // без фильтра доступа по проектам (иначе устройство участника с ограниченным
+    // без фильтра доступа по доскам (иначе устройство участника с ограниченным
     // доступом перезаписало бы общий таймлайн урезанной версией).
     const items = buildTimelineItems({ liveCards: store.allLiveCards, members: store.members })
     const json = JSON.stringify(items)
@@ -275,17 +276,17 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const [quickAddOpen, setQuickAddOpen] = useState(false)
   // «+» в нижнем меню в разделе «Заметки» создаёт заметку (функцию кладёт NotesView)
   const composeNoteRef = useRef<(() => void) | null>(null)
-  // Фильтры по участникам и проектам (пустой набор — «все»). Запоминаются за
+  // Фильтры по участникам и доскам (пустой набор — «все»). Запоминаются за
   // выбранным участником в board.json и восстанавливаются при следующем входе.
   const [memberFilter, setMemberFilterState] = useState<ReadonlySet<ID>>(new Set())
-  const [projectFilter, setProjectFilterState] = useState<ReadonlySet<ID>>(new Set())
+  const [boardFilter, setBoardFilterState] = useState<ReadonlySet<ID>>(new Set())
   // Фильтр по приоритету — общий для разделов с задачами, запоминается на устройстве
   const [priorityFilter, setPriorityFilterState] = useState<ReadonlySet<PriorityKey>>(loadPriorityFilter)
   const setPriorityFilter = useCallback((f: ReadonlySet<PriorityKey>) => {
     setPriorityFilterState(f)
     savePriorityFilter(f)
   }, [])
-  // Раздел «Доска»: открытая доска (общая / проекта / своя) — запоминается на устройстве
+  // Раздел «Доска»: открытая доска — запоминается на устройстве
   const [boardSel, setBoardSelState] = useState<string>(getBoardSel)
   const changeBoardSel = useCallback((sel: string) => {
     setBoardSelState(sel)
@@ -309,7 +310,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   }, [store])
 
   // Вход (или смена участника): восстанавливаем его сохранённые фильтры. Участников,
-  // которых уже нет (в архиве), отбрасываем; проекты проверяет ProjectTabs.
+  // которых уже нет (в архиве), отбрасываем; доски проверяет BoardTabs.
   const filtersLoadedFor = useRef<ID | null>(null)
   useEffect(() => {
     const me = store?.identity
@@ -317,7 +318,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     filtersLoadedFor.current = me.id
     const alive = new Set(store.members.map((m) => m.id))
     setMemberFilterState(new Set((me.filters?.members ?? []).filter((id) => alive.has(id))))
-    setProjectFilterState(new Set(me.filters?.projects ?? []))
+    setBoardFilterState(new Set(me.filters?.boards ?? []))
   }, [store])
 
   // Кто выбран в «Кто вы?» — сообщаем Android-оболочке: виджет на рабочем столе
@@ -358,7 +359,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
       }
       if (location.hash === '#new') {
         clearHash()
-        const col = store.columns.find((c) => c.role === 'todo') ?? store.columns[0]
+        const col = store.columnsOf(boardForNewTask(store, boardSel, new Set()))[0]
         if (col) {
           const id = store.addCard(col.id, '')
           draftIdRef.current = id // черновик: удалим при закрытии, если останется пустым
@@ -374,7 +375,10 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   }, [store])
 
   // Фон открытой доски (общий для всех) — градиент за доской и под шапкой
-  const boardBg = findBoardBackground(store?.boardBackground(boardBgKey(boardSel)))
+  const openBoardId = store ? resolveBoardSel(store, boardSel) : ''
+  const boardBg = findBoardBackground(
+    store?.boardBackground(boardBgKey(openBoardId)) ?? store?.boardBackground(legacyBgKey(openBoardId)),
+  )
   useEffect(() => {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', boardBg.solid)
   }, [boardBg.solid])
@@ -405,20 +409,20 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   }
 
   // Сохраняем фильтры за текущим участником (если что-то изменилось)
-  const saveFilters = (members: ReadonlySet<ID>, projects: ReadonlySet<ID>) => {
+  const saveFilters = (members: ReadonlySet<ID>, boards: ReadonlySet<ID>) => {
     const me = store.identity
     if (!me) return
-    const next = { members: [...members].sort(), projects: [...projects].sort() }
-    const prev = { members: [...(me.filters?.members ?? [])].sort(), projects: [...(me.filters?.projects ?? [])].sort() }
+    const next = { members: [...members].sort(), boards: [...boards].sort() }
+    const prev = { members: [...(me.filters?.members ?? [])].sort(), boards: [...(me.filters?.boards ?? [])].sort() }
     if (JSON.stringify(next) === JSON.stringify(prev)) return
     store.updateMember(me.id, { filters: next })
   }
   const setMemberFilter = (f: ReadonlySet<ID>) => {
     setMemberFilterState(f)
-    saveFilters(f, projectFilter)
+    saveFilters(f, boardFilter)
   }
-  const setProjectFilter = (f: ReadonlySet<ID>) => {
-    setProjectFilterState(f)
+  const setBoardFilter = (f: ReadonlySet<ID>) => {
+    setBoardFilterState(f)
     saveFilters(memberFilter, f)
   }
 
@@ -431,17 +435,13 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   // Создание задачи-черновика: пустой заголовок (курсор сразу в поле), в колонке
   // «Нужно сделать». Черновик удаляем при закрытии, если так и остался пустым.
   // schedule — сразу поставить дату/время (клик по календарю).
-  // В разделе «Доска» задача создаётся на открытой доске: своей или доске проекта.
+  // В разделе «Доска» задача создаётся на открытой доске, в других разделах — на
+  // доске из фильтра (если выбрана одна), иначе на последней открытой.
   const createDraft = (schedule?: { date: string; start: string | null }) => {
-    const onBoard = view === 'board'
-    const boardId = onBoard && boardSel.startsWith('b:') ? boardSel.slice(2) : undefined
-    const projectId = onBoard && boardSel.startsWith('p:') ? boardSel.slice(2) : undefined
-    const col = store.columns.find((c) => c.role === 'todo') ?? store.columns[0]
+    const boardId = view === 'board' ? openBoardId : boardForNewTask(store, boardSel, boardFilter)
+    const col = store.columnsOf(boardId)[0]
     if (!col) return
-    const id = store.addCard(col.id, '', {
-      boardId: boardId && store.boards.some((b) => b.id === boardId) ? boardId : undefined,
-      projectId: projectId && store.projects.some((p) => p.id === projectId) ? projectId : undefined,
-    })
+    const id = store.addCard(col.id, '')
     // Отмечен один приоритет — новая задача сразу с ним (иначе её скрыл бы фильтр)
     const priority = priorityForNew(priorityFilter)
     if (priority) store.updateCard(id, { priority })
@@ -480,8 +480,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         onViewChange={changeView}
         onOpenSettings={openSettings}
         onOpenCard={setSelectedCardId}
-        projectFilter={projectFilter}
-        onProjectFilterChange={setProjectFilter}
+        boardFilter={boardFilter}
+        onBoardFilterChange={setBoardFilter}
       />
       <main className="app-main">
         <Lazy fallback={<ViewFallback />}>
@@ -491,14 +491,14 @@ function Shell({ onLogout }: { onLogout: () => void }) {
             onMemberFilterChange: setMemberFilter,
             priorityFilter,
             onPriorityFilterChange: setPriorityFilter,
-            projectFilter,
+            boardFilter,
             onOpenCard: setSelectedCardId,
             onCreateDraft: createDraft,
           }
-          if (view === 'board') return <BoardView {...shared} boardSel={boardSel} onBoardSelChange={changeBoardSel} />
+          if (view === 'board') return <BoardView {...shared} boardSel={openBoardId} onBoardSelChange={changeBoardSel} />
           if (view === 'calendar') return <CalendarView {...shared} />
           if (view === 'matrix') return <EisenhowerView {...shared} />
-          if (view === 'notes') return <NotesView composeRef={composeNoteRef} projectFilter={projectFilter} />
+          if (view === 'notes') return <NotesView composeRef={composeNoteRef} boardFilter={boardFilter} />
           return <RecurringView {...shared} />
         })()}
         </Lazy>
@@ -533,10 +533,26 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         {selectedCardId && <CardModal cardId={selectedCardId} onClose={closeCard} onOpenCard={setSelectedCardId} />}
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} onLogout={onLogout} />}
       </Lazy>
-      {quickAddOpen && <QuickAddSheet onClose={() => setQuickAddOpen(false)} />}
+      {quickAddOpen && (
+        <QuickAddSheet
+          boardId={view === 'board' ? openBoardId : boardForNewTask(store, boardSel, boardFilter)}
+          onClose={() => setQuickAddOpen(false)}
+        />
+      )}
       <Confetti />
       <TaskStartChime />
       <NotifyPrompt />
     </div>
   )
+}
+
+/** Открытая доска: сохранённая, если она ещё видна, иначе первая доступная */
+function resolveBoardSel(store: BoardStore, sel: string): ID {
+  return store.boards.some((b) => b.id === sel) ? sel : (store.boards[0]?.id ?? '')
+}
+
+/** Доска для новой задачи вне раздела «Доска»: единственная в фильтре, иначе открытая */
+function boardForNewTask(store: BoardStore, sel: string, filter: ReadonlySet<ID>): ID {
+  const only = filter.size === 1 ? [...filter][0] : undefined
+  return only && store.boards.some((b) => b.id === only) ? only : resolveBoardSel(store, sel)
 }
