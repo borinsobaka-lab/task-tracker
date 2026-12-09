@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useBoard } from '../store'
 import { getDataRepoConfig, getNotifyOn, getSession, getSoundOn, getToken, setDataRepoConfig, setNotifyOn, setSoundOn } from '../config'
 import { playTaskChime } from '../sound'
-import { notifyPermission, notifyTest, requestNotifyPermission } from '../notify'
+import { iosNeedsHomeScreen, notifyPermission, notifyTest, requestNotifyPermission } from '../notify'
 import type { NotifyPermission } from '../notify'
 import { dropPushSubscription, ensurePushSubscription, isPushActive } from '../pushClient'
 import { nativeCanNotify } from '../nativeBridge'
@@ -430,7 +430,10 @@ function NotificationsSection() {
             : ' Пока приложение открыто (можно в фоновой вкладке), появится системное уведомление. Push при закрытом приложении работает после включения входа по почте.'}
         {permission === 'denied' &&
           ' Браузер запретил уведомления для этого сайта — разрешите их в настройках сайта (значок слева от адреса) и обновите страницу.'}
-        {permission === 'unsupported' && ' Этот браузер не поддерживает всплывающие уведомления.'}
+        {permission === 'unsupported' &&
+          (iosNeedsHomeScreen()
+            ? ' На iPhone и iPad уведомления приходят только в приложении на экране «Домой»: в Safari «Поделиться» → «На экран „Домой“», откройте его оттуда и войдите по почте (вход в нём отдельный).'
+            : ' Этот браузер не поддерживает всплывающие уведомления.')}
       </p>
     </section>
   )

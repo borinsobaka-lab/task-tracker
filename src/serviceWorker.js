@@ -131,8 +131,9 @@ self.addEventListener('notificationclick', (event) => {
 })
 
 // Push-уведомления (Web Push от воркера входа): события задач и напоминания о
-// встречах. Если приложение открыто и на экране — оно само покажет уведомление
-// внутри интерфейса, системное не дублируем.
+// встречах. Уведомление показываем на КАЖДЫЙ push: Safari на iOS отзывает подписку,
+// если push пришёл, а уведомления не было. Если приложение открыто и на экране —
+// оно само покажет событие внутри интерфейса, поэтому системное сразу закрываем.
 self.addEventListener('push', (event) => {
   let msg = {}
   try {
@@ -143,14 +144,19 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     (async () => {
       const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      if (wins.some((w) => w.visibilityState === 'visible' && w.focused)) return
+      const onScreen = wins.some((w) => w.visibilityState === 'visible' && w.focused)
+      const tag = msg.tag || `tt-push-${Date.now()}`
       await self.registration.showNotification(msg.title || 'Задачи', {
         body: msg.body || '',
-        tag: msg.tag || undefined,
+        tag,
         icon: `${SCOPE}icon-192.png`,
         badge: `${SCOPE}icon-192.png`,
         data: msg.cardId ? { cardId: msg.cardId } : undefined,
       })
+      if (onScreen) {
+        const shown = await self.registration.getNotifications({ tag })
+        shown.forEach((n) => n.close())
+      }
     })(),
   )
 })

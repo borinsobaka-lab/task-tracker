@@ -11,6 +11,21 @@ export function notificationsSupported(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window
 }
 
+/**
+ * iPhone/iPad в обычной вкладке Safari: уведомления и push там есть только у
+ * приложения, добавленного на экран «Домой» (iOS 16.4+), — подскажем это.
+ */
+export function iosNeedsHomeScreen(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const ios =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) // iPadOS притворяется Mac
+  const standalone =
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    (typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches)
+  return ios && !standalone
+}
+
 export function notifyPermission(): NotifyPermission {
   return notificationsSupported() ? Notification.permission : 'unsupported'
 }

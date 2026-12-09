@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Полоса встречи по левому краю плашки: скругление слева как у card_bg (14dp),
-     синяя — как встречи в разделе «Календарь» (--meeting: #1a73e8). -->
+     синяя — как встречи в разделе «Календарь» (цвет #1a73e8). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="#1A73E8" />
