@@ -1,6 +1,7 @@
 // Окно выбора доски, как в Trello: поиск, «Отмеченные», «Недавние», «Все доски».
 // Плитка доски — её фон сверху и название снизу; звёздочка отмечает доску.
-// Открывается повторным нажатием на раздел «Доска» (в нижнем меню и в панели разделов).
+// Открывается повторным нажатием на раздел «Доска» и кнопкой «Выбрать другую доску»
+// в панели разделов (тогда — компактным окном прямо над панелью).
 
 import { useMemo, useState } from 'react'
 import { useBoard } from '../store'
@@ -13,7 +14,18 @@ import { BoardAvatar } from './Avatar'
 import { BoardEditor } from './BoardPicker'
 import './boardSwitcher.css'
 
-export function BoardSwitcher({ value, onPick, onClose }: { value: ID; onPick: (id: ID) => void; onClose: () => void }) {
+export function BoardSwitcher({
+  value,
+  onPick,
+  onClose,
+  docked = false,
+}: {
+  value: ID
+  onPick: (id: ID) => void
+  onClose: () => void
+  /** Компактное окно над нижней панелью разделов (кнопка «Выбрать другую доску») */
+  docked?: boolean
+}) {
   const store = useBoard()
   const me = store.identity
   const [q, setQ] = useState('')
@@ -57,7 +69,7 @@ export function BoardSwitcher({ value, onPick, onClose }: { value: ID; onPick: (
   }
 
   return (
-    <Modal onClose={onClose} className="bsw" label="Выбор доски">
+    <Modal onClose={onClose} className={'bsw' + (docked ? ' bsw-docked' : '')} overlayClassName={docked ? 'bsw-docked-overlay' : undefined} label="Выбор доски">
       <div className="bsw-head">
         <label className="bsw-search">
           <IcoSearch size={18} />

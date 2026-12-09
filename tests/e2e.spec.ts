@@ -340,10 +340,16 @@ test('Trello-вид: панель разделов снизу не меняет 
   // Панель разделов прижата к низу экрана и не «скачет» при смене раздела
   const box = await dock.boundingBox()
   expect(box!.y).toBeGreaterThan(600)
-  await expect(dock.getByRole('button')).toHaveCount(4)
+  await expect(dock.getByRole('button')).toHaveCount(5)
   await dock.getByRole('button', { name: 'Календарь' }).click()
   expect((await dock.boundingBox())!.width).toBeCloseTo(box!.width, 0)
-  await dock.getByRole('button', { name: 'Доска' }).click()
+  // «Выбрать другую доску» — компактное окно над панелью; выбор открывает раздел «Доска»
+  await dock.getByRole('button', { name: 'Выбрать другую доску' }).click()
+  const sw = page.getByRole('dialog', { name: 'Выбор доски' })
+  expect((await sw.boundingBox())!.y + (await sw.boundingBox())!.height).toBeLessThan(box!.y)
+  await sw.locator('.bsw-tile-main').first().click()
+  await expect(sw).toHaveCount(0)
+  await expect(dock.getByRole('button', { name: 'Доска' })).toHaveClass(/active/)
   // Шапка без названия «Задачи» слева
   await expect(page.locator('.header-brand')).toHaveCount(0)
 

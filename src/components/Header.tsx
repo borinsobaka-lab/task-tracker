@@ -4,7 +4,7 @@ import type { ViewKind } from '../viewProps'
 import { useBoard } from '../store'
 import type { ID } from '../types'
 import { cardMatchesQuery, NO_BOARD } from '../utils'
-import { IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavRecurring, IcoNone, IcoPlus, IcoSearch, IcoSettings } from '../icons'
+import { IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavRecurring, IcoNone, IcoPlus, IcoSearch, IcoSettings, IcoSwitchBoard } from '../icons'
 import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
 import './header.css'
@@ -40,6 +40,7 @@ export function viewLabel(view: ViewKind): string {
 export function Header({
   view,
   onViewChange,
+  onSwitchBoard,
   onOpenSettings,
   onOpenCard,
   onCreate,
@@ -48,6 +49,8 @@ export function Header({
 }: {
   view: ViewKind
   onViewChange: (v: ViewKind) => void
+  /** «Выбрать другую доску» в панели разделов — окно выбора доски */
+  onSwitchBoard: () => void
   onOpenSettings: () => void
   onOpenCard: (id: ID) => void
   /** «Создать»: задача, а в «Заметках» — заметка */
@@ -111,6 +114,13 @@ export function Header({
             <span className="view-tab-label">{v.label}</span>
           </button>
         ))}
+        <span className="view-tabs-sep" aria-hidden />
+        <button type="button" className="view-tabs-switch" onClick={onSwitchBoard} title="Выбрать другую доску">
+          <span className="view-ico" aria-hidden>
+            <IcoSwitchBoard size={18} />
+          </span>
+          <span className="view-tab-label">Выбрать другую доску</span>
+        </button>
       </nav>
     </header>
   )
