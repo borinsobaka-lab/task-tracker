@@ -48,7 +48,6 @@ public class UsageActivity extends Activity {
         reload.setOnClickListener(v -> fetch());
         findViewById(R.id.usage_logout).setOnClickListener(v -> {
             ClaudeUsage.logout(this);
-            UsageWidgetProvider.redraw(this);
             ClaudeTasksWidgetProvider.redraw(this);
             render();
         });
@@ -87,7 +86,6 @@ public class UsageActivity extends Activity {
                 if (err == null) code.setText("");
                 render();
                 showMessage(err);
-                UsageWidgetProvider.redraw(this);
                 ClaudeTasksWidgetProvider.redraw(this);
             });
         }, "claude-login").start();
@@ -102,7 +100,6 @@ public class UsageActivity extends Activity {
                 if (isFinishing()) return;
                 reload.setEnabled(true);
                 render();
-                UsageWidgetProvider.redraw(this);
                 ClaudeTasksWidgetProvider.redraw(this);
             });
         }, "claude-usage").start();
