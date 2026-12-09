@@ -8,14 +8,6 @@ import { fmtDayMonth, parseDateKey } from '../utils'
 import { IcoCheck, IcoPlus } from '../icons'
 import { Avatar } from './Avatar'
 
-/** Простой текст → безопасный HTML для поля описания (переносы строк → <br>). */
-function textToHtml(text: string): string {
-  const t = text.trim()
-  if (!t) return ''
-  const esc = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  return '<p>' + esc.replace(/\n/g, '<br>') + '</p>'
-}
-
 /** Высота клавиатуры снизу — чтобы лист стоял ровно над ней (visualViewport). */
 function useKeyboardOffset(): number {
   const [offset, setOffset] = useState(0)
@@ -64,8 +56,9 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
     if (!canSubmit || !columnId) return
     const id = store.addCard(columnId, title.trim())
     const patch: Partial<Card> = {}
-    const html = textToHtml(description)
-    if (html) patch.description = html
+    // Описание — Markdown (вставленный Markdown сохраняет форматирование)
+    const md = description.trim()
+    if (md) patch.description = md
     if (date) patch.date = date
     if (assigneeIds.length) patch.assigneeIds = assigneeIds
     if (Object.keys(patch).length) store.updateCard(id, patch)

@@ -54,7 +54,10 @@ export interface Comment {
   authorId?: ID
   /** Имя автора на момент написания (fallback, если участника удалили). */
   authorName: string
-  html: string
+  /** Текст — Markdown. Упоминание: [@Имя](mention:<id>) */
+  md?: string
+  /** Текст старых версий (HTML) — переводится в md */
+  html?: string
   createdAt: string
   updatedAt: string
   /** Проставляется, если комментарий редактировали после создания. */

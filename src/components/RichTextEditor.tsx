@@ -2,99 +2,17 @@
 // onChange с debounce 700 мс и аккуратная синхронизация внешнего value
 // (содержимое не перезаписывается, пока пользователь печатает).
 
-import { IcoBold, IcoBullets, IcoClearFormat, IcoCode, IcoCodeBlock, IcoHr, IcoHeading, IcoItalic, IcoLink, IcoNumbers, IcoQuote, IcoStrike, IcoUnderline } from '../icons'
-import { useEffect, useRef } from 'react'
+import { IcoChecklist, IcoBold, IcoBullets, IcoClearFormat, IcoCode, IcoCodeBlock, IcoHr, IcoHeading, IcoItalic, IcoLink, IcoNumbers, IcoQuote, IcoStrike } from '../icons'
+import { useEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import type { ChainedCommands, Editor, EditorOptions, Extensions } from '@tiptap/core'
-import StarterKit from '@tiptap/starter-kit'
-import Link from '@tiptap/extension-link'
-import Underline from '@tiptap/extension-underline'
-import Placeholder from '@tiptap/extension-placeholder'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
-import type { EditorState, Transaction } from '@tiptap/pm/state'
-import { isBareUrlText, shortenUrl } from '../richText'
+import { editorMarkdown, markdownExtension, richTextExtensions, taskListExtensions, toMarkdownValue } from './markdownKit'
 import './card/card.css'
 
+export { richTextExtensions } from './markdownKit'
+
 const CHANGE_DEBOUNCE_MS = 700
-
-/** Общий набор расширений редактора — для описания и для комментариев. */
-export function richTextExtensions(placeholder?: string, opts: { underline?: boolean } = {}) {
-  return [
-    StarterKit.configure({ heading: { levels: [2, 3] } }),
-    // Подчёркивания нет в Markdown — в заметках его не включаем
-    ...(opts.underline === false ? [] : [Underline]),
-    ShortLink.configure({ openOnClick: false, autolink: true }),
-    Placeholder.configure({ placeholder: placeholder ?? 'Добавьте описание…' }),
-  ]
-}
-
-/**
- * Транзакция, заменяющая текст «голых» длинных ссылок (текст = адрес) на
- * короткую подпись. Адрес (href) не меняется. null — менять нечего.
- */
-function shortenLinksTr(state: EditorState): Transaction | null {
-  const linkType = state.schema.marks.link
-  if (!linkType) return null
-  const ranges: { from: number; to: number; text: string; node: import('@tiptap/pm/model').Node }[] = []
-  state.doc.descendants((node, pos) => {
-    if (!node.isText || !node.text) return
-    const mark = node.marks.find((m) => m.type === linkType)
-    const href = mark?.attrs.href as string | undefined
-    if (!href || !isBareUrlText(node.text, href)) return
-    const short = shortenUrl(node.text.trim())
-    if (short !== node.text) ranges.push({ from: pos, to: pos + node.nodeSize, text: short, node })
-  })
-  if (!ranges.length) return null
-  const tr = state.tr
-  // с конца — чтобы позиции ранних диапазонов не сдвигались
-  for (const r of ranges.reverse()) {
-    tr.replaceWith(r.from, r.to, state.schema.text(r.text, r.node.marks))
-  }
-  return tr
-}
-
-/**
- * Ссылка: длинные адреса показываются коротко (полный — во всплывающей
- * подсказке), клик сразу открывает ссылку в новой вкладке.
- */
-const ShortLink = Link.extend({
-  renderHTML(props) {
-    const spec = this.parent?.(props)
-    if (Array.isArray(spec) && spec[1] && typeof spec[1] === 'object') {
-      const attrs = spec[1] as Record<string, unknown>
-      if (typeof attrs.href === 'string' && attrs.href) attrs.title = attrs.href
-    }
-    return spec as ReturnType<NonNullable<typeof this.parent>>
-  },
-
-  onCreate() {
-    // уже сохранённые длинные ссылки сокращаем при открытии, не считая это правкой
-    const tr = shortenLinksTr(this.editor.state)
-    if (tr) this.editor.view.dispatch(tr.setMeta('preventUpdate', true).setMeta('addToHistory', false))
-  },
-
-  addProseMirrorPlugins() {
-    return [
-      ...(this.parent?.() ?? []),
-      new Plugin({
-        key: new PluginKey('shortLinks'),
-        appendTransaction: (trs, _old, state) =>
-          trs.some((tr) => tr.docChanged) ? shortenLinksTr(state) : null,
-        props: {
-          handleClick: (_view, _pos, event) => {
-            if (event.button !== 0) return false
-            const a = (event.target as HTMLElement | null)?.closest?.('a')
-            const href = a?.getAttribute('href')
-            if (!a || !href) return false
-            window.open(href, '_blank', 'noopener,noreferrer')
-            return true
-          },
-        },
-      }),
-    ]
-  },
-})
 
 export function RichTextEditor({
   value,
@@ -105,10 +23,27 @@ export function RichTextEditor({
   onChange: (html: string) => void
   placeholder?: string
 }) {
-  const editor = useSyncedEditor({ value, onChange, extensions: richTextExtensions(placeholder) })
+  // Описание хранится в Markdown; старый HTML переводится при открытии
+  const md = useMemo(() => toMarkdownValue(value), [value])
+  const editor = useSyncedEditor({
+    value: md,
+    onChange,
+    serialize: editorMarkdown,
+    extensions: [...richTextExtensions(placeholder), ...taskListExtensions, markdownExtension()],
+  })
   return (
     <div className="rte">
-      <EditorToolbar editor={editor} />
+      <EditorToolbar
+        editor={editor}
+        leading={
+          <>
+            <RteButton title="Чек-лист" active={!!editor?.isActive('taskList')} onClick={() => editor?.chain().focus().toggleTaskList().run()}>
+              <IcoChecklist size={16} />
+            </RteButton>
+            <span className="rte-sep" />
+          </>
+        }
+      />
       <EditorContent editor={editor} />
     </div>
   )
@@ -208,13 +143,10 @@ export function useSyncedEditor({
 export function EditorToolbar({
   editor,
   compact,
-  markdown,
   leading,
   children,
 }: {
   editor: Editor | null
-  /** Только элементы Markdown (заметки): без подчёркивания, с кодом и разделителем */
-  markdown?: boolean
   /** Короткий набор (для узкой панели над клавиатурой на телефоне) — без «убрать форматирование» */
   compact?: boolean
   /** Дополнительные кнопки в начале панели */
@@ -251,19 +183,12 @@ export function EditorToolbar({
       <RteButton title="Курсив" active={active('italic')} onClick={() => run((c) => c.toggleItalic())}>
         <IcoItalic />
       </RteButton>
-      {!markdown && (
-        <RteButton title="Подчёркнутый" active={active('underline')} onClick={() => run((c) => c.toggleUnderline())}>
-          <IcoUnderline />
-        </RteButton>
-      )}
       <RteButton title="Зачёркнутый" active={active('strike')} onClick={() => run((c) => c.toggleStrike())}>
         <IcoStrike />
       </RteButton>
-      {markdown && (
-        <RteButton title="Код" active={active('code')} onClick={() => run((c) => c.toggleCode())}>
-          <IcoCode />
-        </RteButton>
-      )}
+      <RteButton title="Код" active={active('code')} onClick={() => run((c) => c.toggleCode())}>
+        <IcoCode />
+      </RteButton>
       <span className="rte-sep" />
       <RteButton
         title="Заголовок"
@@ -290,21 +215,17 @@ export function EditorToolbar({
       <RteButton title="Цитата" active={active('blockquote')} onClick={() => run((c) => c.toggleBlockquote())}>
         <IcoQuote />
       </RteButton>
-      {markdown && (
-        <>
-          <RteButton title="Блок кода" active={active('codeBlock')} onClick={() => run((c) => c.toggleCodeBlock())}>
-            <IcoCodeBlock />
-          </RteButton>
-          <RteButton title="Разделитель" onClick={() => run((c) => c.setHorizontalRule())}>
-            <IcoHr />
-          </RteButton>
-        </>
-      )}
+      <RteButton title="Блок кода" active={active('codeBlock')} onClick={() => run((c) => c.toggleCodeBlock())}>
+        <IcoCodeBlock />
+      </RteButton>
+      <RteButton title="Разделитель" onClick={() => run((c) => c.setHorizontalRule())}>
+        <IcoHr />
+      </RteButton>
       <span className="rte-sep" />
       <RteButton title="Ссылка" active={active('link')} onClick={editLink}>
         <IcoLink size={16} />
       </RteButton>
-      {!compact && !markdown && (
+      {!compact && (
         <RteButton title="Убрать форматирование" onClick={() => run((c) => c.clearNodes().unsetAllMarks())}>
           <IcoClearFormat />
         </RteButton>

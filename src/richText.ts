@@ -6,7 +6,7 @@
 
 const ALLOWED_TAGS = new Set([
   'P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'STRIKE', 'DEL',
-  'H2', 'H3', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'A', 'CODE', 'PRE', 'SPAN',
+  'H1', 'H2', 'H3', 'H4', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'A', 'CODE', 'PRE', 'SPAN', 'HR', 'INPUT',
 ])
 
 /** Пропускаем только безопасные протоколы ссылок. */
@@ -35,6 +35,26 @@ function sanitizeInto(src: Node, dest: Node, doc: Document): void {
     if (!ALLOWED_TAGS.has(tag)) {
       // неизвестный тег «разворачиваем» — оставляем безопасное содержимое
       sanitizeInto(el, dest, doc)
+      return
+    }
+    // Упоминание в Markdown: <a href="mention:<id>">@Имя</a> → метка
+    if (tag === 'A' && (el.getAttribute('href') ?? '').startsWith('mention:')) {
+      const span = doc.createElement('span')
+      span.setAttribute('data-type', 'mention')
+      span.setAttribute('class', 'mention')
+      span.setAttribute('data-id', (el.getAttribute('href') ?? '').slice('mention:'.length))
+      span.textContent = el.textContent ?? ''
+      dest.appendChild(span)
+      return
+    }
+    // Пункт чек-листа — только неактивный флажок
+    if (tag === 'INPUT') {
+      if (el.getAttribute('type') !== 'checkbox') return
+      const box = doc.createElement('input')
+      box.setAttribute('type', 'checkbox')
+      box.setAttribute('disabled', '')
+      if (el.hasAttribute('checked')) box.setAttribute('checked', '')
+      dest.appendChild(box)
       return
     }
     const clean = doc.createElement(tag.toLowerCase())

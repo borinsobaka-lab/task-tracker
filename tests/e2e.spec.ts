@@ -1609,3 +1609,39 @@ test('крайний правый этап — «Готово»: задача о
   await page.keyboard.press('Escape')
   await expect(page.locator('.board-col-title')).toHaveText(['Нужно сделать', 'В работе', 'Проверка', 'Готово'])
 })
+
+test('Markdown: вставленное описание и комментарий хранятся в Markdown', async ({ page }) => {
+  await createIdentity(page, 'Борис')
+  await page.getByText('Добавить карточку').first().click()
+  await page.locator('textarea').first().fill('Задача в Markdown')
+  await page.keyboard.press('Enter')
+  await page.getByText('Задача в Markdown').click()
+
+  // Вставляем Markdown в описание — форматирование сохраняется
+  const editor = page.locator('.cm-main .ProseMirror')
+  await editor.click()
+  await editor.evaluate((el) => {
+    const dt = new DataTransfer()
+    dt.setData('text/plain', '## Заголовок\n\n- **жирный** пункт\n- второй')
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }))
+  })
+  await expect(editor.locator('h2')).toHaveText('Заголовок')
+  await expect(editor.locator('li strong')).toHaveText('жирный')
+
+  // Комментарий с форматированием через панель инструментов
+  const composer = page.locator('.comment-composer .ProseMirror')
+  await composer.click()
+  await composer.pressSequentially('Текст **важно** ')
+  await page.locator('.comment-composer').getByRole('button', { name: 'Отправить' }).click()
+  await expect(page.locator('.comment strong', { hasText: 'важно' })).toBeVisible()
+  await page.waitForTimeout(1500)
+
+  const card = await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('tt.local.data')!)
+    return (Object.values(d.cards) as { title: string; description: string; comments?: { md?: string; html?: string }[] }[]).find((c) => c.title === 'Задача в Markdown')!
+  })
+  expect(card.description).toContain('## Заголовок')
+  expect(card.description).toContain('- **жирный** пункт')
+  expect(card.comments![0].md).toContain('**важно**')
+  expect(card.comments![0].html).toBeUndefined()
+})

@@ -721,7 +721,6 @@ function NoteEditor({
         <EditorToolbar
           editor={editor}
           compact
-          markdown
           leading={
             <>
               <RteButton title="Чек-лист" active={!!editor?.isActive('taskList')} onClick={() => editor?.chain().focus().toggleTaskList().run()}>

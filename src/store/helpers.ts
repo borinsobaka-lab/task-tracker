@@ -22,7 +22,7 @@ export function pushComment(target: { comments?: Comment[] }, html: string, iden
     id: uid(),
     ...(identity ? { authorId: identity.id } : {}),
     authorName: identity?.name ?? 'Аноним',
-    html,
+    md: html,
     createdAt: ts,
     updatedAt: ts,
   }
@@ -37,7 +37,8 @@ export function editComment(target: { comments?: Comment[] }, commentId: ID, htm
   // Редактировать можно только свои комментарии
   if (identity && c.authorId && c.authorId !== identity.id) return false
   const ts = nowISO()
-  c.html = html
+  c.md = html
+  delete c.html
   c.updatedAt = ts
   c.editedAt = ts
   return true
@@ -50,7 +51,8 @@ export function dropComment(target: { comments?: Comment[] }, commentId: ID, ide
   if (identity && c.authorId && c.authorId !== identity.id) return false
   // Надгробие: сохраняем факт удаления для синхронизации, содержимое стираем
   c.deleted = true
-  c.html = ''
+  c.md = ''
+  delete c.html
   c.updatedAt = nowISO()
   return true
 }

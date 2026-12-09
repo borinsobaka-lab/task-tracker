@@ -156,6 +156,8 @@ export interface NoteActions {
   updateNote(id: ID, patch: { title?: string; md?: string; boardId?: ID | null }): void
   /** Перевести старые HTML-заметки в Markdown (конвертер передаёт раздел «Заметки») */
   migrateNotesToMarkdown(convert: (html: string) => string): void
+  /** Перевести старые HTML-описания задач, серий и комментарии в Markdown */
+  migrateTextToMarkdown(convert: (html: string) => string): void
   setNotePinned(id: ID, pinned: boolean): void
   /** Удалить заметку (надгробие) вместе с файлами вложений */
   deleteNote(id: ID): void

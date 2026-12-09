@@ -1,8 +1,8 @@
 // @-упоминания участников в комментариях: набираете «@» — всплывает список
-// участников. В HTML упоминание — <span data-type="mention" data-id="…">@Имя</span>;
+// участников. В Markdown упоминание — [@Имя](mention:<id>);
 // по нему упомянутому приходит уведомление (см. notifications.ts).
 
-import Mention from '@tiptap/extension-mention'
+import { MarkdownMention as Mention } from './markdownKit'
 import type { SuggestionKeyDownProps, SuggestionProps } from '@tiptap/suggestion'
 import type { Member } from '../types'
 
