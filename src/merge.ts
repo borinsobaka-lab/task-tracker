@@ -6,6 +6,7 @@
 import type { Attachment, BoardData, Card, ChecklistItem, Column, Comment, CustomBoard, Member, ID, Mirror, Note, Series } from './types'
 import { nowISO } from './utils'
 import { mergeNotification, pruneNotifications } from './notifications'
+import { mergeHistory } from './cardHistory'
 
 const TOMBSTONE_TTL_MS = 45 * 24 * 60 * 60 * 1000
 
@@ -29,6 +30,7 @@ function mergeCard(a: Card, b: Card): Card {
     checklist: mergeChecklist(base.checklist, other.checklist),
     ...mergeAttachments(base, other),
     comments: mergeComments(base.comments, other.comments),
+    ...((base.history || other.history) ? { history: mergeHistory(base.history, other.history) } : {}),
   }
 }
 

@@ -3,7 +3,8 @@
 //  • назначили ответственным (или пригласили на встречу) — назначенному;
 //  • сменили этап, отметили выполненной, изменили описание, название или срок,
 //    написали комментарий — всем ответственным задачи;
-//  • упомянули в комментарии (@имя) — упомянутому, даже если он не ответственный.
+//  • упомянули в комментарии (@имя) — упомянутому, даже если он не ответственный;
+//  • ответили на комментарий — его автору, даже если он уже не в задаче.
 // Автору изменения уведомление не приходит. Частые правки одного поля одним
 // человеком (описание, название, срок) склеиваются в одно уведомление.
 
@@ -62,8 +63,11 @@ export function recordNotifications(prev: BoardData, next: BoardData, draft: Boa
       const body = c.md ?? c.html ?? ''
       const mentioned = mentionIdsIn(body)
       const text = mdToPlain(body, 140)
+      // Ответ — автору исходного комментария, даже если он уже не в задаче
+      const replied = c.replyTo?.authorId && !mentioned.includes(c.replyTo.authorId) ? [c.replyTo.authorId] : []
       add(n, 'mention', mentioned, text)
-      add(n, 'comment', n.assigneeIds.filter((x) => !mentioned.includes(x)), text)
+      add(n, 'reply', replied, text)
+      add(n, 'comment', n.assigneeIds.filter((x) => !mentioned.includes(x) && !replied.includes(x)), text)
     }
     if (auto) continue
 
@@ -128,6 +132,8 @@ export function describeNotification(n: Pick<AppNotification, 'kind'>, meeting: 
       return 'написал(а) комментарий'
     case 'mention':
       return 'упомянул(а) вас в комментарии'
+    case 'reply':
+      return 'ответил(а) на ваш комментарий'
     case 'description':
       return 'изменил(а) описание'
     case 'title':
@@ -155,6 +161,8 @@ export function eventLine(n: Pick<AppNotification, 'kind' | 'text'>, meeting: bo
       return { line: 'Новый комментарий', quote: t }
     case 'mention':
       return { line: 'Упомянул(а) вас в комментарии', quote: t }
+    case 'reply':
+      return { line: 'Ответил(а) на ваш комментарий', quote: t }
     case 'description':
       return { line: 'Изменено описание' }
     case 'title':

@@ -62,8 +62,48 @@ export interface Comment {
   updatedAt: string
   /** Проставляется, если комментарий редактировали после создания. */
   editedAt?: string
+  /** Ответ на комментарий: на чей и кусок его текста */
+  replyTo?: { id: ID; authorId?: ID; authorName: string; excerpt: string }
   /** Надгробие для синхронизации удалений. */
   deleted?: boolean
+}
+
+/** Вид записи в истории задачи */
+export type CardEventKind =
+  | 'created'
+  | 'stage'
+  | 'done'
+  | 'undone'
+  | 'joined'
+  | 'left'
+  | 'assigned'
+  | 'unassigned'
+  | 'date'
+  | 'title'
+  | 'description'
+  | 'board'
+  | 'attachment'
+  | 'labels'
+  | 'kind'
+
+/** Запись истории задачи: кто, что и когда сделал (показывается рядом с комментариями) */
+export interface CardEvent {
+  id: ID
+  kind: CardEventKind
+  actorId?: ID
+  /** Кого касается (назначили/сняли участника) */
+  memberId?: ID
+  /** Подробность: «Запланировано → Нужно сделать», новый срок, имя файла… */
+  text?: string
+  at: string
+}
+
+/** Метка доски (как в Trello): цвет и необязательное название */
+export interface BoardLabel {
+  id: ID
+  name: string
+  /** Ключ цвета из LABEL_COLORS */
+  color: string
 }
 
 /** Тип карточки: обычная задача, встреча (со ссылкой на созвон) или блок —
@@ -143,6 +183,10 @@ export interface Card {
   removedAttachmentIds?: ID[]
   /** Комментарии к задаче (может отсутствовать в старых данных) */
   comments?: Comment[]
+  /** История действий с задачей (новые — в конце) */
+  history?: CardEvent[]
+  /** Метки доски задачи (id из CustomBoard.labels) */
+  labelIds?: ID[]
   /** Дата в формате YYYY-MM-DD (локальная). Если нет — карточка не видна в календаре.
    *  Для многодневной задачи — дата НАЧАЛА диапазона. */
   date?: string
@@ -189,6 +233,8 @@ export interface CustomBoard {
   createdBy?: ID
   /** Правила автоматизации: какие задачи других досок показывать здесь зеркалами */
   automations?: AutomationRule[]
+  /** Метки задач этой доски */
+  labels?: BoardLabel[]
   deleted?: boolean
   createdAt: string
   updatedAt: string
@@ -264,7 +310,7 @@ export interface Note {
 }
 
 /** Вид события в уведомлении */
-export type NotifKind = 'assigned' | 'stage' | 'done' | 'comment' | 'mention' | 'description' | 'title' | 'date' | 'reminder'
+export type NotifKind = 'reply' | 'assigned' | 'stage' | 'done' | 'comment' | 'mention' | 'description' | 'title' | 'date' | 'reminder'
 
 /**
  * Уведомление о событии в задаче. Создаёт его устройство того, кто сделал

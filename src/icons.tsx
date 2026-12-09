@@ -66,6 +66,10 @@ import {
   Wrench,
   X,
   ListFilter,
+  Tag,
+  Reply,
+  CreditCard,
+  History,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { SOLAR } from './solarIcons'
@@ -149,6 +153,11 @@ export const IcoStar = lucide(Star)
 export const IcoLock = lucide(Lock)
 export const IcoBell = lucide(Bell)
 export const IcoFilter = lucide(ListFilter)
+export const IcoLabel = lucide(Tag)
+export const IcoReply = lucide(Reply)
+export const IcoCard = lucide(CreditCard)
+export const IcoHistory = lucide(History)
+export const IcoCopy = lucide(Copy)
 export const IcoWarning = lucide(TriangleAlert)
 export const IcoAlert = lucide(CircleAlert)
 export const IcoX = lucide(X, 22)
