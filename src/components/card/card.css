@@ -102,13 +102,13 @@
   width: 22px;
   height: 22px;
   object-fit: contain;
-  border-radius: 5px;
+  border-radius: 7px;
   display: block;
 }
 .cm-project-ph {
   width: 22px;
   height: 22px;
-  border-radius: 5px;
+  border-radius: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -286,7 +286,7 @@
   text-align: left;
   border: none;
   background: none;
-  border-radius: 7px;
+  border-radius: 9px;
   padding: 7px 9px;
   cursor: pointer;
   color: var(--text);
@@ -349,7 +349,7 @@
   border: none;
   background: transparent;
   padding: 5px 12px;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
   font-weight: 500;
   font-size: 13px;

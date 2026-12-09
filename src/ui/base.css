@@ -44,7 +44,7 @@ svg {
 }
 ::-webkit-scrollbar-thumb {
   background: rgba(9, 30, 66, 0.2);
-  border-radius: 6px;
+  border-radius: 8px;
   border: 2px solid transparent;
   background-clip: content-box;
 }

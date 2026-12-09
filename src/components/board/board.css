@@ -15,7 +15,7 @@
 }
 .board::-webkit-scrollbar-track {
   background: rgba(0, 0, 0, 0.12);
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .board::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.45);
@@ -460,7 +460,7 @@
   text-align: left;
   border: none;
   background: none;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 6px 8px;
   cursor: pointer;
   font-size: 13px;
@@ -564,7 +564,7 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 5px;
+  border-radius: 7px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   flex-shrink: 0;
@@ -610,22 +610,9 @@
   }
 }
 
-/* ---------- Фон доски ---------- */
-.board-bg-btn {
-  gap: 7px;
-  padding: 0 10px 0 6px;
-}
-.board-bg-btn-swatch {
-  width: 22px;
-  height: 18px;
-  border-radius: var(--radius-btn);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
-  flex-shrink: 0;
-}
-
-.bg-dialog-body {
-  padding: 4px 20px 20px;
-  overflow-y: auto;
+/* ---------- Фон доски (в настройках доски) ---------- */
+.bg-picker .bg-dialog-label:first-child {
+  margin-top: 4px;
 }
 .bg-dialog-label {
   font-size: 12px;
@@ -691,12 +678,6 @@
   }
   .bg-tile {
     aspect-ratio: 1;
-  }
-  .board-bg-btn-label {
-    display: none;
-  }
-  .board-bg-btn {
-    padding: 0 7px;
   }
 }
 
@@ -841,4 +822,16 @@
   .auto-arrow {
     display: none;
   }
+}
+
+/* Фон в настройках доски — компактная сетка */
+.bg-picker .bg-grid {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+}
+.bg-picker .bg-tile {
+  aspect-ratio: 16 / 10;
+}
+.bg-picker .bg-tile-emoji {
+  font-size: 13px;
 }
