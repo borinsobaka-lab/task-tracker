@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T23:25:51.477Z",
+  "generatedAt": "2026-12-09T23:48:20.608Z",
   "items": [
     {
       "id": "022d32c7-58d7-40f3-a693-2a303bb6ceb1",
@@ -420,6 +420,7 @@
       "date": "2026-12-10",
       "start": "02:00",
       "durationMin": 60,
+      "done": true,
       "members": []
     },
     {
