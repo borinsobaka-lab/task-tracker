@@ -1,4 +1,4 @@
-// Шапка окна задачи: этап, тип (задача/встреча/блок), приоритет, крестик,
+// Шапка окна задачи: этап, тип (задача/встреча/блок), крестик,
 // отметка «выполнено», название и ряд кнопок «Участники / Даты / Чек-лист / Вложение»
 
 import { useEffect, useRef, useState } from 'react'
@@ -9,7 +9,6 @@ import type { IconProps } from '../../icons'
 import { IcoCheck, IcoChecklist, IcoClock, IcoMeeting, IcoPaperclip, IcoRecurring, IcoTimeBlock, IcoUserPlus } from '../../icons'
 import { CloseButton } from '../../ui'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { PriorityPicker } from './PriorityPicker'
 import { shownTitle, TITLE_DEBOUNCE_MS } from './cardUtils'
 
 export type CardActions = {
@@ -38,8 +37,6 @@ export function CardHeader({ card, onClose, actions }: { card: Card; onClose: ()
           ) : (
             <KindToggle card={card} />
           )}
-          {/* Приоритет по матрице — только у задач (не у встреч и блоков) */}
-          {isTask && <PriorityPicker card={card} />}
         </div>
         <CloseButton onClick={onClose} />
       </div>
@@ -117,9 +114,9 @@ function KindToggle({ card }: { card: Card }) {
   const current = card.kind ?? 'task'
   const setKind = (kind: CardKind) => {
     if (current === kind) return
-    // Блок личный: без участников, приоритета и зависимостей — его видит
+    // Блок личный: без участников и зависимостей — его видит
     // только автор, и он не попадает в чужие календари.
-    if (kind === 'block') store.updateCard(card.id, { kind, assigneeIds: [], priority: undefined, blockedBy: undefined, done: false })
+    if (kind === 'block') store.updateCard(card.id, { kind, assigneeIds: [], blockedBy: undefined, done: false })
     else store.updateCard(card.id, { kind })
   }
   return (

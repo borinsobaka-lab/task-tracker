@@ -106,10 +106,10 @@ export function setIdentityId(id: string | null): void {
   else localStorage.removeItem(LS.identity)
 }
 
-export type SavedView = 'board' | 'calendar' | 'matrix' | 'recurring' | 'notes'
+export type SavedView = 'board' | 'calendar' | 'recurring' | 'notes'
 export function getSavedView(): SavedView {
   const v = localStorage.getItem(LS.view)
-  return v === 'calendar' || v === 'matrix' || v === 'recurring' || v === 'notes' ? v : 'board'
+  return v === 'calendar' || v === 'recurring' || v === 'notes' ? v : 'board'
 }
 export function setSavedView(v: SavedView): void {
   localStorage.setItem(LS.view, v)
@@ -125,6 +125,20 @@ export function getBoardSel(): string {
 }
 export function setBoardSel(sel: string): void {
   localStorage.setItem('tt.boardSel', sel)
+  if (sel) pushRecentBoard(sel)
+}
+
+/** Недавно открытые доски на этом устройстве (свежие первыми) */
+export function getRecentBoards(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem('tt.recentBoards') ?? '[]')
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+function pushRecentBoard(id: string): void {
+  localStorage.setItem('tt.recentBoards', JSON.stringify([id, ...getRecentBoards().filter((x) => x !== id)].slice(0, 8)))
 }
 
 /** Сколько дней показывать в календаре: 1 / 3 / 7. По умолчанию — 3 на телефоне, 7 иначе. */

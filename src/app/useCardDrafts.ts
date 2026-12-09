@@ -4,7 +4,7 @@
 
 import { useRef, useState } from 'react'
 import type { BoardStore } from '../store'
-import type { Card, EisenhowerQuadrant, ID } from '../types'
+import type { Card, ID } from '../types'
 import { hasContent } from '../utils'
 
 /** Пустой черновик задачи (ничего не заполнено) — такой при закрытии удаляем. */
@@ -21,7 +21,6 @@ export function isEmptyDraft(card: Card): boolean {
     card.assigneeIds.length === 0 &&
     // Дату не проверяем: черновик, созданный кликом по календарю, получает дату
     // автоматически — без названия и прочего содержимого он всё равно «пустой».
-    !card.priority &&
     // Пустой черновик встречи тоже удаляем (тип задача/встреча не важен). Но если
     // встречу успели сделать повторяющейся (появился seriesId) — это уже не черновик.
     !card.seriesId &&
@@ -30,7 +29,6 @@ export function isEmptyDraft(card: Card): boolean {
 }
 
 export interface DraftOptions {
-  priority?: EisenhowerQuadrant
   /** Сразу поставить дату/время (клик по календарю) */
   schedule?: { date: string; start: string | null }
 }
@@ -48,7 +46,6 @@ export function useCardDrafts(store: BoardStore | null) {
     const col = store.columnsOf(boardId)[0]
     if (!col) return false
     const id = store.addCard(col.id, '')
-    if (opts.priority) store.updateCard(id, { priority: opts.priority })
     const s = opts.schedule
     if (s) {
       if (s.start) store.scheduleCard(id, s.date, s.start, 60)

@@ -30,10 +30,9 @@ export function makeInstance(seriesId: ID, s: Series, dateKey: string, ts: strin
   }
   if (s.createdBy) c.createdBy = s.createdBy
   if (s.kind !== 'meeting') {
-    // Чек-лист и приоритет регулярной задачи — из шаблона; галочки новое повторение
+    // Чек-лист регулярной задачи — из шаблона; галочки новое повторение
     // начинает со снятыми. id пунктов те же, что в шаблоне, — по ним сверяем правки.
     if (s.checklist) c.checklist = s.checklist.map((i) => ({ id: i.id, text: i.text, done: false, updatedAt: ts }))
-    if (s.priority) c.priority = s.priority
   }
   if (s.kind === 'meeting') {
     c.kind = 'meeting'
@@ -136,7 +135,7 @@ export function applySharedToInstances(d: BoardData, s: Series, sinceKey = ''): 
 // галочки чек-листа, комментарии и вложения. Выполненные повторения — история,
 // их не переписываем.
 
-export const SERIES_SHARED_KEYS = ['title', 'description', 'assigneeIds', 'boardId', 'priority', 'checklist'] as const
+export const SERIES_SHARED_KEYS = ['title', 'description', 'assigneeIds', 'boardId', 'checklist'] as const
 
 export function isTaskSeries(s: Series | undefined): s is Series {
   return !!s && !s.deleted && s.kind !== 'meeting'
@@ -160,7 +159,7 @@ export function mergeChecklist(tpl: ChecklistItem[], cur: ChecklistItem[], ts: s
 export const checklistKey = (list: ChecklistItem[]): string => JSON.stringify(list.map((i) => [i.id, i.text, !!i.done]))
 
 /**
- * Старые серии не хранили чек-лист и приоритет — они жили только в экземпляре.
+ * Старые серии не хранили чек-лист — они жили только в экземпляре.
  * Перед первой синхронизацией переносим их в шаблон из активного экземпляра,
  * чтобы правка в «Повторе» их не стёрла.
  */
@@ -171,7 +170,6 @@ export function adoptLegacyTemplate(d: BoardData, s: Series): void {
     .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
   const src = insts.filter((c) => !c.done).pop() ?? insts.pop()
   s.checklist = src ? checklistTemplate(src.checklist) : []
-  if (src?.priority) s.priority = src.priority
   touch(s)
 }
 
@@ -197,11 +195,6 @@ export function applySeriesToTaskInstances(d: BoardData, s: Series, exceptId?: I
       c.boardId = s.boardId
       ch = true
     }
-    if ((s.priority ?? '') !== (c.priority ?? '')) {
-      if (s.priority) c.priority = s.priority
-      else delete c.priority
-      ch = true
-    }
     if (s.checklist) {
       const merged = mergeChecklist(s.checklist, c.checklist, ts)
       if (checklistKey(merged) !== checklistKey(c.checklist)) {
@@ -221,8 +214,6 @@ export function syncTaskSeriesFromCard(d: BoardData, card: Card): void {
   s.description = card.description
   s.assigneeIds = [...card.assigneeIds]
   s.boardId = card.boardId
-  if (card.priority) s.priority = card.priority
-  else delete s.priority
   s.checklist = checklistTemplate(card.checklist)
   touch(s)
   applySeriesToTaskInstances(d, s, card.id)

@@ -295,77 +295,16 @@ test('комментарии: добавление, бейдж, правка и 
 test('мобильная навигация: разделы в нижнем меню', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 })
   await createIdentity(page)
-  // Верхние табы скрыты, снизу — навигация из 5 разделов
+  // Верхние табы скрыты, снизу — навигация из 4 разделов
   await expect(page.locator('.view-tabs')).toBeHidden()
   await expect(page.locator('.bottom-nav')).toBeVisible()
-  await expect(page.locator('.bottom-nav-item:not(.bottom-nav-add)')).toHaveCount(5)
+  await expect(page.locator('.bottom-nav-item:not(.bottom-nav-add)')).toHaveCount(4)
   // В шапке — название текущего раздела
   await expect(page.locator('.header-title-mobile')).toHaveText('Доска')
   // Переключаемся на «Календарь» через нижнее меню
   await page.locator('.bottom-nav-item', { hasText: 'Календарь' }).click()
   await expect(page.locator('.cal-view-select')).toBeVisible()
   await expect(page.locator('.header-title-mobile')).toHaveText('Календарь')
-})
-
-test('доска: сортировка колонки по приоритету', async ({ page }) => {
-  await createIdentity(page)
-  const col = page.locator('.board-col').first()
-  const addCard = async (title: string) => {
-    await col.getByText('Добавить карточку').click()
-    await col.locator('textarea').fill(title)
-    await page.keyboard.press('Enter')
-    await page.keyboard.press('Escape')
-  }
-  await addCard('Без приоритета')
-  await addCard('Низкий')
-  await addCard('Высокий')
-
-  const setPrio = async (title: string, idx: number) => {
-    await page.locator('.board-card-title-text', { hasText: title }).click()
-    await page.locator('.cm-prio-btn').click()
-    await page.locator('.cm-prio-item').nth(idx).click()
-    await page.keyboard.press('Escape')
-  }
-  await setPrio('Высокий', 0) // q1 — срочно и важно
-  await setPrio('Низкий', 3) // q4 — не срочно, не важно
-  // «Без приоритета» остаётся без приоритета
-
-  // Сортируем колонку по приоритету
-  await col.locator('.col-menu-wrap .icon-btn').click()
-  await page.getByRole('menuitem', { name: 'Сортировать по приоритету' }).click()
-
-  // Порядок: высший приоритет → низший → без приоритета
-  const titles = col.locator('.board-card-title-text')
-  await expect(titles.nth(0)).toHaveText('Высокий')
-  await expect(titles.nth(1)).toHaveText('Низкий')
-  await expect(titles.nth(2)).toHaveText('Без приоритета')
-})
-
-test('доска: приоритет показывается полосой слева, а не точкой', async ({ page }) => {
-  await createIdentity(page)
-  const col = page.locator('.board-col').first()
-  const addCard = async (title: string) => {
-    await col.getByText('Добавить карточку').click()
-    await col.locator('textarea').fill(title)
-    await page.keyboard.press('Enter')
-    await page.keyboard.press('Escape')
-  }
-  await addCard('Красная задача')
-  await addCard('Серая задача')
-
-  // Ставим «Красной задаче» приоритет q1 (красный)
-  await page.locator('.board-card-title-text', { hasText: 'Красная задача' }).click()
-  await page.locator('.cm-prio-btn').click()
-  await page.locator('.cm-prio-item').nth(0).click()
-  await page.keyboard.press('Escape')
-
-  // Точек приоритета нет — приоритет показан цветной меткой над названием (как в Trello)
-  await expect(page.locator('.card-prio-dot')).toHaveCount(0)
-  const red = page.locator('.board-card', { hasText: 'Красная задача' })
-  await expect(red.locator('.card-label')).toHaveText('Срочно и важно')
-  expect(await red.evaluate((el) => getComputedStyle(el).getPropertyValue('--prio-color').trim())).toBe('#ef4444')
-  // Без приоритета — метки нет
-  await expect(page.locator('.board-card', { hasText: 'Серая задача' }).locator('.card-label')).toHaveCount(0)
 })
 
 test('повтор: описание одной строкой и новый крестик в редакторе', async ({ page }) => {
@@ -400,7 +339,7 @@ test('Trello-вид: панель разделов снизу не меняет 
   // Панель разделов прижата к низу экрана и не «скачет» при смене раздела
   const box = await dock.boundingBox()
   expect(box!.y).toBeGreaterThan(600)
-  await expect(dock.getByRole('button')).toHaveCount(5)
+  await expect(dock.getByRole('button')).toHaveCount(4)
   await dock.getByRole('button', { name: 'Календарь' }).click()
   expect((await dock.boundingBox())!.width).toBeCloseTo(box!.width, 0)
   await dock.getByRole('button', { name: 'Доска' }).click()
@@ -474,26 +413,6 @@ test('мобильная карточка задачи — на весь экр�
   expect(await page.locator('.cm-main > .cm-section').first().evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('8px')
   await page.locator('.modal-close').click()
   await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeHidden()
-})
-
-test('быстрое добавление: приоритет и статус применяются', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 780 })
-  await createIdentity(page)
-  await page.locator('.bottom-nav-add').click()
-  await page.locator('.qa-title').fill('Срочная')
-  // приоритет q1 (красный)
-  await page.locator('.qa-chip', { hasText: 'Приоритет' }).click()
-  await page.locator('.qa-pop-item', { hasText: 'Срочно и важно' }).click()
-  // статус «В работе»
-  await page.locator('.qa-chip', { hasText: 'Нужно сделать' }).click()
-  await page.locator('.qa-pop-item', { hasText: 'В работе' }).click()
-  await page.locator('.qa-send').click()
-  // карточка в колонке «В работе», с меткой приоритета q1 (красная)
-  const doingCol = page.locator('.board-col', { hasText: 'В работе' })
-  const card = doingCol.locator('.board-card', { hasText: 'Срочная' })
-  await expect(card).toBeVisible()
-  await expect(card.locator('.card-label')).toHaveText('Срочно и важно')
-  expect(await card.evaluate((el) => getComputedStyle(el).getPropertyValue('--prio-color').trim())).toBe('#ef4444')
 })
 
 test('мобильный календарь запоминает свёрнутую панель «Без даты»', async ({ page }) => {
@@ -825,11 +744,11 @@ test('фильтры: несколько досок сразу и запомин
     ['c1', 'Задача Беты', 1, 'anya'],
     ['c2', 'Задача Гаммы', 2, 'boris'],
   ])
-  // На доске открыта одна доска — табы досок проверяем в матрице
-  await page.locator('.view-tabs').getByRole('button', { name: 'Матрица' }).click()
+  // На доске открыта одна доска — табы досок проверяем в календаре
+  await page.locator('.view-tabs').getByRole('button', { name: 'Календарь' }).click()
   const tabs = page.locator('.project-tabs')
-  const card = (t: string) => page.locator('.eis-card-body', { hasText: t })
-  await expect(page.locator('.eis-card-body')).toHaveCount(3)
+  const card = (t: string) => page.locator('.cal-side-card', { hasText: t })
+  await expect(page.locator('.cal-side-card')).toHaveCount(3)
 
   await tabs.getByRole('button', { name: 'Альфа' }).click()
   await tabs.getByRole('button', { name: 'Бета' }).click()
@@ -839,7 +758,7 @@ test('фильтры: несколько досок сразу и запомин
   await expect(tabs.getByRole('button', { name: 'Все' })).toHaveAttribute('aria-pressed', 'false')
 
   await page.locator('.member-filter-btn[title^="Аня"]').click()
-  await expect(page.locator('.eis-card-body')).toHaveCount(1)
+  await expect(page.locator('.cal-side-card')).toHaveCount(1)
   await expect(card('Задача Беты')).toBeVisible()
 
   // Перезаходим — фильтры на месте
@@ -849,12 +768,12 @@ test('фильтры: несколько досок сразу и запомин
   await expect(tabs.getByRole('button', { name: 'Бета' })).toHaveAttribute('aria-pressed', 'true')
   await expect(tabs.getByRole('button', { name: 'Гамма' })).toHaveAttribute('aria-pressed', 'false')
   await expect(page.locator('.member-filter-btn[title^="Аня"]')).toHaveClass(/active/)
-  await expect(page.locator('.eis-card-body')).toHaveCount(1)
+  await expect(page.locator('.cal-side-card')).toHaveCount(1)
 
   await page.locator('.member-filter-btn[title^="Аня"]').click()
-  await expect(page.locator('.eis-card-body')).toHaveCount(2)
+  await expect(page.locator('.cal-side-card')).toHaveCount(2)
   await tabs.getByRole('button', { name: 'Все' }).click()
-  await expect(page.locator('.eis-card-body')).toHaveCount(3)
+  await expect(page.locator('.cal-side-card')).toHaveCount(3)
 })
 
 test('быстрый запуск: доска сразу из копии на устройстве, свежие данные — в фоне', async ({ page }) => {
@@ -1086,9 +1005,9 @@ test('доски: открыта одна доска, выбор запомин�
   await expect(page.locator('.board-pick-btn')).toContainText('Бета')
   await expect(page.locator('.board-card')).toHaveCount(2)
 
-  await page.locator('.view-tabs').getByRole('button', { name: 'Матрица' }).click()
+  await page.locator('.view-tabs').getByRole('button', { name: 'Календарь' }).click()
   await expect(page.locator('.project-tabs')).toBeVisible()
-  await expect(page.locator('.eis-card-body')).toHaveCount(3)
+  await expect(page.locator('.cal-side-card')).toHaveCount(3)
 })
 
 test('этапы доски: добавить, переименовать, переставить и удалить', async ({ page }) => {
@@ -1168,18 +1087,16 @@ test('доску создаёт любой участник и выбирает,
   await page.keyboard.press('Escape')
   await expect(page.locator('.board-col', { hasText: 'В работе' }).locator('.board-card', { hasText: 'Этап марафона' })).toBeVisible()
 
-  // В календаре и матрице задача видна с аватаркой доски
+  // В календаре задача видна с аватаркой доски
   await page.locator('.view-tabs').getByRole('button', { name: 'Календарь' }).click()
   await expect(page.locator('.cal-side-card', { hasText: 'Этап марафона' }).locator('.project-avatar img')).toBeVisible()
-  await page.locator('.view-tabs').getByRole('button', { name: 'Матрица' }).click()
-  await expect(page.locator('.eis-card-body', { hasText: 'Этап марафона' }).locator('.project-avatar img')).toBeVisible()
 
   // Ане доска и её задачи не видны
   await page.waitForTimeout(1500)
   await page.evaluate(() => localStorage.setItem('tt.identity', 'anya'))
   await page.reload()
-  await expect(page.locator('.eis-card-body', { hasText: 'Задача Альфы' })).toBeVisible()
-  await expect(page.locator('.eis-card-body', { hasText: 'Этап марафона' })).toHaveCount(0)
+  await expect(page.locator('.cal-side-card', { hasText: 'Задача Альфы' })).toBeVisible()
+  await expect(page.locator('.cal-side-card', { hasText: 'Этап марафона' })).toHaveCount(0)
 
   // Аня тоже может создать доску; Бориса добавляет участником
   await page.locator('.view-tabs').getByRole('button', { name: 'Доска' }).click()
@@ -1227,8 +1144,8 @@ test('доска: настройка участников и удаление в
   await page.getByRole('button', { name: 'Настроить доску' }).click()
   await page.getByRole('dialog', { name: 'Настройки доски' }).getByRole('button', { name: 'Удалить' }).click()
   await expect(page.locator('.board-pick-btn')).toContainText('Альфа')
-  await page.locator('.view-tabs').getByRole('button', { name: 'Матрица' }).click()
-  await expect(page.locator('.eis-card-body', { hasText: 'Задача спринта' })).toHaveCount(0)
+  await page.locator('.view-tabs').getByRole('button', { name: 'Календарь' }).click()
+  await expect(page.locator('.cal-side-card', { hasText: 'Задача спринта' })).toHaveCount(0)
 })
 
 test('задачу можно перенести на другую доску из карточки', async ({ page }) => {
@@ -1284,74 +1201,24 @@ test('старые данные: проекты становятся доска�
   expect(raw).not.toContain('tgGroupId')
 })
 
-test('фильтр по приоритету: на доске и в других разделах остаются задачи выбранных приоритетов', async ({ page }) => {
+test('фильтры доски: кнопка «Фильтры» справа, внутри — ответственные', async ({ page }) => {
   await seedBoards(page, ['Альфа'], [
-    ['c0', 'Срочная', 0, 'boris'],
-    ['c1', 'Плановая', 0, 'boris'],
-    ['c2', 'Без приоритета', 0, 'boris'],
+    ['c0', 'Задача Бориса', 0, 'boris'],
+    ['c1', 'Задача Ани', 0, 'anya'],
   ])
-  await page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem('tt.local.data')!)
-    data.cards.c0.priority = 'q1'
-    data.cards.c1.priority = 'q2'
-    localStorage.setItem('tt.local.data', JSON.stringify(data))
-    localStorage.setItem('tt.local.rev', String(Number(localStorage.getItem('tt.local.rev') ?? '1') + 1))
-  })
-  await page.reload()
-  const card = (t: string) => page.locator('.board-card', { hasText: t })
-  const pop = page.locator('.prio-filter-pop')
-  // На доске фильтры — в кнопке «Фильтры» справа
   const filters = page.locator('.board-filters-btn')
   const fpop = page.locator('.board-filters-pop')
-  await expect(page.locator('.board-card')).toHaveCount(3)
-  await expect(page.locator('.subheader-board .prio-filter-btn')).toHaveCount(0)
+  await expect(page.locator('.board-card')).toHaveCount(2)
   await expect(page.locator('.subheader-board .member-filter-btn')).toHaveCount(0)
-
   await filters.click()
-  await fpop.getByRole('menuitemcheckbox', { name: 'Срочно и важно' }).click()
-  await expect(page.locator('.board-card')).toHaveCount(1)
-  await expect(card('Срочная')).toBeVisible()
-
-  await fpop.getByRole('menuitemcheckbox', { name: 'Без приоритета' }).click()
-  await expect(page.locator('.board-card')).toHaveCount(2)
-  await expect(card('Без приоритета')).toBeVisible()
-  await expect(filters).toContainText('2')
-  await page.keyboard.press('Escape')
-
-  await page.reload()
-  await expect(page.locator('.board-card')).toHaveCount(2)
-
-  // Один приоритет — новая карточка создаётся сразу с ним и не пропадает
-  await filters.click()
-  await fpop.getByRole('menuitemcheckbox', { name: 'Без приоритета' }).click()
-  await expect(page.locator('.board-card')).toHaveCount(1)
-  await page.keyboard.press('Escape')
-  await page.getByText('Добавить карточку').first().click()
-  await page.locator('textarea').first().fill('Новая важная')
-  await page.keyboard.press('Enter')
-  await expect(card('Новая важная')).toBeVisible()
-  await expect(page.locator('.board-card')).toHaveCount(2)
-
-  await page.locator('.view-tabs').getByRole('button', { name: 'Матрица' }).click()
-  await expect(page.locator('.prio-filter-btn')).toContainText('Срочно и важно')
-  await expect(page.locator('.eis-card')).toHaveCount(2)
-  await expect(page.locator('.eis-card', { hasText: 'Плановая' })).toHaveCount(0)
-
-  await page.locator('.prio-filter-btn').click()
-  await pop.getByRole('button', { name: 'Показать все' }).click()
-  await expect(page.locator('.eis-card')).toHaveCount(4)
-  await page.locator('.view-tabs').getByRole('button', { name: 'Доска' }).click()
-  await expect(filters).not.toHaveClass(/active/)
-  await expect(page.locator('.board-card')).toHaveCount(4)
-
-  // Ответственные — в том же меню
-  await filters.click()
+  await expect(fpop.getByText('Приоритет')).toHaveCount(0)
   await fpop.getByRole('menuitemcheckbox', { name: 'Аня' }).click()
-  await expect(page.locator('.board-card')).toHaveCount(0)
+  await expect(page.locator('.board-card')).toHaveCount(1)
+  await expect(page.locator('.board-card', { hasText: 'Задача Ани' })).toBeVisible()
+  await expect(filters).toContainText('1')
   await fpop.getByRole('button', { name: 'Сбросить фильтры' }).click()
-  await expect(page.locator('.board-card')).toHaveCount(4)
+  await expect(page.locator('.board-card')).toHaveCount(2)
 })
-
 test('календарь: будущие повторения регулярной задачи видны заранее', async ({ page }) => {
   await createIdentity(page)
   await page.getByRole('button', { name: 'Повтор' }).click()
@@ -1591,20 +1458,27 @@ test('уведомления: события задачи и @-упоминан�
   await expect(page.locator('.notif-badge')).toHaveText('2')
   await expect(page.locator('.notif-toast').first()).toBeVisible()
   await bell.click()
-  const rows = page.locator('.notif-row')
-  await expect(rows).toHaveCount(2)
-  await expect(rows.filter({ hasText: 'упомянул(а) вас в комментарии' })).toContainText('Посмотри, @Борис')
-  await expect(rows.filter({ hasText: 'сменил(а) этап' })).toContainText('Нужно сделать → В работе')
-  await expect(rows.first()).toContainText('Аня')
+  // Как в Trello: одна группа на задачу — превью карточки, «ДОСКА: этап» и события
+  const group = page.locator('.notif-group')
+  await expect(group).toHaveCount(1)
+  await expect(group.locator('.notif-card-title')).toHaveText('Задача Бориса')
+  await expect(group.locator('.notif-card-where')).toHaveText('Альфа: В работе')
+  await expect(group.locator('.notif-event')).toHaveCount(2)
+  await expect(group.locator('.notif-event-actor')).toHaveText('Аня') // автор один — имя один раз
+  await expect(group.locator('.notif-event').filter({ hasText: 'Упомянул(а) вас в комментарии' })).toContainText('Посмотри, @Борис')
+  await expect(group).toContainText('Карточка перемещена в колонку «В работе»')
 
-  // Клик открывает задачу и отмечает прочитанным
-  await rows.filter({ hasText: 'сменил(а) этап' }).click()
+  // Клик по превью открывает задачу и отмечает уведомления задачи прочитанными
+  await group.locator('.notif-card').click()
   await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
-  await expect(page.locator('.notif-badge')).toHaveText('1')
-  await page.getByRole('dialog').locator('.modal-close').click()
-  await bell.click()
-  await page.getByRole('button', { name: 'Прочитать все' }).click()
   await expect(page.locator('.notif-badge')).toHaveCount(0)
+  await page.getByRole('dialog').locator('.modal-close').click()
+  // Только непрочитанные — пусто; выключаем переключатель — группа снова видна
+  await bell.click()
+  await expect(page.locator('.notif-group')).toHaveCount(0)
+  await page.getByRole('switch', { name: 'Показывать только непрочитанные' }).click()
+  await expect(page.locator('.notif-group')).toHaveCount(1)
+  await expect(page.locator('.notif-group-dot')).toHaveCount(0)
 })
 
 test('доска: в длинной колонке карточки не сжимаются и не наезжают друг на друга', async ({ page }) => {
@@ -1613,9 +1487,8 @@ test('доска: в длинной колонке карточки не сжи�
   await seedBoards(page, ['Альфа'], cards)
   await page.evaluate(() => {
     const d = JSON.parse(localStorage.getItem('tt.local.data')!)
-    for (const c of Object.values(d.cards) as { done?: boolean; priority?: string }[]) {
+    for (const c of Object.values(d.cards) as { done?: boolean }[]) {
       c.done = true
-      c.priority = 'q1'
     }
     localStorage.setItem('tt.local.data', JSON.stringify(d))
     localStorage.setItem('tt.local.rev', String(Number(localStorage.getItem('tt.local.rev') ?? '1') + 1))
@@ -1628,4 +1501,48 @@ test('доска: в длинной колонке карточки не сжи�
     expect(rects[i].sh).toBeLessThanOrEqual(Math.ceil(rects[i].h) + 1) // содержимое помещается в карточку
     if (i) expect(rects[i].top).toBeGreaterThanOrEqual(rects[i - 1].bottom) // не наезжает на предыдущую
   }
+})
+
+test('доска: длинное название этапа переносится, кнопки и поля — потолще', async ({ page }) => {
+  await seedBoards(page, ['Альфа'], [['c0', 'Задача', 0, 'boris']])
+  const col = page.locator('.board-col').first()
+  await col.locator('.board-col-title').click()
+  await col.locator('.board-col-title-input').fill('Очень длинное название этапа, которое не помещается в одну строку')
+  await page.keyboard.press('Enter')
+  const title = col.locator('.board-col-title')
+  const h = await title.evaluate((el) => el.getBoundingClientRect().height)
+  expect(h).toBeGreaterThan(30) // две строки и больше
+  expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  // Карточки начинаются под названием, а не поверх него
+  const titleBottom = await title.evaluate((el) => el.getBoundingClientRect().bottom)
+  const cardTop = await col.locator('.board-card').first().evaluate((el) => el.getBoundingClientRect().top)
+  expect(cardTop).toBeGreaterThanOrEqual(titleBottom)
+  expect(Number(await page.locator('.app-header .view-tabs button').first().evaluate((el) => getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(600)
+})
+
+test('выбор доски: повторное нажатие на «Доску» открывает окно с плитками досок', async ({ page }) => {
+  await seedBoards(page, ['Альфа', 'Бета', 'Гамма'], [['c0', 'Задача Беты', 1, 'boris']])
+  await page.setViewportSize({ width: 390, height: 780 })
+  const nav = page.locator('.bottom-nav-item', { hasText: 'Доска' })
+  // Уже на доске — открывается окно выбора
+  await nav.click()
+  const dlg = page.getByRole('dialog', { name: 'Выбор доски' })
+  await expect(dlg).toBeVisible()
+  await expect(dlg.locator('.bsw-tile')).toHaveCount(3)
+  // Отмечаем «Гамму» звёздочкой — появляется раздел «Отмеченные»
+  await dlg.locator('.bsw-tile', { hasText: 'Гамма' }).getByRole('button', { name: 'Отметить доску' }).click()
+  await expect(dlg.getByText('Отмеченные')).toBeVisible()
+  // Поиск
+  await dlg.getByPlaceholder('Поиск досок').fill('бет')
+  await expect(dlg.locator('.bsw-tile')).toHaveCount(1)
+  await dlg.locator('.bsw-tile-main', { hasText: 'Бета' }).click()
+  await expect(dlg).toBeHidden()
+  await expect(page.locator('.board-card', { hasText: 'Задача Беты' })).toBeVisible()
+  // Из другого раздела «Доска» сразу открывает последнюю доску, без окна
+  await page.locator('.bottom-nav-item', { hasText: 'Календарь' }).click()
+  await nav.click()
+  await expect(page.locator('.board-card', { hasText: 'Задача Беты' })).toBeVisible()
+  await expect(dlg).toHaveCount(0)
+  await nav.click()
+  await expect(dlg.getByText('Недавние')).toBeVisible()
 })

@@ -1,6 +1,6 @@
 // Публичный интерфейс хранилища, разбитый по сущностям.
 
-import type { AppNotification, Attachment, AutomationRule, BoardData, Card, CardKind, ChecklistItem, Column, CustomBoard, EisenhowerQuadrant, ID, Member, Mirror, Note, RecurrenceRule, Series } from '../types'
+import type { AppNotification, Attachment, AutomationRule, BoardData, Card, CardKind, ChecklistItem, Column, CustomBoard, ID, Member, Mirror, Note, RecurrenceRule, Series } from '../types'
 import type { SyncStatus } from './syncEngine'
 
 export interface SeriesInput {
@@ -16,8 +16,6 @@ export interface SeriesInput {
   durationMin?: number
   /** Пункты чек-листа (без отметок). Не передан — чек-лист серии не меняется. */
   checklist?: { id: ID; text: string }[]
-  /** Приоритет. Не передан (нет ключа) — не меняется; undefined — снять. */
-  priority?: EisenhowerQuadrant
 }
 
 /** Элемент этапа доски: задача или её зеркало (id элемента — id зеркала) */
@@ -56,7 +54,7 @@ export interface StoreCore {
 /** Участники */
 export interface MemberActions {
   addMember(name: string, color: string, email?: string): Member
-  updateMember(id: ID, patch: Partial<Pick<Member, 'name' | 'color' | 'sleepUntil' | 'avatar' | 'filters' | 'email'>>): void
+  updateMember(id: ID, patch: Partial<Pick<Member, 'name' | 'color' | 'sleepUntil' | 'avatar' | 'filters' | 'email' | 'starredBoards'>>): void
   archiveMember(id: ID): void
 }
 
@@ -93,7 +91,7 @@ export interface ColumnActions {
   deleteColumn(id: ID): void
   setColumnColor(id: ID, color: string | undefined): void
   /** Разовая сортировка карточек колонки (порядок сохраняется в cardIds) */
-  sortColumn(id: ID, by: 'due' | 'created' | 'priority'): void
+  sortColumn(id: ID, by: 'due' | 'created'): void
 }
 
 /** Карточки: поля, чек-лист, комментарии, календарь, зависимости, вложения */
@@ -107,8 +105,6 @@ export interface CardActions {
   moveCardToBoard(id: ID, boardId: ID): void
   /** Отметить выполненной/невыполненной (колонка не меняется) */
   setCardDone(id: ID, done: boolean): void
-  /** Приоритет по матрице Эйзенхауэра (undefined — снять с матрицы) */
-  setPriority(id: ID, priority: EisenhowerQuadrant | undefined): void
   addChecklistItem(cardId: ID, text: string): void
   updateChecklistItem(cardId: ID, itemId: ID, patch: Partial<ChecklistItem>): void
   removeChecklistItem(cardId: ID, itemId: ID): void

@@ -1,27 +1,64 @@
-// Колокольчик в шапке: число непрочитанных и список уведомлений.
-// Клик по уведомлению открывает задачу и отмечает его прочитанным.
+// Колокольчик в шапке и панель уведомлений, как в Trello: уведомления собраны
+// по задачам. У группы — превью карточки (название, срок, отметка «выполнено»),
+// полоса цвета доски «ДОСКА: этап» и события с автором и датой. Свежие события
+// видны сразу, старые — по кнопке «Показать предыдущую активность карточки».
 
+import { useState } from 'react'
 import { useBoard } from '../../store'
-import type { AppNotification, ID } from '../../types'
-import { describeNotification } from '../../notifications'
-import { IcoBell } from '../../icons'
+import type { AppNotification, Card, ID, Member } from '../../types'
+import { eventLine } from '../../notifications'
+import { boardAccentOf } from '../../boardBackgrounds'
+import { fmtDayMonth, parseDateKey, toDateKey } from '../../utils'
+import { IcoBell, IcoCheckCircle, IcoChevronDown, IcoClock } from '../../icons'
 import { Avatar } from '../Avatar'
-import { Button, IconButton, Popover, useAnchoredPopover } from '../../ui'
-import { fmtAgo } from './format'
+import { IconButton, Popover, Switch, useAnchoredPopover } from '../../ui'
+import { fmtEventTime } from './format'
 import './notifications.css'
 
-const WIDTH = 380
+const WIDTH = 440
+/** Сколько последних событий группы видно сразу */
+const VISIBLE = 3
+const LS_UNREAD_ONLY = 'tt.notifUnreadOnly'
+
+interface Group {
+  cardId: ID
+  items: AppNotification[] // новые первыми
+  unread: boolean
+}
 
 export function NotificationBell({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
   const store = useBoard()
   const pop = useAnchoredPopover(WIDTH)
   const unread = store.unreadCount
-  const list = store.notifications.slice(0, 100)
+  const [unreadOnly, setUnreadOnlyState] = useState(() => localStorage.getItem(LS_UNREAD_ONLY) !== '0')
+  const setUnreadOnly = (v: boolean) => {
+    localStorage.setItem(LS_UNREAD_ONLY, v ? '1' : '0')
+    setUnreadOnlyState(v)
+  }
 
-  const open = (n: AppNotification) => {
-    if (!store.isRead(n)) store.markNotificationsRead([n.id])
+  // Группы по задачам, свежие сверху
+  const groups: Group[] = []
+  const byCard = new Map<ID, Group>()
+  for (const n of store.notifications.slice(0, 300)) {
+    let g = byCard.get(n.cardId)
+    if (!g) {
+      g = { cardId: n.cardId, items: [], unread: false }
+      byCard.set(n.cardId, g)
+      groups.push(g)
+    }
+    g.items.push(n)
+    if (!store.isRead(n)) g.unread = true
+  }
+  const shown = unreadOnly ? groups.filter((g) => g.unread) : groups
+
+  const markGroup = (g: Group) => {
+    const ids = g.items.filter((n) => !store.isRead(n)).map((n) => n.id)
+    if (ids.length) store.markNotificationsRead(ids)
+  }
+  const open = (g: Group) => {
+    markGroup(g)
     pop.close()
-    onOpenCard(n.cardId)
+    onOpenCard(g.cardId)
   }
 
   return (
@@ -39,17 +76,25 @@ export function NotificationBell({ onOpenCard }: { onOpenCard: (id: ID) => void 
         <Popover ref={pop.panelRef} pos={pop.pos} className="notif-panel" role="dialog" style={{ width: WIDTH }}>
           <div className="notif-panel-head">
             <span className="notif-panel-title">Уведомления</span>
-            {unread > 0 && (
-              <Button variant="ghost" size="sm" onClick={() => store.markNotificationsRead('all')}>
-                Прочитать все
-              </Button>
-            )}
+            <label className="notif-unread-only">
+              <span>Только непрочитанные</span>
+              <Switch checked={unreadOnly} onChange={setUnreadOnly} label="Показывать только непрочитанные" />
+            </label>
+          </div>
+          <div className="notif-panel-sub">
+            <button type="button" className="notif-mark-all" disabled={unread === 0} onClick={() => store.markNotificationsRead('all')}>
+              Отметить все как прочитанное
+            </button>
           </div>
           <div className="notif-list">
-            {list.length === 0 ? (
-              <div className="notif-empty muted">Пока ничего нет. Здесь появятся события задач, где вы ответственный, и упоминания.</div>
+            {shown.length === 0 ? (
+              <div className="notif-empty muted">
+                {unreadOnly && groups.length > 0
+                  ? 'Непрочитанных уведомлений нет.'
+                  : 'Пока ничего нет. Здесь появятся события задач, где вы ответственный, и упоминания.'}
+              </div>
             ) : (
-              list.map((n) => <NotificationRow key={n.id} n={n} onClick={() => open(n)} />)
+              shown.map((g) => <NotificationGroup key={g.cardId} g={g} onOpen={() => open(g)} onMarkRead={() => markGroup(g)} />)
             )}
           </div>
         </Popover>
@@ -58,25 +103,97 @@ export function NotificationBell({ onOpenCard }: { onOpenCard: (id: ID) => void 
   )
 }
 
-function NotificationRow({ n, onClick }: { n: AppNotification; onClick: () => void }) {
+function NotificationGroup({ g, onOpen, onMarkRead }: { g: Group; onOpen: () => void; onMarkRead: () => void }) {
   const store = useBoard()
-  const actor = store.data.members.find((m) => m.id === n.actorId)
-  const card = store.data.cards[n.cardId]
-  const unread = !store.isRead(n)
-  const title = card && !card.deleted ? card.title.trim() || n.cardTitle : n.cardTitle
+  const [expanded, setExpanded] = useState(false)
+  const live = store.data.cards[g.cardId]
+  const card = live && !live.deleted ? live : undefined
+  const title = card?.title.trim() || g.items[0].cardTitle || 'Без названия'
+  const board = card ? store.allBoards.find((b) => b.id === card.boardId) : undefined
+  const column = card ? store.data.columns.find((c) => c.id === card.columnId) : undefined
+  const accent = boardAccentOf((k) => store.boardBackground(k), card?.boardId ?? '')
+  const meeting = card?.kind === 'meeting'
+
+  // Старые события ниже; показываем последние VISIBLE (в хронологическом порядке)
+  const hidden = expanded ? 0 : Math.max(0, g.items.length - VISIBLE)
+  const events = g.items.slice(0, g.items.length - hidden).reverse()
+
   return (
-    <button type="button" className={'notif-row' + (unread ? ' unread' : '')} onClick={onClick}>
-      <span className="notif-row-avatar">{actor ? <Avatar member={actor} size="sm" /> : <span className="notif-row-sys"><IcoBell size={16} /></span>}</span>
-      <span className="notif-row-body">
-        <span className="notif-row-line">
-          {actor && <b>{actor.name} </b>}
-          {describeNotification(n, card?.kind === 'meeting')}
+    <div className={'notif-group' + (g.unread ? ' unread' : '')}>
+      <div className="notif-group-box">
+        <button
+          type="button"
+          className={'notif-card' + (accent.light ? ' light' : '')}
+          style={{ ['--acc' as string]: accent.css }}
+          onClick={onOpen}
+          disabled={!card}
+          title={card ? 'Открыть задачу' : 'Задача удалена'}
+        >
+          <span className={'notif-card-face' + (card?.done ? ' done' : '')}>
+            <span className="notif-card-title">
+              {card?.done && <IcoCheckCircle size={18} className="notif-card-check" />}
+              {title}
+            </span>
+            {card?.date && <DueBadge card={card} />}
+            {!card && <span className="notif-card-deleted">Задача удалена</span>}
+          </span>
+          {card && (
+            <span className="notif-card-where">
+              <b>{board?.name ?? 'Доска'}:</b> {column?.title ?? '—'}
+            </span>
+          )}
+        </button>
+        <div className="notif-events">
+          {hidden > 0 && (
+            <button type="button" className="notif-more" onClick={() => setExpanded(true)}>
+              <IcoChevronDown size={16} /> Показать предыдущую активность карточки ({hidden})
+            </button>
+          )}
+          {events.map((n, i) => (
+            <EventRow key={n.id} n={n} meeting={meeting} sameActorAsPrev={i > 0 && events[i - 1].actorId === n.actorId} />
+          ))}
+        </div>
+      </div>
+      {g.unread ? (
+        <button type="button" className="notif-group-dot" onClick={onMarkRead} aria-label="Отметить прочитанным" title="Отметить прочитанным" />
+      ) : (
+        <span className="notif-group-dot-ph" />
+      )}
+    </div>
+  )
+}
+
+function EventRow({ n, meeting, sameActorAsPrev }: { n: AppNotification; meeting: boolean; sameActorAsPrev: boolean }) {
+  const store = useBoard()
+  const actor: Member | undefined = store.data.members.find((m) => m.id === n.actorId)
+  const { line, quote } = eventLine(n, meeting)
+  const unread = !store.isRead(n)
+  return (
+    <div className={'notif-event' + (unread ? ' unread' : '') + (sameActorAsPrev ? ' cont' : '')}>
+      <span className="notif-event-avatar">{actor && !sameActorAsPrev ? <Avatar member={actor} size="sm" /> : null}</span>
+      <span className="notif-event-body">
+        {actor && !sameActorAsPrev && <span className="notif-event-actor">{actor.name}</span>}
+        <span className="notif-event-line">
+          {line} <span className="notif-event-time">{fmtEventTime(n.updatedAt)}</span>
         </span>
-        <span className="notif-row-card">{title || 'Без названия'}</span>
-        {n.text && <span className="notif-row-text">{n.text}</span>}
-        <span className="notif-row-time">{fmtAgo(n.updatedAt)}</span>
+        {quote && <span className="notif-event-quote">{quote}</span>}
       </span>
-      {unread && <span className="notif-row-dot" aria-label="Новое" />}
-    </button>
+    </div>
+  )
+}
+
+/** Срок на превью карточки: просрочен — красный, сегодня/завтра — жёлтый, выполнена — зелёный */
+function DueBadge({ card }: { card: Card }) {
+  const today = toDateKey(new Date())
+  const tomorrow = toDateKey(new Date(Date.now() + 864e5))
+  const end = card.endDate ?? card.date!
+  const tone = card.done ? 'done' : end < today ? 'overdue' : end <= tomorrow ? 'soon' : ''
+  let label = fmtDayMonth(parseDateKey(card.date!))
+  if (card.endDate) label += ` – ${fmtDayMonth(parseDateKey(card.endDate))}`
+  if (card.start) label += `, ${card.start}`
+  return (
+    <span className={'notif-due' + (tone ? ' ' + tone : '')}>
+      <IcoClock size={14} /> {label}
+    </span>
   )
 }

@@ -32,6 +32,18 @@ select {
   font-size: inherit;
   color: inherit;
 }
+/* Кнопки и поля — потолще обычного текста, чтобы легче читалось */
+button {
+  font-weight: 600;
+}
+input,
+select {
+  font-weight: 500;
+}
+input::placeholder,
+textarea::placeholder {
+  font-weight: 400;
+}
 
 /* Иконки — ровное выравнивание по строке */
 svg {

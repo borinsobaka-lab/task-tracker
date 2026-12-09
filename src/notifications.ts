@@ -146,3 +146,31 @@ export function describeNotification(n: Pick<AppNotification, 'kind'>, meeting: 
       return 'Скоро начало'
   }
 }
+
+/** Строка события в списке уведомлений, как в Trello: «Карточка перемещена в колонку «Готово»» */
+export function eventLine(n: Pick<AppNotification, 'kind' | 'text'>, meeting: boolean): { line: string; quote?: string } {
+  const t = n.text
+  switch (n.kind) {
+    case 'assigned':
+      return { line: meeting ? 'Вас пригласили на встречу' : 'Вы добавлены в карточку' }
+    case 'stage': {
+      const to = t?.split(' → ')[1]
+      return { line: to ? `Карточка перемещена в колонку «${to}»` : 'Карточка перемещена в другую колонку' }
+    }
+    case 'done':
+      return { line: t === 'Снова не выполнена' ? 'С карточки снята отметка «выполнено»' : 'Карточка отмечена как выполненная' }
+    case 'comment':
+      return { line: 'Новый комментарий', quote: t }
+    case 'mention':
+      return { line: 'Упомянул(а) вас в комментарии', quote: t }
+    case 'description':
+      return { line: 'Изменено описание' }
+    case 'title':
+      return { line: t ? `Карточка переименована в «${t}»` : 'Карточка переименована' }
+    case 'date':
+      if (!t || t === 'срок снят') return { line: meeting ? 'Время встречи снято' : 'Срок снят' }
+      return { line: meeting ? `Встреча перенесена на ${t}` : `Установлен срок ${t}` }
+    case 'reminder':
+      return { line: meeting ? 'Встреча скоро начнётся' : 'Задача скоро начнётся' }
+  }
+}

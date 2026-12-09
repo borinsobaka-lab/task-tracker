@@ -1,15 +1,14 @@
-// Карточка на доске: метка приоритета, название, значки (срок, чек-лист,
+// Карточка на доске: название, значки (срок, чек-лист,
 // вложения, описание, комментарии) и быстрое назначение участников
 
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, MutableRefObject } from 'react'
+import type { MutableRefObject } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useBoard } from '../../store'
 import type { BoardItem } from '../../store'
 import type { Card, CustomBoard, ID, Member } from '../../types'
-import { boardBgKey, findBoardBackground, legacyBgKey } from '../../boardBackgrounds'
-import { QUADRANT_LABEL, priorityStripeColor } from '../../eisenhower'
+import { boardAccentOf } from '../../boardBackgrounds'
 import { fmtDayMonth, hasContent, parseDateKey, toDateKey } from '../../utils'
 import { IcoCalendar, IcoCheck, IcoComment, IcoDescription, IcoMeeting, IcoMirror, IcoPaperclip, IcoPlus } from '../../icons'
 import { Avatar, AvatarStack, BoardAvatar } from '../Avatar'
@@ -19,25 +18,14 @@ export function cardClassName({ card, mirror }: BoardItem): string {
   return 'board-card' + (card.done ? ' done' : '') + (mirror ? ' mirror' : '')
 }
 
-/** Цвет метки приоритета на карточке (как цветные метки в Trello). */
-export function cardStyle({ card }: BoardItem): CSSProperties {
-  return { ['--prio-color' as string]: priorityStripeColor(card.priority) }
-}
-
-/** Доска-источник зеркала и её цвет (сплошной цвет фона доски) */
+/** Доска-источник зеркала и её цвет (цвет фона доски) */
 function useMirrorSource(item: BoardItem): { board?: CustomBoard; color: string } | null {
   const store = useBoard()
   if (!item.mirror) return null
   const id = item.card.boardId
   const board = store.allBoards.find((b) => b.id === id)
-  const bg = store.boardBackground(boardBgKey(id)) ?? store.boardBackground(legacyBgKey(id))
-  // Фон не выбран — свой цвет по id доски, чтобы зеркала разных досок различались
-  const color = bg ? findBoardBackground(bg).solid : MIRROR_COLORS[hash(id) % MIRROR_COLORS.length]
-  return { board, color }
+  return { board, color: boardAccentOf((k) => store.boardBackground(k), id).solid }
 }
-
-const MIRROR_COLORS = ['#579dff', '#4bce97', '#f5cd47', '#fea362', '#f87168', '#9f8fef', '#6cc3e0', '#94c748', '#e774bb']
-const hash = (s: string): number => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)
 
 export function BoardCard({
   item,
@@ -62,7 +50,6 @@ export function BoardCard({
       style={{
         transform: CSS.Translate.toString(transform),
         transition,
-        ...cardStyle(item),
         ...(src ? { ['--mirror-color' as string]: src.color } : {}),
       }}
       className={cardClassName(item) + (isDragging ? ' card-source' : '')}
@@ -175,13 +162,6 @@ export function CardContent({ item, members, interactive }: { item: BoardItem; m
 
   return (
     <>
-      {card.priority && (
-        <div className="card-labels">
-          <span className="card-label" title="Приоритет">
-            {QUADRANT_LABEL[card.priority]}
-          </span>
-        </div>
-      )}
       <div className="board-card-title">
         {card.done && (
           <span className="card-done-check" title="Выполнено" aria-label="Выполнено">

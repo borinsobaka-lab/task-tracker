@@ -2,8 +2,6 @@ import type { ReactNode } from 'react'
 import { useBoard } from '../store'
 import type { ID } from '../types'
 import { Avatar } from './Avatar'
-import { PriorityFilter } from './PriorityFilter'
-import type { PriorityKey } from '../priorityFilter'
 import './subheader.css'
 import { Button } from '../ui'
 
@@ -14,8 +12,6 @@ import { Button } from '../ui'
 export function SubHeader({
   memberFilter,
   onMemberFilterChange,
-  priorityFilter,
-  onPriorityFilterChange,
   children,
   right,
   className,
@@ -23,14 +19,11 @@ export function SubHeader({
 }: {
   memberFilter: ReadonlySet<ID>
   onMemberFilterChange: (f: ReadonlySet<ID>) => void
-  /** Есть в разделах с задачами: фильтр по приоритету после элементов раздела */
-  priorityFilter?: ReadonlySet<PriorityKey>
-  onPriorityFilterChange?: (f: ReadonlySet<PriorityKey>) => void
   children?: ReactNode
   right?: ReactNode
   /** Доп. класс: на доске панель полупрозрачная поверх фона доски (как в Trello) */
   className?: string
-  /** Фильтры собраны в одну кнопку (в right) — аватарки и приоритет не показываем */
+  /** Фильтры собраны в одну кнопку (в right) — аватарки не показываем */
   compact?: boolean
 }) {
   const store = useBoard()
@@ -44,10 +37,9 @@ export function SubHeader({
 
   return (
     <div className={'subheader' + (className ? ' ' + className : '')}>
-      {(children || priorityFilter) && (
+      {children && (
         <div className="subheader-controls">
           {children}
-          {!compact && priorityFilter && onPriorityFilterChange && <PriorityFilter value={priorityFilter} onChange={onPriorityFilterChange} />}
         </div>
       )}
 

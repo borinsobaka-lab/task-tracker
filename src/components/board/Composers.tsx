@@ -2,11 +2,11 @@
 
 import { useState } from 'react'
 import { useBoard } from '../../store'
-import type { EisenhowerQuadrant, ID } from '../../types'
+import type { ID } from '../../types'
 import { IcoPlus } from '../../icons'
 import { Composer } from '../../ui'
 
-export function AddCard({ columnId, priority }: { columnId: ID; priority?: EisenhowerQuadrant }) {
+export function AddCard({ columnId }: { columnId: ID }) {
   const store = useBoard()
   const [open, setOpen] = useState(false)
 
@@ -28,8 +28,7 @@ export function AddCard({ columnId, priority }: { columnId: ID; priority?: Eisen
       submitLabel="Добавить"
       onClose={() => setOpen(false)}
       onSubmit={(title, field) => {
-        const id = store.addCard(columnId, title)
-        if (priority) store.updateCard(id, { priority })
+        store.addCard(columnId, title)
         // Прокручиваем список к новой карточке
         const list = field.closest('.board-col')?.querySelector('.board-col-cards')
         if (list) requestAnimationFrame(() => list.scrollTo({ top: list.scrollHeight }))

@@ -24,7 +24,7 @@
 
 .popover.notif-panel {
   padding: 0;
-  max-height: min(560px, calc(100vh - 80px));
+  max-height: calc(100vh - 72px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -33,18 +33,54 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px 8px 16px;
+  gap: 12px;
+  padding: 18px 16px 12px 20px;
   border-bottom: 1px solid var(--border);
 }
 .notif-panel-title {
-  font-weight: 600;
-  font-size: 15px;
+  font-weight: 700;
+  font-size: 20px;
   color: var(--text);
+}
+.notif-unread-only {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-soft);
+  cursor: pointer;
+  text-align: right;
+}
+.notif-panel-sub {
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 12px;
+}
+.notif-mark-all {
+  border: none;
+  background: none;
+  padding: 6px 8px;
+  border-radius: var(--radius-btn);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.notif-mark-all:hover:not(:disabled) {
+  background: var(--fill-subtle);
+  color: var(--text);
+}
+.notif-mark-all:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .notif-list {
   overflow-y: auto;
-  padding: 4px 0;
+  padding: 10px 8px 14px 12px;
+  background: var(--accent-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 .notif-empty {
   padding: 24px 16px;
@@ -52,90 +88,209 @@
   text-align: center;
 }
 
-.notif-row {
+/* Группа уведомлений одной задачи */
+.notif-group {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 14px 10px 16px;
+  gap: 8px;
+}
+.notif-group-box {
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.notif-group-dot,
+.notif-group-dot-ph {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  margin-top: 12px;
+  border-radius: 50%;
+}
+.notif-group-dot {
+  padding: 0;
   border: none;
-  background: none;
-  text-align: left;
-  font: inherit;
-  color: var(--text);
+  background: var(--accent);
   cursor: pointer;
 }
-.notif-row:hover {
-  background: var(--fill-subtle);
+.notif-group-dot:hover {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
 }
-.notif-row.unread {
-  background: var(--accent-soft);
+
+/* Превью карточки на подложке цвета доски, под ним — «ДОСКА: этап» */
+.notif-card {
+  display: block;
+  width: 100%;
+  padding: 8px 8px 0;
+  border: none;
+  background: var(--acc);
+  text-align: left;
+  cursor: pointer;
+  color: #fff;
 }
-.notif-row.unread:hover {
-  background: color-mix(in srgb, var(--accent-soft) 70%, var(--accent) 8%);
+.notif-card:disabled {
+  cursor: default;
 }
-.notif-row-avatar {
-  flex-shrink: 0;
-  padding-top: 1px;
-}
-.notif-row-sys {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--fill);
-  color: var(--text-soft);
-}
-.notif-row-body {
+.notif-card-face {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-card);
 }
-.notif-row-line {
-  font-size: 13px;
-  line-height: 1.35;
+.notif-card:hover:not(:disabled) .notif-card-face {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+.notif-card-face.done .notif-card-title {
   color: var(--text-soft);
 }
-.notif-row-line b {
-  color: var(--text);
-  font-weight: 600;
-}
-.notif-row-card {
-  font-size: 14px;
+.notif-card-title {
+  font-size: 15px;
   font-weight: 500;
-  color: var(--text);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.notif-card-check {
+  color: #22a06b;
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+.notif-card-deleted {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+.notif-card-where {
+  display: block;
+  padding: 7px 4px 7px;
+  font-size: 13px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.notif-row-text {
+.notif-card.light .notif-card-where {
+  color: var(--text);
+  text-shadow: none;
+}
+.notif-card-where b {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.notif-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  background: var(--fill-subtle);
   font-size: 13px;
   color: var(--text-soft);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  padding: 4px 8px;
-  margin-top: 2px;
-  border-radius: var(--radius-xs);
+}
+.notif-due.soon {
+  background: #fff7d6;
+  color: #a54800;
+}
+.notif-due.overdue {
+  background: #ffeceb;
+  color: #ae2e24;
+}
+.notif-due.done {
+  background: #dcfff1;
+  color: #216e4e;
+}
+
+/* События: автор (аватар + имя), что сделал и когда */
+.notif-events {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0 8px;
+}
+.notif-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 12px 4px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-strong);
+  text-decoration: underline;
+  cursor: pointer;
+  text-align: left;
+}
+.notif-event {
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px 2px;
+}
+.notif-event.cont {
+  padding-top: 4px;
+}
+.notif-event-avatar {
+  flex-shrink: 0;
+  width: 28px;
+}
+.notif-event-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.notif-event-actor {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.notif-event-line {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text);
+}
+.notif-event.unread .notif-event-line {
+  font-weight: 500;
+}
+.notif-event-time {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.notif-event-quote {
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: var(--radius-btn);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+  font-size: 13px;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-.notif-row-time {
-  font-size: 12px;
-  color: var(--text-faint);
-}
-.notif-row-dot {
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  margin-top: 8px;
-  border-radius: 50%;
-  background: var(--accent);
+
+@media (max-width: 720px) {
+  /* На телефоне — на весь экран под шапкой */
+  .popover.notif-panel {
+    position: fixed;
+    left: 0 !important;
+    right: 0;
+    top: var(--header-h) !important;
+    bottom: 0;
+    width: auto !important;
+    max-height: none;
+    border-radius: 0;
+  }
 }
 
 /* Всплывающие плашки — справа внизу (на телефоне — над нижним меню) */
@@ -247,4 +402,40 @@
   padding: 8px;
   font-size: 13px;
   color: var(--text-faint);
+}
+
+/* Строка всплывающей плашки (NotificationWatcher) */
+.notif-row-avatar {
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+.notif-row-sys {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--text-soft);
+}
+.notif-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.notif-row-line {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-soft);
+}
+.notif-row-card {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

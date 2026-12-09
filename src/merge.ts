@@ -323,7 +323,22 @@ export function normalizeBoard(input: BoardData): BoardData {
   delete (result as { activity?: unknown }).activity
   // Раздел CRM удалён — его данные из старых версий больше не храним
   delete (result as { crm?: unknown }).crm
+  // Приоритеты (матрица Эйзенхауэра) убраны — стираем поле из старых задач и серий
+  result.cards = withoutPriority(result.cards)
+  if (result.series) result.series = withoutPriority(result.series)
   return result
+}
+
+function withoutPriority<T extends object>(items: Record<string, T>): Record<string, T> {
+  if (!Object.values(items).some((x) => 'priority' in x)) return items
+  const out: Record<string, T> = {}
+  for (const [id, x] of Object.entries(items)) {
+    if ('priority' in x) {
+      const { priority: _drop, ...rest } = x as T & { priority?: unknown }
+      out[id] = rest as T
+    } else out[id] = x
+  }
+  return out
 }
 
 /** Поля старых версий данных (проекты, статусы колонок, Telegram) — только для миграции */

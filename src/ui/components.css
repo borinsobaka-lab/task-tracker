@@ -14,7 +14,7 @@
   border-radius: var(--radius-btn);
   background: var(--fill-subtle);
   cursor: pointer;
-  font-weight: 500;
+  font-weight: 600;
   transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
   white-space: nowrap;
   user-select: none;
@@ -92,6 +92,8 @@
   background: var(--surface);
   outline: none;
   transition: border-color 0.12s, box-shadow 0.12s;
+
+  font-weight: 500;
 }
 .input:focus {
   border-color: var(--focus);
@@ -270,6 +272,8 @@ select.input:not([multiple]) {
   color: var(--text-soft);
   cursor: pointer;
   user-select: none;
+
+  font-weight: 600;
 }
 .chip.active {
   background: var(--accent-soft);
@@ -392,6 +396,7 @@ select.input:not([multiple]) {
   cursor: pointer;
   font-size: 13px;
   color: var(--text);
+  font-weight: 500;
 }
 .popover-row:hover {
   background: var(--surface-2);
@@ -473,6 +478,7 @@ select.input:not([multiple]) {
   cursor: pointer;
   font-size: 14px;
   color: var(--text);
+  font-weight: 500;
 }
 .menu-item:hover {
   background: var(--fill-subtle);
@@ -501,4 +507,39 @@ select.input:not([multiple]) {
     right: 0;
     width: min(304px, calc(100vw - 24px));
   }
+}
+
+/* ---------- Переключатель ---------- */
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 11px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.switch.on {
+  background: #1f845a;
+}
+.switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+}
+.switch.on .switch-knob {
+  transform: translateX(18px);
+}
+.switch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }

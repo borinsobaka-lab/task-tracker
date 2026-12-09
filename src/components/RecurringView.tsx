@@ -1,16 +1,14 @@
 import { Suspense, lazy, useState } from 'react'
 import { useBoard } from '../store'
 import type { SeriesInput } from '../store'
-import type { Card, EisenhowerQuadrant, ID, Member, RecurFreq, RecurrenceRule, Series } from '../types'
+import type { Card, ID, Member, RecurFreq, RecurrenceRule, Series } from '../types'
 import { describeRule, ruleIsValid } from '../recurrence'
 import type { ViewProps } from '../viewProps'
 import { fmtDayMonth, hasContent, inBoardFilter, parseDateKey, plainSnippet, uid } from '../utils'
-import { QUADRANTS } from '../eisenhower'
 import { IcoCheck, IcoNone, IcoRecurring, IcoX } from '../icons'
 import { Avatar, AvatarStack, BoardAvatar } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
 import { SubHeader } from './SubHeader'
-import { matchesPriority } from '../priorityFilter'
 import { Button, Modal, ModalActions, ModalHeader } from '../ui'
 import './recurring.css'
 
@@ -35,15 +33,14 @@ const FREQ_FILTERS: { v: 'all' | RecurFreq; label: string }[] = [
   { v: 'yearly', label: 'Ежегодные' },
 ]
 
-export function RecurringView({ memberFilter, onMemberFilterChange, priorityFilter, onPriorityFilterChange, boardFilter }: ViewProps) {
+export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter }: ViewProps) {
   const store = useBoard()
   const [editing, setEditing] = useState<Series | 'new' | null>(null)
   const [freqFilter, setFreqFilter] = useState<'all' | RecurFreq>('all')
 
   const inFilter = (c: Card) =>
     (memberFilter.size === 0 || c.assigneeIds.some((id) => memberFilter.has(id))) &&
-    inBoardFilter(c.boardId, boardFilter) &&
-    matchesPriority(priorityFilter, c.priority)
+    inBoardFilter(c.boardId, boardFilter)
   const freqOf = (c: Card) => (c.seriesId ? store.seriesById(c.seriesId)?.rule.freq : undefined)
   const inFreq = (c: Card) => freqFilter === 'all' || freqOf(c) === freqFilter
   // Раздел «Регулярное» — только задачи; повторяющиеся встречи живут в календаре
@@ -70,8 +67,6 @@ export function RecurringView({ memberFilter, onMemberFilterChange, priorityFilt
       <SubHeader
         memberFilter={memberFilter}
         onMemberFilterChange={onMemberFilterChange}
-        priorityFilter={priorityFilter}
-        onPriorityFilterChange={onPriorityFilterChange}
       >
         <Button variant="primary" size="sm" onClick={() => setEditing('new')}>
           + Регулярная задача
@@ -194,7 +189,6 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
     (active?.checklist ?? series?.checklist ?? []).map((i) => ({ id: i.id, text: i.text })),
   )
   const [newItem, setNewItem] = useState('')
-  const [priority, setPriority] = useState<EisenhowerQuadrant | undefined>(active ? active.priority : series?.priority)
   const [freq, setFreq] = useState<RecurFreq>(series?.rule.freq ?? 'weekly')
   const [weekdays, setWeekdays] = useState<number[]>(series?.rule.weekdays ?? [new Date().getDay()])
   const [monthdays, setMonthdays] = useState<number[]>(series?.rule.monthdays ?? [new Date().getDate()])
@@ -227,7 +221,6 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
       ...(boardId ? { boardId } : {}),
       ...(hasTime ? { start: time, durationMin: duration } : {}),
       checklist: newItem.trim() ? [...checklist, { id: uid(), text: newItem }] : checklist,
-      priority,
     }
     if (series) store.updateSeries(series.id, input)
     else store.addSeries(input)
@@ -292,26 +285,6 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
               }
             }}
           />
-        </div>
-
-        <label className="field-label" style={{ marginTop: 14 }}>
-          Приоритет
-        </label>
-        <div className="rec-prio">
-          <button type="button" className={'rec-member' + (!priority ? ' on' : '')} onClick={() => setPriority(undefined)}>
-            Без приоритета
-          </button>
-          {QUADRANTS.map((q) => (
-            <button
-              key={q.key}
-              type="button"
-              className={'rec-member' + (priority === q.key ? ' on' : '')}
-              onClick={() => setPriority(q.key)}
-            >
-              <span className="rec-prio-dot" style={{ background: q.color }} />
-              {q.title}
-            </button>
-          ))}
         </div>
 
         <label className="field-label" style={{ marginTop: 14 }}>

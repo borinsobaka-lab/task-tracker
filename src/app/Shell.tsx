@@ -6,7 +6,7 @@ import { useMaybeBoard, useSyncMeta } from '../store'
 import type { BoardStore } from '../store'
 import { getBoardSel, getNotifyOn, getSavedView, OWNER_PASSWORD, setBoardSel, setSavedView } from '../config'
 import { Header, BottomNav, viewLabel } from '../components/Header'
-import { boardBgKey, findBoardBackground, legacyBgKey } from '../boardBackgrounds'
+import { boardBackgroundOf } from '../boardBackgrounds'
 import { Confetti } from '../components/Confetti'
 import { TaskStartChime } from '../components/TaskStartChime'
 import { NotifyPrompt } from '../components/NotifyPrompt'
@@ -16,10 +16,9 @@ import { QuickAddSheet } from '../components/QuickAddSheet'
 import { IdentityScreen } from '../components/IdentityScreen'
 import { LazyBoundary as Lazy, ViewFallback } from '../components/LazyBoundary'
 import { BootScreen } from '../components/BootScreen'
-import { priorityForNew } from '../priorityFilter'
 import { reportIdentityToNative } from '../nativeBridge'
 import type { ViewKind, ViewProps } from '../viewProps'
-import { BoardView, CalendarView, CardModal, EisenhowerView, NotesView, RecurringView, SettingsModal, prefetchChunks } from './lazyChunks'
+import { BoardSwitcher, BoardView, CalendarView, CardModal, NotesView, RecurringView, SettingsModal, prefetchChunks } from './lazyChunks'
 import { boardForNewTask, resolveBoardSel } from './boardSelection'
 import { FullscreenError } from './FullscreenError'
 import { useCardDrafts } from './useCardDrafts'
@@ -79,6 +78,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   const [boardSel, changeBoardSel] = useSaved<string>(getBoardSel, setBoardSel)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [quickAddOpen, setQuickAddOpen] = useState(false)
+  const [switcherOpen, setSwitcherOpen] = useState(false)
   // «+» в разделе «Заметки» создаёт заметку (функцию кладёт NotesView)
   const composeNoteRef = useRef<(() => void) | null>(null)
   const filters = useViewFilters(store)
@@ -111,9 +111,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
 
   // Фон открытой доски (общий для всех) — градиент за доской и под шапкой
   const openBoardId = store ? resolveBoardSel(store, boardSel) : ''
-  const boardBg = findBoardBackground(
-    store?.boardBackground(boardBgKey(openBoardId)) ?? store?.boardBackground(legacyBgKey(openBoardId)),
-  )
+  const boardBg = boardBackgroundOf((k) => store?.boardBackground(k), openBoardId)
   useEffect(() => {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', boardBg.solid)
   }, [boardBg.solid])
@@ -144,21 +142,21 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   }
 
   // В переходе: пока чанк нового раздела грузится, остаётся видным текущий (без мигания)
-  const changeView = (v: ViewKind) => startTransition(() => setView(v))
+  // Повторное нажатие на «Доску», когда она уже открыта, — окно выбора другой доски
+  const changeView = (v: ViewKind) => {
+    if (v === 'board' && view === 'board') setSwitcherOpen(true)
+    else startTransition(() => setView(v))
+  }
 
   // Доска для новой задачи: в разделе «Доска» — открытая, в других — из фильтра
   // (если выбрана одна), иначе последняя открытая.
   const newTaskBoard = view === 'board' ? openBoardId : boardForNewTask(store, boardSel, filters.boardFilter)
-  // Черновик с пустым заголовком (курсор сразу в поле). Отмечен один приоритет —
-  // новая задача сразу с ним (иначе её скрыл бы фильтр).
-  const createDraft: ViewProps['onCreateDraft'] = (schedule) =>
-    void cards.createDraft(newTaskBoard, { priority: priorityForNew(filters.priorityFilter), schedule })
+  // Черновик с пустым заголовком (курсор сразу в поле)
+  const createDraft: ViewProps['onCreateDraft'] = (schedule) => void cards.createDraft(newTaskBoard, { schedule })
 
   const shared: ViewProps = {
     memberFilter: filters.memberFilter,
     onMemberFilterChange: filters.setMemberFilter,
-    priorityFilter: filters.priorityFilter,
-    onPriorityFilterChange: filters.setPriorityFilter,
     boardFilter: filters.boardFilter,
     onOpenCard: cards.openCard,
     onCreateDraft: createDraft,
@@ -184,8 +182,6 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
             <BoardView {...shared} boardSel={openBoardId} onBoardSelChange={changeBoardSel} />
           ) : view === 'calendar' ? (
             <CalendarView {...shared} />
-          ) : view === 'matrix' ? (
-            <EisenhowerView {...shared} />
           ) : view === 'notes' ? (
             <NotesView composeRef={composeNoteRef} boardFilter={filters.boardFilter} />
           ) : (
@@ -202,6 +198,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
         {cards.selectedCardId && (
           <CardModal cardId={cards.selectedCardId} onClose={cards.closeCard} onOpenCard={cards.openCard} />
         )}
+        {switcherOpen && <BoardSwitcher value={openBoardId} onPick={changeBoardSel} onClose={() => setSwitcherOpen(false)} />}
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} onLogout={onLogout} />}
       </Lazy>
       {quickAddOpen && <QuickAddSheet boardId={newTaskBoard} onClose={() => setQuickAddOpen(false)} />}

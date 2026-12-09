@@ -51,7 +51,6 @@ export function ColumnMenu({
             {index < total - 1 && <MenuItem onClick={act(() => store.moveColumn(column.id, 1))}>Сдвинуть вправо</MenuItem>}
             <MenuItem onClick={act(() => store.sortColumn(column.id, 'due'))}>Сортировать по дате выполнения</MenuItem>
             <MenuItem onClick={act(() => store.sortColumn(column.id, 'created'))}>Сортировать по дате создания</MenuItem>
-            <MenuItem onClick={act(() => store.sortColumn(column.id, 'priority'))}>Сортировать по приоритету</MenuItem>
             <MenuSeparator />
             <MenuLabel>Изменить цвет этапа</MenuLabel>
             <div className="col-menu-colors">

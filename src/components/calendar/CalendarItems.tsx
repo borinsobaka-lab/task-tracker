@@ -3,7 +3,6 @@
 
 import React from 'react'
 import type { Card, CustomBoard, ID, Member } from '../../types'
-import { priorityStripeColor } from '../../eisenhower'
 import { IcoCheck, IcoMeeting, IcoTimeBlock } from '../../icons'
 import { AvatarStack, BoardAvatar } from '../Avatar'
 import { HOUR_H, timeRange, yToMin } from './calendarLayout'
@@ -35,7 +34,6 @@ const kindClass = (c: Card): string => (isMeeting(c) ? ' meeting' : isBlock(c) ?
 const colorVars = (c: Card): React.CSSProperties =>
   ({
     '--ev-color': isMeeting(c) ? '#111111' : 'var(--accent-strong)',
-    '--prio-color': priorityStripeColor(c.priority),
   }) as React.CSSProperties
 
 const cls = (base: string, flags: Record<string, boolean>): string =>

@@ -4,7 +4,6 @@
 // владельца. Всё «мягко»: при отсутствии доступа/сети просто ничего не делает.
 
 import type { Card, Member } from './types'
-import { QUADRANT_COLOR } from './eisenhower'
 import type { TLItem } from './timelineShare'
 
 interface StoreLike {
@@ -27,7 +26,6 @@ export function buildTimelineItems(store: StoreLike): TLItem[] {
       ...(c.durationMin ? { durationMin: c.durationMin } : {}),
       ...(c.kind ? { kind: c.kind } : {}),
       ...(c.done ? { done: true } : {}),
-      ...(c.priority ? { priorityColor: QUADRANT_COLOR[c.priority] } : {}),
       members: c.assigneeIds
         .map((id) => byId.get(id))
         .filter((m): m is Member => !!m)

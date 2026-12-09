@@ -9,7 +9,6 @@ import type { Card, Member } from '../../types'
 import type { ViewProps } from '../../viewProps'
 import { IcoArrowLeft, IcoArrowRight } from '../../icons'
 import { SubHeader } from '../SubHeader'
-import { cardMatchesPriority } from '../../priorityFilter'
 import { describeRule } from '../../recurrence'
 import { addDays, clamp, parseDateKey, fmtDayMonth, fmtWeekday, inBoardFilter, minToTime, startOfWeek, toDateKey } from '../../utils'
 import { GanttView } from './GanttView'
@@ -67,8 +66,6 @@ function useTap() {
 export function CalendarView({
   memberFilter,
   onMemberFilterChange,
-  priorityFilter,
-  onPriorityFilterChange,
   boardFilter,
   onOpenCard,
   onCreateDraft,
@@ -145,7 +142,7 @@ export function CalendarView({
         inBoardFilter(c.boardId, boardFilter)
 
   // Фильтр по приоритету прячет только задачи — встречи и блоки остаются
-  const visibleReal = store.liveCards().filter((c) => passesFilter(c) && cardMatchesPriority(priorityFilter, c))
+  const visibleReal = store.liveCards().filter((c) => passesFilter(c))
   const projection = projectRecurring(visibleReal, store.seriesById, dayKeys, todayKey)
   const visible = [...visibleReal, ...projection.cards]
 
@@ -242,8 +239,6 @@ export function CalendarView({
       <SubHeader
         memberFilter={memberFilter}
         onMemberFilterChange={onMemberFilterChange}
-        priorityFilter={priorityFilter}
-        onPriorityFilterChange={onPriorityFilterChange}
       >
         <Button size="sm" onClick={() => (gantt ? ganttRef.current?.scrollToToday() : setAnchor(new Date()))}>
           Сегодня

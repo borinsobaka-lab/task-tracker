@@ -1,20 +1,13 @@
 // Фильтры разделов: по участникам и доскам (пустой набор — «все») запоминаются
-// за участником в board.json; по приоритету — на устройстве.
+// за участником в board.json.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { BoardStore } from '../store'
 import type { ID } from '../types'
-import { loadPriorityFilter, savePriorityFilter } from '../priorityFilter'
-import type { PriorityKey } from '../priorityFilter'
 
 export function useViewFilters(store: BoardStore | null) {
   const [memberFilter, setMemberFilterState] = useState<ReadonlySet<ID>>(new Set())
   const [boardFilter, setBoardFilterState] = useState<ReadonlySet<ID>>(new Set())
-  const [priorityFilter, setPriorityFilterState] = useState<ReadonlySet<PriorityKey>>(loadPriorityFilter)
-  const setPriorityFilter = useCallback((f: ReadonlySet<PriorityKey>) => {
-    setPriorityFilterState(f)
-    savePriorityFilter(f)
-  }, [])
 
   // Вход (или смена участника): восстанавливаем его сохранённые фильтры. Участников,
   // которых уже нет (в архиве), отбрасываем; доски проверяет BoardTabs.
@@ -49,7 +42,5 @@ export function useViewFilters(store: BoardStore | null) {
       setBoardFilterState(f)
       save(memberFilter, f)
     },
-    priorityFilter,
-    setPriorityFilter,
   }
 }
