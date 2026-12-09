@@ -156,9 +156,9 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 2px 4px 4px;
-  /* both-edges — резерв под скроллбар с обеих сторон, чтобы отступы были симметричны */
-  scrollbar-gutter: stable both-edges;
+  /* Отступ карточек от краёв колонки. Полоса прокрутки на macOS накладывается поверх,
+     поэтому отступ задаём сами, а не резервом под скроллбар. */
+  padding: 2px 12px 6px;
   scrollbar-width: thin;
   scrollbar-color: rgba(120, 130, 150, 0.35) transparent; /* Firefox: светло-серый полупрозрачный */
 }
