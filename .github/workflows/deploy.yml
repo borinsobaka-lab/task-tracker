@@ -1,9 +1,6 @@
 name: Deploy to GitHub Pages
 
 on:
-  # Ручной запуск — если выкладка упала из-за сбоя GitHub (перезапуск той же
-  # сборки не помогает: в ней уже лежит архив сайта)
-  workflow_dispatch:
   push:
     branches:
       - main
