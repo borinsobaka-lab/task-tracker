@@ -113,10 +113,49 @@ export function noteThumb(note: Note): string | undefined {
   return undefined
 }
 
+// ---------- Теги ----------
+
+/** Название тега без лишнего: «  #Работа  » → «Работа» */
+export function cleanTagName(name: string): string {
+  return name.replace(/^#+/, '').replace(/\s+/g, ' ').trim().slice(0, 40)
+}
+
+/** Теги без пустых и повторов (без учёта регистра), в порядке добавления */
+export function normalizeNoteTags(tags: readonly string[]): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const raw of tags) {
+    const t = cleanTagName(raw)
+    const key = t.toLowerCase()
+    if (!t || seen.has(key)) continue
+    seen.add(key)
+    out.push(t)
+  }
+  return out
+}
+
+/** Все теги заметок по алфавиту (с числом заметок); одинаковые без учёта регистра — один тег */
+export function collectNoteTags(notes: readonly Note[]): { name: string; count: number }[] {
+  const byKey = new Map<string, { name: string; count: number }>()
+  for (const n of notes)
+    for (const t of n.tags ?? []) {
+      const key = t.toLowerCase()
+      const cur = byKey.get(key)
+      if (cur) cur.count++
+      else byKey.set(key, { name: t, count: 1 })
+    }
+  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name, 'ru'))
+}
+
+export function noteHasTag(note: Pick<Note, 'tags'>, tag: string): boolean {
+  const key = tag.toLowerCase()
+  return (note.tags ?? []).some((t) => t.toLowerCase() === key)
+}
+
 export function noteMatchesQuery(note: Note, query: string): boolean {
   const q = query.trim().toLowerCase()
   if (!q) return true
-  const hay = (note.title + ' ' + textLines(note).join(' ') + ' ' + note.attachments.map((a) => a.name).join(' ')).toLowerCase()
+  const hay = (note.title + ' ' + (note.tags ?? []).join(' ') + ' ' + textLines(note).join(' ') + ' ' + note.attachments.map((a) => a.name).join(' ')).toLowerCase()
   return hay.includes(q)
 }
 
