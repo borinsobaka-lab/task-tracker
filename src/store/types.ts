@@ -1,0 +1,166 @@
+// Публичный интерфейс хранилища, разбитый по сущностям.
+
+import type { Attachment, BoardData, Card, CardKind, ChecklistItem, Column, CustomBoard, EisenhowerQuadrant, ID, Member, Note, RecurrenceRule, Series } from '../types'
+import type { SyncStatus } from './syncEngine'
+
+export interface SeriesInput {
+  title: string
+  description?: string
+  assigneeIds: ID[]
+  rule: RecurrenceRule
+  kind?: CardKind
+  meetingUrl?: string
+  /** Доска серии. Не передан при создании — первая видимая доска. */
+  boardId?: ID
+  start?: string
+  durationMin?: number
+  /** Пункты чек-листа (без отметок). Не передан — чек-лист серии не меняется. */
+  checklist?: { id: ID; text: string }[]
+  /** Приоритет. Не передан (нет ключа) — не меняется; undefined — снять. */
+  priority?: EisenhowerQuadrant
+}
+
+/** Данные и служебное состояние: снимок, участники, видимые карточки */
+export interface StoreCore {
+  data: BoardData
+  /** false — пока показана копия с устройства и сервер ещё не ответил */
+  fresh: boolean
+  status: SyncStatus
+  lastSyncAt: number | null
+  lastError: string | null
+  members: Member[] // без архивных
+  /** Колонки всех видимых досок (без удалённых) */
+  columns: Column[]
+  /** Карточка по id; карточки закрытых для текущего участника досок не возвращаются */
+  card(id: ID): Card | undefined
+  cardsInColumn(columnId: ID): Card[]
+  /** Живые карточки, ВИДИМЫЕ текущему участнику (задачи закрытых досок скрыты) */
+  liveCards(): Card[]
+  /** Все живые карточки без фильтра доступа — для системных вещей (публикация таймлайна) */
+  allLiveCards(): Card[]
+  identity: Member | null
+  setIdentity(id: ID | null): void
+  flush(): Promise<void>
+  refresh(): Promise<void>
+}
+
+/** Участники */
+export interface MemberActions {
+  addMember(name: string, color: string, email?: string): Member
+  updateMember(id: ID, patch: Partial<Pick<Member, 'name' | 'color' | 'sleepUntil' | 'avatar' | 'filters' | 'email'>>): void
+  archiveMember(id: ID): void
+}
+
+/** Доски: у каждой свои этапы (колонки) и задачи; доступ — создатель и отмеченные участники */
+export interface BoardActions {
+  /** Доски, видимые текущему участнику (пустой memberIds — видна всем) */
+  boards: CustomBoard[]
+  /** Все доски без фильтра доступа — для настроек владельца */
+  allBoards: CustomBoard[]
+  /** Создать доску с этапами по умолчанию (создатель — текущий участник); возвращает её id */
+  addBoard(init: { name: string; icon?: string; memberIds: ID[] }): ID
+  updateBoard(id: ID, patch: { name?: string; icon?: string | undefined; memberIds?: ID[] }): void
+  /** Удалить доску вместе с её колонками и задачами */
+  deleteBoard(id: ID): void
+  /** Фон доски (id пресета) по ключу доски (см. boardBgKey) */
+  boardBackground(key: string): string | undefined
+  setBoardBackground(key: string, bg: string): void
+  /** Доска задачи (для аватарки на карточке в календаре, матрице…) */
+  tagOf(card: Card): CustomBoard | undefined
+}
+
+/** Этапы (колонки) доски */
+export interface ColumnActions {
+  /** Этапы доски по порядку */
+  columnsOf(boardId: ID): Column[]
+  /** Новый этап в конце доски; возвращает его id */
+  addColumn(boardId: ID, title: string): ID
+  renameColumn(id: ID, title: string): void
+  /** Сдвинуть этап влево (-1) или вправо (+1) среди этапов своей доски */
+  moveColumn(id: ID, dir: -1 | 1): void
+  /** Удалить этап вместе с его задачами */
+  deleteColumn(id: ID): void
+  setColumnColor(id: ID, color: string | undefined): void
+  /** Разовая сортировка карточек колонки (порядок сохраняется в cardIds) */
+  sortColumn(id: ID, by: 'due' | 'created' | 'priority'): void
+}
+
+/** Карточки: поля, чек-лист, комментарии, календарь, зависимости, вложения */
+export interface CardActions {
+  /** Новая карточка в колонке (доска — доска колонки) */
+  addCard(columnId: ID, title: string): ID
+  updateCard(id: ID, patch: Partial<Omit<Card, 'id' | 'createdAt' | 'updatedAt' | 'attachments'>>): void
+  deleteCard(id: ID): void
+  moveCard(id: ID, toColumnId: ID, toIndex: number): void
+  /** Перенести задачу на другую доску: в этап с тем же названием, иначе в первый */
+  moveCardToBoard(id: ID, boardId: ID): void
+  /** Отметить выполненной/невыполненной (колонка не меняется) */
+  setCardDone(id: ID, done: boolean): void
+  /** Приоритет по матрице Эйзенхауэра (undefined — снять с матрицы) */
+  setPriority(id: ID, priority: EisenhowerQuadrant | undefined): void
+  addChecklistItem(cardId: ID, text: string): void
+  updateChecklistItem(cardId: ID, itemId: ID, patch: Partial<ChecklistItem>): void
+  removeChecklistItem(cardId: ID, itemId: ID): void
+  addComment(cardId: ID, html: string): void
+  updateComment(cardId: ID, commentId: ID, html: string): void
+  removeComment(cardId: ID, commentId: ID): void
+  scheduleCard(id: ID, date: string | null, start?: string | null, durationMin?: number): void
+  /** Многодневная задача: диапазон [startKey, endKey]. Если endKey > startKey — тянется
+   *  на несколько дней (без времени); иначе — обычный однодневный «весь день». */
+  setCardSpan(id: ID, startKey: string, endKey: string): void
+  /** Добавить зависимость: blockerId блокирует blockedId (blockedId ждёт blockerId).
+   *  Игнорирует дубли, само-ссылку и рёбра, образующие цикл. */
+  addDependency(blockerId: ID, blockedId: ID): void
+  /** Убрать зависимость blockerId → blockedId. */
+  removeDependency(blockerId: ID, blockedId: ID): void
+  uploadAttachment(cardId: ID, file: File): Promise<void>
+  removeAttachment(cardId: ID, attId: ID): Promise<void>
+  downloadAttachment(att: Attachment): Promise<void>
+  /** Содержимое вложения (для показа картинок) */
+  attachmentBlob(att: Attachment): Promise<Blob>
+}
+
+/** Повторяющиеся задачи и встречи */
+export interface SeriesActions {
+  series: Series[]
+  seriesById(id: ID): Series | undefined
+  /** Живые экземпляры повторяющихся задач (карточки со seriesId) */
+  recurringCards(): Card[]
+  addSeries(input: SeriesInput): void
+  updateSeries(id: ID, input: SeriesInput): void
+  deleteSeries(id: ID): void
+  /** Сделать встречу повторяющейся (или изменить правило) — генерирует будущие экземпляры */
+  applyMeetingRecurrence(cardId: ID, rule: RecurrenceRule): void
+  /** Отключить повторение у встречи: убрать серию и будущие экземпляры, текущую оставить */
+  stopMeetingRecurrence(cardId: ID): void
+  /** Пополнить будущие экземпляры повторяющихся встреч (вызывается при загрузке) */
+  topUpMeetings(): void
+}
+
+/** Заметки */
+export interface NoteActions {
+  /** Живые заметки, ВИДИМЫЕ текущему участнику (заметки закрытых для него досок
+   *  скрыты): закреплённые сверху, дальше — по дате изменения (новые выше) */
+  notes: Note[]
+  note(id: ID): Note | undefined
+  /** Новая заметка; boardId — сразу отнести к доске */
+  addNote(boardId?: ID): ID
+  /** boardId: null — снять доску (заметка становится личной) */
+  updateNote(id: ID, patch: { title?: string; html?: string; boardId?: ID | null }): void
+  setNotePinned(id: ID, pinned: boolean): void
+  /** Удалить заметку (надгробие) вместе с файлами вложений */
+  deleteNote(id: ID): void
+  /** Загрузить файл и добавить в заметку. meta.id — заранее выбранный id (узел в тексте уже вставлен). */
+  uploadNoteAttachment(noteId: ID, file: File, meta: { id: ID; thumb?: string; w?: number; h?: number }): Promise<void>
+  /** Уход из заметки: пустую удаляем, а вложения, убранные из текста, стираем вместе с файлами */
+  cleanupNote(id: ID): void
+}
+
+export interface BoardStore
+  extends StoreCore,
+    MemberActions,
+    BoardActions,
+    ColumnActions,
+    CardActions,
+    SeriesActions,
+    NoteActions {}
