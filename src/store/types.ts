@@ -1,6 +1,6 @@
 // Публичный интерфейс хранилища, разбитый по сущностям.
 
-import type { Attachment, AutomationRule, BoardData, Card, CardKind, ChecklistItem, Column, CustomBoard, EisenhowerQuadrant, ID, Member, Mirror, Note, RecurrenceRule, Series } from '../types'
+import type { AppNotification, Attachment, AutomationRule, BoardData, Card, CardKind, ChecklistItem, Column, CustomBoard, EisenhowerQuadrant, ID, Member, Mirror, Note, RecurrenceRule, Series } from '../types'
 import type { SyncStatus } from './syncEngine'
 
 export interface SeriesInput {
@@ -167,6 +167,15 @@ export interface NoteActions {
   cleanupNote(id: ID): void
 }
 
+/** Уведомления текущего участника */
+export interface NotificationActions {
+  /** Уведомления мне, новые сверху */
+  notifications: AppNotification[]
+  unreadCount: number
+  isRead(n: AppNotification): boolean
+  markNotificationsRead(ids: ID[] | 'all'): void
+}
+
 export interface BoardStore
   extends StoreCore,
     MemberActions,
@@ -174,4 +183,5 @@ export interface BoardStore
     ColumnActions,
     CardActions,
     SeriesActions,
-    NoteActions {}
+    NoteActions,
+    NotificationActions {}

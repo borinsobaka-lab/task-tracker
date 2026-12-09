@@ -944,7 +944,7 @@ test('уведомления: плашка просит разрешение, в
   const shown = () => page.evaluate(() => (window as unknown as { __shown: { title: string; body?: string }[] }).__shown)
 
   const prompt = page.locator('.notify-prompt')
-  await expect(prompt).toContainText('Показывать уведомления')
+  await expect(prompt).toContainText('Включить уведомления')
   await prompt.getByRole('button', { name: 'Включить' }).click()
   await expect(prompt).toBeHidden()
   expect((await shown()).map((n) => n.title)).toEqual(['Уведомления включены'])
@@ -1551,4 +1551,50 @@ test('автоматизация: задачи, где я ответственн
   await page.locator('.board-pick-btn').click()
   await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Альфа' }).click()
   await expect(col('Готово').locator('.board-card:not(.mirror)', { hasText: 'Задача Альфы' })).toBeVisible()
+})
+
+test('уведомления: события задачи и @-упоминание приходят ответственному', async ({ page }) => {
+  await seedBoards(page, ['Альфа'], [['c0', 'Задача Бориса', 0, 'boris']])
+  await expect(page.locator('.board-card', { hasText: 'Задача Бориса' })).toBeVisible()
+  const boris = await page.evaluate(() => localStorage.getItem('tt.identity')!)
+  const bell = page.getByRole('button', { name: /^Уведомления/ })
+  await expect(page.locator('.notif-badge')).toHaveCount(0)
+
+  // Аня пишет комментарий с упоминанием Бориса и переносит задачу в «В работе»
+  await page.evaluate(() => localStorage.setItem('tt.identity', 'anya'))
+  await page.reload()
+  await page.locator('.board-card', { hasText: 'Задача Бориса' }).click()
+  const composer = page.locator('.comment-composer .ProseMirror')
+  await composer.click()
+  await page.keyboard.type('Посмотри, @Бо')
+  await expect(page.locator('.mention-pop')).toContainText('Борис')
+  await page.keyboard.press('Enter')
+  await expect(composer.locator('.mention')).toHaveText('@Борис')
+  await page.getByRole('button', { name: 'Отправить' }).click()
+  await expect(page.locator('.comment-content .mention')).toHaveText('@Борис')
+  await page.getByLabel('Этап', { exact: true }).selectOption({ label: 'В работе' })
+  await page.locator('.modal-close').click()
+  // Свои действия себе не приходят
+  await expect(page.locator('.notif-badge')).toHaveCount(0)
+
+  // Борис видит всплывающую плашку и два непрочитанных под колокольчиком
+  await page.evaluate((id) => localStorage.setItem('tt.identity', id), boris)
+  await page.reload()
+  await expect(page.locator('.notif-badge')).toHaveText('2')
+  await expect(page.locator('.notif-toast').first()).toBeVisible()
+  await bell.click()
+  const rows = page.locator('.notif-row')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.filter({ hasText: 'упомянул(а) вас в комментарии' })).toContainText('Посмотри, @Борис')
+  await expect(rows.filter({ hasText: 'сменил(а) этап' })).toContainText('Нужно сделать → В работе')
+  await expect(rows.first()).toContainText('Аня')
+
+  // Клик открывает задачу и отмечает прочитанным
+  await rows.filter({ hasText: 'сменил(а) этап' }).click()
+  await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
+  await expect(page.locator('.notif-badge')).toHaveText('1')
+  await page.getByRole('dialog').locator('.modal-close').click()
+  await bell.click()
+  await page.getByRole('button', { name: 'Прочитать все' }).click()
+  await expect(page.locator('.notif-badge')).toHaveCount(0)
 })

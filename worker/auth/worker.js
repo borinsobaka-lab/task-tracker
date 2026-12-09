@@ -6,6 +6,7 @@
 //    где ссылка откроется в браузере, а не в приложении).
 // 2. POST /auth/verify {link} или {reqId, code} — выдаёт сессию (подписанный
 //    токен на 90 дней).
+// 4. /push/* и cron каждую минуту — push-уведомления (см. push.js).
 // 3. /gh/* — прокси к GitHub API: ключ к репозиторию данных живёт только здесь
 //    (секрет DATA_TOKEN), браузер его не видит. Пускаем только с действующей
 //    сессией и только пока адрес участника есть в настройках: убрали почту или
@@ -13,6 +14,8 @@
 //
 // Секреты: RESEND_API_KEY, DATA_TOKEN. Переменные: см. wrangler.toml.
 // Хранилище KV (AUTH_KV): одноразовые коды входа и ключ подписи сессий.
+
+import { pushKey, runScheduled, subscribe, unsubscribe } from './push.js'
 
 const CODE_TTL = 15 * 60 // сек — сколько живут ссылка и код из письма
 const SESSION_DAYS = 90
@@ -31,6 +34,9 @@ export default {
       else if (url.pathname === '/auth/verify' && request.method === 'POST') res = await verifyLogin(request, env)
       else if (url.pathname === '/auth/me' && request.method === 'GET') res = await me(request, env)
       else if (url.pathname.startsWith('/gh/')) res = await proxy(request, env, url)
+      else if (url.pathname === '/push/key' && request.method === 'GET') res = json(await pushKey(env))
+      else if (url.pathname === '/push/subscribe' && request.method === 'POST') res = await pushSubscribe(request, env, subscribe)
+      else if (url.pathname === '/push/unsubscribe' && request.method === 'POST') res = await pushSubscribe(request, env, unsubscribe)
       else if (url.pathname === '/' || url.pathname === '/health') res = json({ ok: true })
       else res = json({ error: 'not_found' }, 404)
       return withHeaders(res, cors)
@@ -38,6 +44,19 @@ export default {
       return withHeaders(json({ error: 'server_error', message: String(e && e.message ? e.message : e) }, 500), cors)
     }
   },
+
+  // Каждую минуту: push-уведомления о событиях задач и напоминания о встречах
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(runScheduled(env))
+  },
+}
+
+async function pushSubscribe(request, env, fn) {
+  const s = await authorize(request, env)
+  if (s instanceof Response) return s
+  const body = await request.json().catch(() => null)
+  const ok = await fn(env, s.m, body)
+  return ok === false ? json({ error: 'bad_subscription' }, 400) : json({ ok: true })
 }
 
 // ---------- Вход ----------

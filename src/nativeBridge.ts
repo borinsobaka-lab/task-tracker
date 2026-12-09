@@ -5,6 +5,12 @@
 interface AndroidBridge {
   /** id и имя выбранного участника; пустые строки — участник не выбран. */
   setIdentity(id: string, name: string): void
+  /** Показать системное уведомление (есть в версиях оболочки с уведомлениями) */
+  showNotification?(id: string, title: string, body: string, cardId: string): void
+  /** Уведомления до этого момента уже показаны в приложении */
+  seenUntil?(iso: string): void
+  /** Откуда фоновая проверка берёт данные: адрес API, репозиторий, ветка, токен, участник */
+  setSyncSource?(json: string): void
 }
 
 declare global {
@@ -19,5 +25,36 @@ export function reportIdentityToNative(id: string | null, name: string | null): 
     window.TaskTrackerAndroid?.setIdentity(id ?? '', name ?? '')
   } catch {
     /* не Android или мост недоступен — не важно */
+  }
+}
+
+/** Android-оболочка умеет показывать уведомления */
+export function nativeCanNotify(): boolean {
+  return typeof window.TaskTrackerAndroid?.showNotification === 'function'
+}
+
+export function nativeNotify(id: string, title: string, body: string, cardId: string): void {
+  try {
+    window.TaskTrackerAndroid?.showNotification?.(id, title, body, cardId)
+  } catch {
+    /* старая оболочка */
+  }
+}
+
+/** Передать оболочке, откуда в фоне читать уведомления (null — выход) */
+export function reportSyncSourceToNative(src: object | null): void {
+  try {
+    window.TaskTrackerAndroid?.setSyncSource?.(src ? JSON.stringify(src) : '')
+  } catch {
+    /* старая оболочка */
+  }
+}
+
+/** Сообщить оболочке: уведомления до этого момента уже показаны в приложении */
+export function nativeSeenUntil(iso: string): void {
+  try {
+    window.TaskTrackerAndroid?.seenUntil?.(iso)
+  } catch {
+    /* старая оболочка */
   }
 }

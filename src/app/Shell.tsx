@@ -4,12 +4,14 @@
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { useMaybeBoard, useSyncMeta } from '../store'
 import type { BoardStore } from '../store'
-import { getBoardSel, getSavedView, OWNER_PASSWORD, setBoardSel, setSavedView } from '../config'
+import { getBoardSel, getNotifyOn, getSavedView, OWNER_PASSWORD, setBoardSel, setSavedView } from '../config'
 import { Header, BottomNav, viewLabel } from '../components/Header'
 import { boardBgKey, findBoardBackground, legacyBgKey } from '../boardBackgrounds'
 import { Confetti } from '../components/Confetti'
 import { TaskStartChime } from '../components/TaskStartChime'
 import { NotifyPrompt } from '../components/NotifyPrompt'
+import { NotificationWatcher } from '../components/notifications/NotificationWatcher'
+import { ensurePushSubscription } from '../pushClient'
 import { QuickAddSheet } from '../components/QuickAddSheet'
 import { IdentityScreen } from '../components/IdentityScreen'
 import { LazyBoundary as Lazy, ViewFallback } from '../components/LazyBoundary'
@@ -52,6 +54,11 @@ function useShellEffects(store: BoardStore | null, view: ViewKind) {
   useEffect(() => {
     if (boardReady) reportIdentityToNative(identityId, identityName)
   }, [boardReady, identityId, identityName])
+
+  // Push-уведомления: подписываем устройство, если браузер уже разрешил уведомления
+  useEffect(() => {
+    if (boardReady && identityId && getNotifyOn()) void ensurePushSubscription()
+  }, [boardReady, identityId])
 
   // Доска показана — в простое подгружаем остальные разделы и карточку задачи
   useEffect(() => {
@@ -201,6 +208,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
       <Confetti />
       <TaskStartChime />
       <NotifyPrompt />
+      <NotificationWatcher onOpenCard={cards.openCard} />
     </div>
   )
 }

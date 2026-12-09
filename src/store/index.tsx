@@ -14,6 +14,7 @@ import { columnsActions } from './columnsActions'
 import { cardsActions } from './cardsActions'
 import { seriesActions } from './seriesActions'
 import { notesActions } from './notesActions'
+import { notificationsActions } from './notificationsActions'
 
 export type { BoardItem, BoardStore, SeriesInput } from './types'
 export type { SyncStatus, StoreSnapshot } from './syncEngine'
@@ -120,5 +121,6 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
     ...cardsActions(ctx),
     ...seriesActions(ctx),
     ...notesActions(ctx),
+    ...notificationsActions(ctx),
   }
 }

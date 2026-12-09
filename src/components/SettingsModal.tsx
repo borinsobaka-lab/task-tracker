@@ -4,6 +4,8 @@ import { getDataRepoConfig, getNotifyOn, getSession, getSoundOn, getToken, setDa
 import { playTaskChime } from '../sound'
 import { notifyPermission, notifyTest, requestNotifyPermission } from '../notify'
 import type { NotifyPermission } from '../notify'
+import { dropPushSubscription, ensurePushSubscription, isPushActive } from '../pushClient'
+import { nativeCanNotify } from '../nativeBridge'
 import { saveEncryptedToken } from '../auth'
 import { imageFileToAvatar, imageFileToIcon, MEMBER_COLORS } from '../utils'
 import { IcoCamera, IcoChevronRight, IcoClose, IcoPlus, IcoX } from '../icons'
@@ -387,11 +389,20 @@ function NotificationsSection() {
   const toggleNotify = async (on: boolean) => {
     setNotifyOn(on)
     setNotifyOnState(on)
-    if (!on) return
+    if (!on) {
+      void dropPushSubscription()
+      setPushOn(false)
+      return
+    }
     const p = await requestNotifyPermission() // клик — жест: браузер покажет запрос разрешения
     setPermission(p)
-    if (p === 'granted') notifyTest()
+    if (p === 'granted') {
+      notifyTest()
+      setPushOn(await ensurePushSubscription())
+    }
   }
+  const [pushOn, setPushOn] = useState(() => isPushActive())
+  const android = nativeCanNotify()
   return (
     <section className="settings-section">
       <h3 className="field-label settings-section-title">Уведомления</h3>
@@ -406,11 +417,17 @@ function NotificationsSection() {
           disabled={permission === 'unsupported' || permission === 'denied'}
           onChange={(e) => void toggleNotify(e.target.checked)}
         />
-        <span>Всплывающие уведомления</span>
+        <span>Системные уведомления</span>
       </label>
       <p className="settings-hint">
-        Пока приложение открыто в браузере (можно в фоновой вкладке), в момент начала вашей задачи или
-        встречи со временем прозвучит сигнал и появится уведомление.
+        Уведомления о задачах, где вы ответственный (назначение, смена этапа, комментарии, правка описания,
+        названия и срока), об упоминаниях @ в комментариях и о встречах. Внутри приложения они всегда видны
+        под колокольчиком в шапке.
+        {android
+          ? ' В приложении для Android они приходят и когда оно закрыто — проверка раз в ~15 минут, напоминание о встрече — за 10 минут.'
+          : pushOn
+            ? ' Это устройство подписано на push: уведомления приходят, даже когда приложение закрыто.'
+            : ' Пока приложение открыто (можно в фоновой вкладке), появится системное уведомление. Push при закрытом приложении работает после включения входа по почте.'}
         {permission === 'denied' &&
           ' Браузер запретил уведомления для этого сайта — разрешите их в настройках сайта (значок слева от адреса) и обновите страницу.'}
         {permission === 'unsupported' && ' Этот браузер не поддерживает всплывающие уведомления.'}

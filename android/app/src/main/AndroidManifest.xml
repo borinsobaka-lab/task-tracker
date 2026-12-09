@@ -3,6 +3,10 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Уведомления о задачах и встречах (Android 13+ спрашивает разрешение) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Фоновая проверка уведомлений переживает перезагрузку телефона -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="true"
@@ -87,6 +91,17 @@
         <service
             android:name=".TimelineWidgetService"
             android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+
+        <!-- Фоновая проверка уведомлений (раз в ~15 минут) -->
+        <service
+            android:name=".NotifyJobService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+
+        <!-- Напоминание о встрече за 10 минут -->
+        <receiver
+            android:name=".ReminderReceiver"
             android:exported="false" />
     </application>
 </manifest>

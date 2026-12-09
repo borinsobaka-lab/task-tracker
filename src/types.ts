@@ -270,6 +270,31 @@ export interface Note {
   updatedAt: string
 }
 
+/** Вид события в уведомлении */
+export type NotifKind = 'assigned' | 'stage' | 'done' | 'comment' | 'mention' | 'description' | 'title' | 'date' | 'reminder'
+
+/**
+ * Уведомление о событии в задаче. Создаёт его устройство того, кто сделал
+ * изменение (SyncEngine.update), получатели — ответственные задачи и упомянутые
+ * в комментарии (кроме автора изменения). Push по нему рассылает воркер.
+ */
+export interface AppNotification {
+  id: ID
+  cardId: ID
+  kind: NotifKind
+  /** Кто сделал изменение */
+  actorId?: ID
+  recipientIds: ID[]
+  /** Подробность: «В работе → Готово», текст комментария и т.п. */
+  text?: string
+  /** Название задачи на момент события (если задачу потом удалят) */
+  cardTitle: string
+  /** Кто уже прочитал */
+  readBy?: ID[]
+  createdAt: string
+  updatedAt: string
+}
+
 export interface BoardData {
   schemaVersion: 1
   members: Member[]
@@ -285,5 +310,7 @@ export interface BoardData {
   notes?: Record<ID, Note>
   /** Зеркала задач на других досках (автоматизация) */
   mirrors?: Record<ID, Mirror>
+  /** Уведомления о событиях в задачах (лента колокольчика и push) */
+  notifications?: Record<ID, AppNotification>
   updatedAt: string
 }

@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { getNotifyOn, getNotifyPromptDismissed, setNotifyOn, setNotifyPromptDismissed } from '../config'
 import { notifyPermission, notifyTest, requestNotifyPermission } from '../notify'
 import { Button } from '../ui'
+import { ensurePushSubscription } from '../pushClient'
 
 export function NotifyPrompt() {
   const [visible, setVisible] = useState(
@@ -21,6 +22,7 @@ export function NotifyPrompt() {
     if (p === 'granted') {
       setNotifyOn(true)
       notifyTest()
+      void ensurePushSubscription()
     }
   }
   const dismiss = () => {
@@ -31,7 +33,7 @@ export function NotifyPrompt() {
   return (
     <div className="notify-prompt" role="status">
       <span className="notify-prompt-text">
-        <span className="inline-ico" aria-hidden><IcoBell size={16} /></span> Показывать уведомления в начале задач и встреч?
+        <span className="inline-ico" aria-hidden><IcoBell size={16} /></span> Включить уведомления о задачах и встречах?
       </span>
       <span className="notify-prompt-actions">
         <Button variant="primary" size="sm" onClick={enable}>

@@ -2,7 +2,7 @@
 // форматированием), формой добавления и правкой/удалением своих. Контекст
 // «прочитанного» — в commentsSeen.tsx.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { useBoard } from '../store'
 import type { Card, Comment, ID, Member } from '../types'
@@ -13,6 +13,7 @@ import { IcoComment } from '../icons'
 import { EditorToolbar, richTextExtensions } from './RichTextEditor'
 import { liveComments, useCommentsSeen } from './commentsSeen'
 import { Button } from '../ui'
+import { mentionExtension } from './mention'
 
 // ---------- Панель комментариев ----------
 
@@ -175,8 +176,11 @@ function CommentComposer({
   onSubmit: (html: string) => void
   onCancel?: () => void
 }) {
+  const store = useBoard()
+  const membersRef = useRef(store.members)
+  membersRef.current = store.members
   const editor = useEditor({
-    extensions: richTextExtensions('Написать комментарий…'),
+    extensions: [...richTextExtensions('Написать комментарий… @ — упомянуть'), mentionExtension(() => membersRef.current)],
     content: initialHtml,
     autofocus: autoFocus ? 'end' : false,
     editorProps: { attributes: { class: 'rte-content comment-input' } },
