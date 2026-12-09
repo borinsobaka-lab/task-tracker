@@ -19,6 +19,9 @@
   /* Основной цвет — синий Trello. Белый текст на нём (--on-accent),
      синий текст/иконки на белом — --accent-strong. */
   --accent: #0c66e4;
+  /* Встречи в календаре — свои и из внешних календарей — один синий */
+  --meeting: #1a73e8;
+  --meeting-hover: #1765cc;
   --accent-hover: #0055cc;
   --accent-strong: #0c66e4;
   --accent-soft: #e9f2ff;
