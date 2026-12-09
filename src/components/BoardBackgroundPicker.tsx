@@ -2,16 +2,16 @@
 
 import { useState } from 'react'
 import { useBoard } from '../store'
-import { BOARD_COLORS, BOARD_GRADIENTS, boardBgKey, findBoardBackground } from '../boardBackgrounds'
+import { BOARD_COLORS, BOARD_GRADIENTS, boardBgKey, findBoardBackground, legacyBgKey } from '../boardBackgrounds'
 import type { BoardBackground } from '../boardBackgrounds'
 import { IcoCheck, IcoX } from '../icons'
 import { SheetGrabber } from './SheetGrabber'
 
-export function BoardBackgroundButton({ boardSel }: { boardSel: string }) {
+export function BoardBackgroundButton({ boardId }: { boardId: string }) {
   const store = useBoard()
   const [open, setOpen] = useState(false)
-  const key = boardBgKey(boardSel)
-  const current = findBoardBackground(store.boardBackground(key))
+  const key = boardBgKey(boardId)
+  const current = findBoardBackground(store.boardBackground(key) ?? store.boardBackground(legacyBgKey(boardId)))
 
   return (
     <>

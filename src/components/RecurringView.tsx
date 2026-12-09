@@ -4,10 +4,10 @@ import type { SeriesInput } from '../store'
 import type { Card, EisenhowerQuadrant, ID, Member, RecurFreq, RecurrenceRule, Series } from '../types'
 import { describeRule, ruleIsValid } from '../recurrence'
 import type { ViewProps } from '../viewProps'
-import { fmtDayMonth, hasContent, inProjectFilter, parseDateKey, plainSnippet, uid } from '../utils'
+import { fmtDayMonth, hasContent, inBoardFilter, parseDateKey, plainSnippet, uid } from '../utils'
 import { QUADRANTS } from '../eisenhower'
 import { IcoCheck, IcoNone, IcoRecurring, IcoX } from '../icons'
-import { Avatar, AvatarStack, ProjectAvatar } from './Avatar'
+import { Avatar, AvatarStack, BoardAvatar } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
 import { SubHeader } from './SubHeader'
 import { matchesPriority } from '../priorityFilter'
@@ -35,14 +35,14 @@ const FREQ_FILTERS: { v: 'all' | RecurFreq; label: string }[] = [
   { v: 'yearly', label: 'Ежегодные' },
 ]
 
-export function RecurringView({ memberFilter, onMemberFilterChange, priorityFilter, onPriorityFilterChange, projectFilter }: ViewProps) {
+export function RecurringView({ memberFilter, onMemberFilterChange, priorityFilter, onPriorityFilterChange, boardFilter }: ViewProps) {
   const store = useBoard()
   const [editing, setEditing] = useState<Series | 'new' | null>(null)
   const [freqFilter, setFreqFilter] = useState<'all' | RecurFreq>('all')
 
   const inFilter = (c: Card) =>
     (memberFilter.size === 0 || c.assigneeIds.some((id) => memberFilter.has(id))) &&
-    inProjectFilter(c.projectId, projectFilter) &&
+    inBoardFilter(c.boardId, boardFilter) &&
     matchesPriority(priorityFilter, c.priority)
   const freqOf = (c: Card) => (c.seriesId ? store.seriesById(c.seriesId)?.rule.freq : undefined)
   const inFreq = (c: Card) => freqFilter === 'all' || freqOf(c) === freqFilter
@@ -136,7 +136,7 @@ function RecRow({
   onToggle: () => void
 }) {
   const store = useBoard()
-  const project = card.projectId ? store.projects.find((p) => p.id === card.projectId) : undefined
+  const project = store.boards.length > 1 ? store.tagOf(card) : undefined
   let dateLabel = ''
   if (card.date) {
     dateLabel = fmtDayMonth(parseDateKey(card.date))
@@ -166,7 +166,7 @@ function RecRow({
       </button>
       {(project || members.length > 0) && (
         <div className="rec-right">
-          {project && <ProjectAvatar project={project} size="sm" />}
+          {project && <BoardAvatar board={project} size="sm" />}
           {members.length > 0 && <AvatarStack members={members} size="sm" />}
         </div>
       )}
@@ -203,7 +203,7 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
   const [hasTime, setHasTime] = useState(!!series?.start)
   const [time, setTime] = useState(series?.start ?? '10:00')
   const [duration, setDuration] = useState(series?.durationMin ?? 60)
-  const [projectId, setProjectId] = useState<ID | undefined>(src?.projectId)
+  const [boardId, setBoardId] = useState<ID | undefined>(src?.boardId ?? store.boards[0]?.id)
   const [error, setError] = useState<string | null>(null)
 
   const buildRule = (): RecurrenceRule => {
@@ -224,7 +224,7 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
       description,
       assigneeIds: assignees,
       rule,
-      ...(projectId ? { projectId } : {}),
+      ...(boardId ? { boardId } : {}),
       ...(hasTime ? { start: time, durationMin: duration } : {}),
       checklist: newItem.trim() ? [...checklist, { id: uid(), text: newItem }] : checklist,
       priority,
@@ -343,34 +343,26 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
           })}
         </div>
 
-        {store.projects.length > 0 && (
+        {store.boards.length > 1 && (
           <>
             <label className="field-label" style={{ marginTop: 14 }}>
-              Проект
+              Доска
             </label>
             <div className="cm-projects">
-              <button
-                type="button"
-                className={'cm-project' + (!projectId ? ' active' : '')}
-                onClick={() => setProjectId(undefined)}
-              >
-                <span className="cm-project-none" aria-hidden><IcoNone size={18} /></span>
-                Без проекта
-              </button>
-              {store.projects.map((p) => (
+              {store.boards.map((b) => (
                 <button
-                  key={p.id}
+                  key={b.id}
                   type="button"
-                  className={'cm-project' + (projectId === p.id ? ' active' : '')}
-                  title={p.name}
-                  onClick={() => setProjectId(p.id)}
+                  className={'cm-project' + (boardId === b.id ? ' active' : '')}
+                  title={b.name}
+                  onClick={() => setBoardId(b.id)}
                 >
-                  {p.icon ? (
-                    <img className="cm-project-icon" src={p.icon} alt="" />
+                  {b.icon ? (
+                    <img className="cm-project-icon" src={b.icon} alt="" />
                   ) : (
-                    <span className="cm-project-ph" aria-hidden>{(p.name || 'П').charAt(0).toUpperCase()}</span>
+                    <span className="cm-project-ph" aria-hidden>{(b.name || 'Д').charAt(0).toUpperCase()}</span>
                   )}
-                  <span className="cm-project-name">{p.name || 'Проект'}</span>
+                  <span className="cm-project-name">{b.name || 'Доска'}</span>
                 </button>
               ))}
             </div>

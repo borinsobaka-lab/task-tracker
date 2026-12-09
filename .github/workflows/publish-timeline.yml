@@ -29,4 +29,4 @@ jobs:
           DATA_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
           STATE_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: node bot/publish-timeline.mjs
+        run: node scripts/publish-timeline.mjs

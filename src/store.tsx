@@ -4,10 +4,10 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { produce } from 'immer'
-import type { Attachment, BoardData, Card, CardKind, ChecklistItem, Column, ColumnRole, Comment, CustomBoard, EisenhowerQuadrant, ID, Member, Note, Project, RecurrenceRule, Series } from './types'
+import type { Attachment, BoardData, Card, CardKind, ChecklistItem, Column, Comment, CustomBoard, EisenhowerQuadrant, ID, Member, Note, RecurrenceRule, Series } from './types'
 import type { RemoteState, StorageAdapter } from './storage/adapter'
 import { ConflictError } from './storage/adapter'
-import { emptyBoard, mergeBoards, normalizeBoard } from './merge'
+import { defaultColumns, emptyBoard, mergeBoards, normalizeBoard } from './merge'
 import { dateMatchesRule, firstOccurrence, nextOccurrence } from './recurrence'
 import { getIdentity, setIdentityId } from './config'
 import { clamp, hasContent, nowISO, toDateKey, uid } from './utils'
@@ -21,7 +21,8 @@ export interface SeriesInput {
   rule: RecurrenceRule
   kind?: CardKind
   meetingUrl?: string
-  projectId?: ID
+  /** Доска серии. Не передан при создании — первая видимая доска. */
+  boardId?: ID
   start?: string
   durationMin?: number
   /** Пункты чек-листа (без отметок). Не передан — чек-лист серии не меняется. */
@@ -48,10 +49,10 @@ function makeInstance(seriesId: ID, s: Series, dateKey: string, ts: string): Car
     checklist: [],
     attachments: [],
     date: dateKey,
+    boardId: s.boardId,
     createdAt: ts,
     updatedAt: ts,
   }
-  if (s.projectId) c.projectId = s.projectId
   if (s.createdBy) c.createdBy = s.createdBy
   if (s.kind !== 'meeting') {
     // Чек-лист и приоритет регулярной задачи — из шаблона; галочки новое повторение
@@ -144,9 +145,8 @@ function applySharedToInstances(d: BoardData, s: Series, sinceKey = ''): void {
       else delete c.meetingUrl
       ch = true
     }
-    if ((s.projectId ?? '') !== (c.projectId ?? '')) {
-      if (s.projectId) c.projectId = s.projectId
-      else delete c.projectId
+    if (s.boardId && s.boardId !== c.boardId) {
+      c.boardId = s.boardId
       ch = true
     }
     if (ch) touch(c)
@@ -154,14 +154,14 @@ function applySharedToInstances(d: BoardData, s: Series, sinceKey = ''): void {
 }
 
 // ---------- Регулярные задачи: шаблон серии ⇄ экземпляры в календаре ----------
-// Название, описание, ответственные, проект, приоритет и пункты чек-листа у серии
+// Название, описание, ответственные, доска, приоритет и пункты чек-листа у серии
 // и её невыполненных экземпляров одинаковы: правка в «Повторе» уходит в задачу в
 // календаре, а правка задачи в календаре — в серию (и в остальные активные
 // экземпляры). У каждого повторения свои только дата, время, отметка «выполнено»,
 // галочки чек-листа, комментарии и вложения. Выполненные повторения — история,
 // их не переписываем.
 
-const SERIES_SHARED_KEYS = ['title', 'description', 'assigneeIds', 'projectId', 'priority', 'checklist'] as const
+const SERIES_SHARED_KEYS = ['title', 'description', 'assigneeIds', 'boardId', 'priority', 'checklist'] as const
 
 function isTaskSeries(s: Series | undefined): s is Series {
   return !!s && !s.deleted && s.kind !== 'meeting'
@@ -218,9 +218,8 @@ function applySeriesToTaskInstances(d: BoardData, s: Series, exceptId?: ID): voi
       c.assigneeIds = [...s.assigneeIds]
       ch = true
     }
-    if ((s.projectId ?? '') !== (c.projectId ?? '')) {
-      if (s.projectId) c.projectId = s.projectId
-      else delete c.projectId
+    if (s.boardId && s.boardId !== c.boardId) {
+      c.boardId = s.boardId
       ch = true
     }
     if ((s.priority ?? '') !== (c.priority ?? '')) {
@@ -246,8 +245,7 @@ function syncTaskSeriesFromCard(d: BoardData, card: Card): void {
   s.title = card.title
   s.description = card.description
   s.assigneeIds = [...card.assigneeIds]
-  if (card.projectId) s.projectId = card.projectId
-  else delete s.projectId
+  s.boardId = card.boardId
   if (card.priority) s.priority = card.priority
   else delete s.priority
   s.checklist = checklistTemplate(card.checklist)
@@ -698,12 +696,12 @@ export interface BoardStore {
   lastError: string | null
 
   members: Member[] // без архивных
-  /** Колонки (без удалённых) — один набор на всю систему: общий для всех проектов и досок */
+  /** Колонки всех видимых досок (без удалённых) */
   columns: Column[]
-  /** Карточка по id; карточки закрытых для текущего участника проектов не возвращаются */
+  /** Карточка по id; карточки закрытых для текущего участника досок не возвращаются */
   card(id: ID): Card | undefined
   cardsInColumn(columnId: ID): Card[]
-  /** Живые карточки, ВИДИМЫЕ текущему участнику (задачи закрытых проектов скрыты) */
+  /** Живые карточки, ВИДИМЫЕ текущему участнику (задачи закрытых досок скрыты) */
   liveCards(): Card[]
   /** Все живые карточки без фильтра доступа — для системных вещей (публикация таймлайна) */
   allLiveCards(): Card[]
@@ -713,24 +711,13 @@ export interface BoardStore {
 
   // Участники
   addMember(name: string, color: string): Member
-  updateMember(id: ID, patch: Partial<Pick<Member, 'name' | 'color' | 'sleepUntil' | 'tgUsername' | 'avatar' | 'filters'>>): void
+  updateMember(id: ID, patch: Partial<Pick<Member, 'name' | 'color' | 'sleepUntil' | 'avatar' | 'filters'>>): void
   archiveMember(id: ID): void
 
-  // Проекты (табы в шапке; фильтр задач; группа Telegram; доступ по участникам)
-  /** Проекты, видимые текущему участнику (у проекта пустой memberIds — виден всем) */
-  projects: Project[]
-  /** Все проекты без фильтра доступа — для настроек владельца */
-  allProjects: Project[]
-  /** Добавить новый (пустой) проект; возвращает его id. */
-  addProject(): ID
-  updateProject(id: ID, patch: { name?: string; icon?: string | undefined; tgGroupId?: string; memberIds?: ID[] }): void
-  /** Удалить проект (надгробие) и снять его со всех карточек, серий и заметок. */
-  deleteProject(id: ID): void
-
-  // Свои доски (спринт, марафон…): свои задачи (в общих колонках), доступ по участникам
+  // Доски: у каждой свои этапы (колонки) и задачи; доступ — создатель и отмеченные участники
   /** Доски, видимые текущему участнику (пустой memberIds — видна всем) */
   boards: CustomBoard[]
-  /** Создать доску; возвращает её id */
+  /** Создать доску с этапами по умолчанию (создатель — текущий участник); возвращает её id */
   addBoard(init: { name: string; icon?: string; memberIds: ID[] }): ID
   updateBoard(id: ID, patch: { name?: string; icon?: string | undefined; memberIds?: ID[] }): void
   /** Удалить доску вместе с её колонками и задачами */
@@ -738,23 +725,32 @@ export interface BoardStore {
   /** Фон доски (id пресета) по ключу доски (см. boardBgKey) */
   boardBackground(key: string): string | undefined
   setBoardBackground(key: string, bg: string): void
-  /** Проект задачи, а у задачи своей доски — доска (для аватарки на карточке) */
-  tagOf(card: Card): Pick<Project, 'name' | 'icon'> | undefined
+  /** Доска задачи (для аватарки на карточке в календаре, матрице…) */
+  tagOf(card: Card): CustomBoard | undefined
 
-  // Колонки (набор и порядок фиксированы: добавлять, удалять и переставлять нельзя)
+  // Этапы (колонки) доски
+  /** Этапы доски по порядку */
+  columnsOf(boardId: ID): Column[]
+  /** Новый этап в конце доски; возвращает его id */
+  addColumn(boardId: ID, title: string): ID
   renameColumn(id: ID, title: string): void
-  setColumnRole(id: ID, role: ColumnRole | undefined): void
+  /** Сдвинуть этап влево (-1) или вправо (+1) среди этапов своей доски */
+  moveColumn(id: ID, dir: -1 | 1): void
+  /** Удалить этап вместе с его задачами */
+  deleteColumn(id: ID): void
   setColumnColor(id: ID, color: string | undefined): void
   /** Разовая сортировка карточек колонки (порядок сохраняется в cardIds) */
   sortColumn(id: ID, by: 'due' | 'created' | 'priority'): void
 
   // Карточки
-  /** Новая карточка в колонке; tag — сразу в проект или на свою доску */
-  addCard(columnId: ID, title: string, tag?: { projectId?: ID; boardId?: ID }): ID
+  /** Новая карточка в колонке (доска — доска колонки) */
+  addCard(columnId: ID, title: string): ID
   updateCard(id: ID, patch: Partial<Omit<Card, 'id' | 'createdAt' | 'updatedAt' | 'attachments'>>): void
   deleteCard(id: ID): void
   moveCard(id: ID, toColumnId: ID, toIndex: number): void
-  /** Отметить выполненной/невыполненной; при done=true переносит в колонку «Готово», если она задана */
+  /** Перенести задачу на другую доску: в этап с тем же названием, иначе в первый */
+  moveCardToBoard(id: ID, boardId: ID): void
+  /** Отметить выполненной/невыполненной (колонка не меняется) */
   setCardDone(id: ID, done: boolean): void
   /** Приоритет по матрице Эйзенхауэра (undefined — снять с матрицы) */
   setPriority(id: ID, priority: EisenhowerQuadrant | undefined): void
@@ -805,14 +801,14 @@ export interface BoardStore {
   attachmentBlob(att: Attachment): Promise<Blob>
 
   // Заметки
-  /** Живые заметки, ВИДИМЫЕ текущему участнику (заметки закрытых для него проектов
+  /** Живые заметки, ВИДИМЫЕ текущему участнику (заметки закрытых для него досок
    *  скрыты): закреплённые сверху, дальше — по дате изменения (новые выше) */
   notes: Note[]
   note(id: ID): Note | undefined
-  /** Новая заметка; projectId — сразу отнести к проекту */
-  addNote(projectId?: ID): ID
-  /** projectId: null — снять проект (заметку видят все) */
-  updateNote(id: ID, patch: { title?: string; html?: string; projectId?: ID | null }): void
+  /** Новая заметка; boardId — сразу отнести к доске */
+  addNote(boardId?: ID): ID
+  /** boardId: null — снять доску (заметка становится личной) */
+  updateNote(id: ID, patch: { title?: string; html?: string; boardId?: ID | null }): void
   setNotePinned(id: ID, pinned: boolean): void
   /** Удалить заметку (надгробие) вместе с файлами вложений */
   deleteNote(id: ID): void
@@ -933,41 +929,25 @@ function dropComment(target: { comments?: Comment[] }, commentId: ID, identity: 
 
 function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
   const data = snap.data!
-  const liveColumns = data.columns.filter((c) => !c.deleted)
   const activeMembers = data.members.filter((m) => !m.archived)
   const identity = snap.identityId ? data.members.find((m) => m.id === snap.identityId && !m.archived) ?? null : null
 
-  // Доступ к проектам: проект с непустым memberIds видят только его участники.
-  // Задачи/встречи/серии закрытого проекта скрываются из всех разделов, поиска и
-  // выбора проекта. «Без проекта» и проекты без списка участников видят все.
-  const allProjects = (data.projects ?? []).filter((p) => !p.deleted)
-  const visibleProjects = allProjects.filter(
-    (p) => !p.memberIds?.length || (identity !== null && p.memberIds.includes(identity.id)),
-  )
-  const hiddenProjectIds = new Set(allProjects.filter((p) => !visibleProjects.includes(p)).map((p) => p.id))
-  // Личные задачи (без проекта) видят только их исполнители и автор. Если нет ни
-  // исполнителей, ни автора (старые карточки) — владельца не определить, видят все.
-  const isOwn = (assigneeIds: ID[], createdBy?: ID): boolean => {
-    if (assigneeIds.length === 0 && !createdBy) return true
-    return identity !== null && (assigneeIds.includes(identity.id) || createdBy === identity.id)
-  }
-  // Свои доски: с непустым memberIds видят только отмеченные. Задачи доски видны
-  // тем, кому видна доска (личными они не считаются — это общая доска процесса).
+  // Доступ к доскам: доску с непустым memberIds видят только отмеченные и её создатель.
+  // Задачи, серии и заметки доски видны тем, кому видна доска.
   const visibleBoards = (data.boards ?? []).filter(
-    (b) => !b.deleted && (!b.memberIds?.length || (identity !== null && b.memberIds.includes(identity.id))),
+    (b) =>
+      !b.deleted &&
+      (!b.memberIds?.length || (identity !== null && (b.memberIds.includes(identity.id) || b.createdBy === identity.id))),
   )
   const visibleBoardIds = new Set(visibleBoards.map((b) => b.id))
+  // Блок времени (сон, спорт…) — личный: виден только автору
   const cardVisible = (c: Card): boolean =>
-    c.boardId
-      ? visibleBoardIds.has(c.boardId)
-      : c.projectId
-        ? !hiddenProjectIds.has(c.projectId)
-        : isOwn(c.assigneeIds, c.createdBy)
-  // Заметки — по тому же правилу: без проекта видят все, с проектом — кому виден проект
-  // Заметки: с проектом — кому виден проект; без проекта — личная заметка, её видит
+    c.kind === 'block' ? !c.createdBy || (identity !== null && c.createdBy === identity.id) : visibleBoardIds.has(c.boardId)
+  // Заметки: с доской — кому видна доска; без доски — личная заметка, её видит
   // только автор (у старых заметок без автора владельца не определить — видят все)
   const noteVisible = (n: Note): boolean =>
-    n.projectId ? !hiddenProjectIds.has(n.projectId) : !n.authorId || (identity !== null && n.authorId === identity.id)
+    n.boardId ? visibleBoardIds.has(n.boardId) : !n.authorId || (identity !== null && n.authorId === identity.id)
+  const liveColumns = data.columns.filter((c) => !c.deleted && visibleBoardIds.has(c.boardId))
 
   const getCard = (id: ID): Card | undefined => {
     const c = data.cards[id]
@@ -982,9 +962,8 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
     lastError: snap.lastError,
 
     members: activeMembers,
-    projects: visibleProjects,
-    allProjects,
     columns: liveColumns,
+    columnsOf: (boardId) => liveColumns.filter((c) => c.boardId === boardId),
     card: getCard,
     cardsInColumn: (columnId) => {
       const col = liveColumns.find((c) => c.id === columnId)
@@ -995,7 +974,7 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
     allLiveCards: () => Object.values(data.cards).filter((c) => !c.deleted),
 
     series: Object.values(data.series ?? {}).filter(
-      (s) => !s.deleted && (s.projectId ? !hiddenProjectIds.has(s.projectId) : isOwn(s.assigneeIds, s.createdBy)),
+      (s) => !s.deleted && visibleBoardIds.has(s.boardId),
     ),
     seriesById: (id) => data.series?.[id],
     recurringCards: () => Object.values(data.cards).filter((c) => !c.deleted && !!c.seriesId && cardVisible(c)),
@@ -1026,62 +1005,6 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
         touch(m)
       }),
 
-    addProject: () => {
-      const ts = nowISO()
-      const id = uid()
-      engine.update((d) => {
-        if (!d.projects) d.projects = []
-        d.projects.push({ id, name: '', createdAt: ts, updatedAt: ts })
-      })
-      return id
-    },
-    updateProject: (id, patch) =>
-      engine.update((d) => {
-        const p = d.projects?.find((x) => x.id === id)
-        if (!p || p.deleted) return
-        if (patch.name !== undefined) p.name = patch.name
-        if ('icon' in patch) {
-          if (patch.icon) p.icon = patch.icon
-          else delete p.icon
-        }
-        if (patch.tgGroupId !== undefined) {
-          const g = patch.tgGroupId.trim()
-          if (g) p.tgGroupId = g
-          else delete p.tgGroupId
-        }
-        if (patch.memberIds !== undefined) {
-          if (patch.memberIds.length) p.memberIds = [...patch.memberIds]
-          else delete p.memberIds // пустой список = проект видят все
-        }
-        touch(p)
-      }),
-    deleteProject: (id) =>
-      engine.update((d) => {
-        const p = d.projects?.find((x) => x.id === id)
-        if (!p || p.deleted) return
-        p.deleted = true
-        touch(p)
-        // Снимаем проект с карточек и серий, чтобы они не «висели» на удалённом
-        for (const c of Object.values(d.cards)) {
-          if (c.projectId === id) {
-            delete c.projectId
-            touch(c)
-          }
-        }
-        for (const s of Object.values(d.series ?? {})) {
-          if (s.projectId === id) {
-            delete s.projectId
-            touch(s)
-          }
-        }
-        for (const n of Object.values(d.notes ?? {})) {
-          if (n.projectId === id) {
-            delete n.projectId
-            touch(n)
-          }
-        }
-      }),
-
     boards: visibleBoards,
     addBoard: (init) => {
       const ts = nowISO()
@@ -1092,10 +1015,14 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
           id,
           name: init.name.trim() || 'Новая доска',
           ...(init.icon ? { icon: init.icon } : {}),
-          ...(init.memberIds.length ? { memberIds: [...init.memberIds] } : {}),
+          ...(init.memberIds.length
+            ? { memberIds: [...new Set([...(identity ? [identity.id] : []), ...init.memberIds])] }
+            : {}),
+          ...(identity ? { createdBy: identity.id } : {}),
           createdAt: ts,
           updatedAt: ts,
         })
+        d.columns.push(...defaultColumns(id, ts, () => uid()))
       })
       return id
     },
@@ -1126,6 +1053,25 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
         if (!b || b.deleted) return
         b.deleted = true
         touch(b)
+        for (const col of d.columns) {
+          if (col.boardId === id && !col.deleted) {
+            col.deleted = true
+            col.cardIds = []
+            touch(col)
+          }
+        }
+        for (const s of Object.values(d.series ?? {})) {
+          if (s.boardId === id && !s.deleted) {
+            s.deleted = true
+            touch(s)
+          }
+        }
+        for (const n of Object.values(d.notes ?? {})) {
+          if (n.boardId === id && !n.deleted) {
+            delete n.boardId // заметка остаётся у автора личной
+            touch(n)
+          }
+        }
         for (const c of Object.values(d.cards)) {
           if (c.boardId === id && !c.deleted) {
             c.deleted = true
@@ -1138,10 +1084,47 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
           }
         }
       }),
-    tagOf: (card) => {
-      if (card.boardId) return visibleBoards.find((b) => b.id === card.boardId)
-      return card.projectId ? visibleProjects.find((p) => p.id === card.projectId) : undefined
+    tagOf: (card) => visibleBoards.find((b) => b.id === card.boardId),
+
+    addColumn: (boardId, title) => {
+      const id = uid()
+      engine.update((d) => {
+        const ts = nowISO()
+        d.columns.push({ id, title: title.trim() || 'Новый этап', cardIds: [], boardId, createdAt: ts, updatedAt: ts })
+      })
+      return id
     },
+    moveColumn: (id, dir) =>
+      engine.update((d) => {
+        const col = d.columns.find((c) => c.id === id && !c.deleted)
+        if (!col) return
+        const same = d.columns.filter((c) => c.boardId === col.boardId && !c.deleted)
+        const at = same.indexOf(col)
+        const other = same[at + dir]
+        if (!other) return
+        // Меняем местами в общем массиве (порядок колонок доски — порядок в d.columns)
+        const i = d.columns.indexOf(col)
+        const j = d.columns.indexOf(other)
+        d.columns[i] = other
+        d.columns[j] = col
+        touch(col)
+        touch(other)
+      }),
+    deleteColumn: (id) =>
+      engine.update((d) => {
+        const col = d.columns.find((c) => c.id === id && !c.deleted)
+        if (!col) return
+        for (const cardId of col.cardIds) {
+          const card = d.cards[cardId]
+          if (card && !card.deleted) {
+            card.deleted = true
+            touch(card)
+          }
+        }
+        col.deleted = true
+        col.cardIds = []
+        touch(col)
+      }),
 
     renameColumn: (id, title) =>
       engine.update((d) => {
@@ -1149,24 +1132,6 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
         if (!col) return
         col.title = title.trim() || col.title
         touch(col)
-      }),
-    setColumnRole: (id, role) =>
-      engine.update((d) => {
-        const col = d.columns.find((c) => c.id === id)
-        if (!col) return
-        if (role) col.role = role
-        else delete col.role
-        touch(col)
-        // Приводим отметку «выполнено» у карточек колонки в соответствие с ролью
-        for (const cardId of col.cardIds) {
-          const card = d.cards[cardId]
-          if (!card || card.deleted) continue
-          const shouldBeDone = role === 'done'
-          if (!!card.done !== shouldBeDone && (role === 'done' || card.done)) {
-            card.done = shouldBeDone
-            touch(card)
-          }
-        }
       }),
     setColumnColor: (id, color) =>
       engine.update((d) => {
@@ -1195,7 +1160,7 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
         col.cardIds = live.map((c) => c.id)
         touch(col)
       }),
-    addCard: (columnId, title, tag) => {
+    addCard: (columnId, title) => {
       const id = uid()
       engine.update((d) => {
         const col = d.columns.find((c) => c.id === columnId && !c.deleted)
@@ -1209,7 +1174,7 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
           assigneeIds: [],
           checklist: [],
           attachments: [],
-          ...(tag?.boardId ? { boardId: tag.boardId } : tag?.projectId ? { projectId: tag.projectId } : {}),
+          boardId: col.boardId,
           ...(identity ? { createdBy: identity.id } : {}),
           createdAt: ts,
           updatedAt: ts,
@@ -1227,7 +1192,7 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
         touch(card)
         // Повторяющаяся встреча: название/описание/ответственные/ссылка одинаковы
         // у всех экземпляров серии — распространяем правку на серию и остальные.
-        if (card.kind === 'meeting' && card.seriesId && ('title' in patch || 'description' in patch || 'assigneeIds' in patch || 'meetingUrl' in patch || 'projectId' in patch)) {
+        if (card.kind === 'meeting' && card.seriesId && ('title' in patch || 'description' in patch || 'assigneeIds' in patch || 'meetingUrl' in patch || 'boardId' in patch)) {
           const s = d.series?.[card.seriesId]
           if (s && !s.deleted) {
             s.title = card.title
@@ -1235,8 +1200,7 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
             s.assigneeIds = [...card.assigneeIds]
             if (card.meetingUrl) s.meetingUrl = card.meetingUrl
             else delete s.meetingUrl
-            if (card.projectId) s.projectId = card.projectId
-            else delete s.projectId
+            s.boardId = card.boardId
             touch(s)
             applySharedToInstances(d, s)
           }
@@ -1290,14 +1254,43 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
         to.cardIds = to.cardIds.filter((x) => x !== id)
         to.cardIds.splice(clamp(toIndex, 0, to.cardIds.length), 0, id)
         card.columnId = toColumnId
-        // Перемещение в колонку с ролью синхронизирует отметку «выполнено»:
-        // в «Готово» → выполнено; в любую другую колонку с ролью → не выполнено.
-        const wasDone = !!card.done
-        if (to.role === 'done') card.done = true
-        else if (to.role) card.done = false
-        if (card.done && !wasDone) engine.requestCelebrate() // задача стала «Готово» → конфетти
+        card.boardId = to.boardId
         touch(card)
         touch(to)
+      }),
+    moveCardToBoard: (id, boardId) =>
+      engine.update((d) => {
+        const card = d.cards[id]
+        if (!card || card.deleted || card.boardId === boardId) return
+        const targetCols = d.columns.filter((c) => c.boardId === boardId && !c.deleted)
+        if (targetCols.length === 0) return
+        const from = d.columns.find((c) => c.id === card.columnId)
+        card.boardId = boardId
+        if (from && from.cardIds.includes(id)) {
+          // Задача лежит на доске — перекладываем в этап новой доски
+          const title = from.title.trim().toLowerCase()
+          const to = targetCols.find((c) => c.title.trim().toLowerCase() === title) ?? targetCols[0]
+          from.cardIds = from.cardIds.filter((x) => x !== id)
+          touch(from)
+          to.cardIds.push(id)
+          touch(to)
+          card.columnId = to.id
+        } else if (!card.seriesId) {
+          card.columnId = targetCols[0].id
+        }
+        touch(card)
+        // Экземпляр повторяющейся задачи/встречи: доска общая для всей серии
+        const s = card.seriesId ? d.series?.[card.seriesId] : undefined
+        if (s && !s.deleted) {
+          s.boardId = boardId
+          touch(s)
+          for (const c of Object.values(d.cards)) {
+            if (c.seriesId === s.id && !c.deleted && c.boardId !== boardId) {
+              c.boardId = boardId
+              touch(c)
+            }
+          }
+        }
       }),
     setCardDone: (id, done) =>
       engine.update((d) => {
@@ -1350,19 +1343,6 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
           }
           return
         }
-
-        // Обычная задача: переносим в колонку с ролью «Готово», если она есть
-        const doneCol = d.columns.find((c) => !c.deleted && c.role === 'done')
-        if (!doneCol || card.columnId === doneCol.id) return
-        const from = d.columns.find((c) => c.id === card.columnId)
-        if (from) {
-          from.cardIds = from.cardIds.filter((x) => x !== id)
-          touch(from)
-        }
-        doneCol.cardIds = doneCol.cardIds.filter((x) => x !== id)
-        doneCol.cardIds.push(id)
-        card.columnId = doneCol.id
-        touch(doneCol)
       }),
     setPriority: (id, priority) =>
       engine.update((d) => {
@@ -1384,7 +1364,7 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
           description: input.description ?? '',
           assigneeIds: [...input.assigneeIds],
           rule: input.rule,
-          ...(input.projectId ? { projectId: input.projectId } : {}),
+          boardId: input.boardId ?? visibleBoards[0]?.id ?? '',
           ...(identity ? { createdBy: identity.id } : {}),
           ...(input.start ? { start: input.start, durationMin: input.durationMin ?? 60 } : {}),
           checklist: (input.checklist ?? [])
@@ -1416,8 +1396,7 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
         s.description = input.description ?? ''
         s.assigneeIds = [...input.assigneeIds]
         s.rule = input.rule
-        if (input.projectId) s.projectId = input.projectId
-        else delete s.projectId
+        if (input.boardId) s.boardId = input.boardId
         if (input.start) {
           s.start = input.start
           s.durationMin = input.durationMin ?? 60
@@ -1490,8 +1469,7 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
           s.assigneeIds = [...card.assigneeIds]
           if (card.meetingUrl) s.meetingUrl = card.meetingUrl
           else delete s.meetingUrl
-          if (card.projectId) s.projectId = card.projectId
-          else delete s.projectId
+          s.boardId = card.boardId
           if (card.start) {
             s.start = card.start
             s.durationMin = card.durationMin ?? 60
@@ -1512,7 +1490,7 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
             assigneeIds: [...card.assigneeIds],
             rule,
             ...(card.meetingUrl ? { meetingUrl: card.meetingUrl } : {}),
-            ...(card.projectId ? { projectId: card.projectId } : {}),
+            boardId: card.boardId,
             ...(card.createdBy ? { createdBy: card.createdBy } : {}),
             ...(card.start ? { start: card.start, durationMin: card.durationMin ?? 60 } : {}),
             createdAt: ts,
@@ -1713,7 +1691,7 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
       const n = data.notes?.[id]
       return n && !n.deleted && noteVisible(n) ? n : undefined
     },
-    addNote: (projectId) => {
+    addNote: (boardId) => {
       const id = uid()
       const ts = nowISO()
       engine.update((d) => {
@@ -1724,7 +1702,7 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
           html: '',
           attachments: [],
           ...(identity ? { authorId: identity.id } : {}),
-          ...(projectId ? { projectId } : {}),
+          ...(boardId ? { boardId } : {}),
           createdAt: ts,
           updatedAt: ts,
         }
@@ -1744,12 +1722,12 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
           n.html = patch.html
           changed = true
         }
-        if (patch.projectId !== undefined && patch.projectId !== (n.projectId ?? null)) {
-          if (patch.projectId) n.projectId = patch.projectId
+        if (patch.boardId !== undefined && patch.boardId !== (n.boardId ?? null)) {
+          if (patch.boardId) n.boardId = patch.boardId
           else {
-            delete n.projectId
+            delete n.boardId
             // Заметка стала личной; у старой заметки без автора им становится тот,
-            // кто снял проект, — иначе её видели бы все
+            // кто снял доску, — иначе её видели бы все
             if (!n.authorId && identity) n.authorId = identity.id
           }
           changed = true

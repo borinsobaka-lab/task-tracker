@@ -37,10 +37,11 @@ function useKeyboardOffset(): number {
 
 type Pop = null | 'prio' | 'status' | 'date' | 'who'
 
-export function QuickAddSheet({ onClose }: { onClose: () => void }) {
+/** boardId — доска, на которую попадёт задача; выбирается этап этой доски */
+export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () => void }) {
   const store = useBoard()
-  const columns = store.columns.filter((c) => !c.deleted)
-  const todoCol = columns.find((c) => c.role === 'todo') ?? columns[0]
+  const columns = store.columnsOf(boardId)
+  const todoCol = columns[0]
   const members = store.members
 
   const [title, setTitle] = useState('')

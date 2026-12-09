@@ -65,7 +65,11 @@ export function findBoardBackground(id: string | undefined): BoardBackground {
   return (id && ALL.find((b) => b.id === id)) || DEFAULT_BOARD_BG
 }
 
-/** Ключ доски в boardBackgrounds: '' (Все задачи) хранится как 'all'. */
-export function boardBgKey(sel: string): string {
-  return sel || 'all'
+/** Ключ доски в boardBackgrounds. У досок, бывших проектами, фон мог быть
+ *  сохранён под старым ключом 'p:<id>' — его читаем как запасной (legacyBgKey). */
+export function boardBgKey(boardId: string): string {
+  return 'b:' + boardId
+}
+export function legacyBgKey(boardId: string): string {
+  return 'p:' + boardId
 }

@@ -2,11 +2,11 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import { useBoard } from '../store'
 import type { Card, ID, Member } from '../types'
 import { addDays, clamp, parseDateKey, toDateKey } from '../utils'
-import { AvatarStack, ProjectAvatar } from './Avatar'
+import { AvatarStack, BoardAvatar } from './Avatar'
 import { IcoMeeting } from '../icons'
 import './gantt.css'
 
-/** Диаграмма Ганта: строки-задачи слева (проект + ответственный + название),
+/** Диаграмма Ганта: строки-задачи слева (доска + ответственный + название),
  *  справа — временная шкала по дням с полосой от даты начала до даты окончания.
  *  Полосу можно двигать и растягивать на несколько дней (меняет date/endDate).
  *  А протянув от кружка на краю полосы к другой задаче — задать зависимость. */
@@ -51,7 +51,7 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
     const memberById = useMemo(() => new Map(store.members.map((m) => [m.id, m])), [store.members])
     const assigneesOf = (c: Card): Member[] =>
       c.assigneeIds.map((id) => memberById.get(id)).filter((m): m is Member => !!m)
-    const projectOf = (c: Card) => store.tagOf(c) // проект или своя доска
+    const projectOf = (c: Card) => store.tagOf(c) // доска задачи
     const isMeeting = (c: Card) => c.kind === 'meeting'
     // Задачи — белые (как карточки во всех разделах), встречи — чёрные,
     // готовые — тёмно-зелёные со штриховкой
@@ -416,7 +416,7 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
               return (
                 <div key={c.id} className="gantt-row">
                   <div className="gantt-left">
-                    {project && <ProjectAvatar project={project} size="xs" />}
+                    {project && <BoardAvatar board={project} size="xs" />}
                     {assignees.length > 0 && <AvatarStack members={assignees} size="xs" />}
                     <span className={'gantt-task-title' + (dim(c) ? ' done' : '')} title={c.title}>
                       {isMeeting(c) && (

@@ -203,11 +203,6 @@
   line-height: 1;
 }
 
-.board-col-role {
-  margin-right: 4px;
-  font-size: 12px;
-}
-
 /* ---------- Список карточек ---------- */
 
 .board-col-cards {
@@ -791,5 +786,55 @@
   }
   .board-bg-btn {
     padding: 0 7px;
+  }
+}
+
+/* ---------- Новый этап (как «Добавить список» в Trello) ---------- */
+.board-add-col-btn {
+  flex: 0 0 272px;
+  width: 272px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 12px;
+  border: none;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.board-add-col-btn:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+.bg-light .board-add-col-btn {
+  background: rgba(9, 30, 66, 0.08);
+  color: var(--text);
+}
+.bg-light .board-add-col-btn:hover {
+  background: rgba(9, 30, 66, 0.14);
+}
+.board-add-col {
+  flex: 0 0 272px;
+  width: 272px;
+  align-self: flex-start;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--list-bg);
+  color: var(--text);
+  box-shadow: 0 1px 1px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
+}
+.board-add-col .composer-actions {
+  margin-top: 8px;
+}
+@media (max-width: 720px) {
+  .board-add-col-btn,
+  .board-add-col {
+    flex-basis: min(300px, calc(100vw - 52px));
+    width: min(300px, calc(100vw - 52px));
+    scroll-snap-align: start;
   }
 }

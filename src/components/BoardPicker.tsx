@@ -1,32 +1,18 @@
-// Раздел «Доска»: выпадающий список досок во втором хедере (общая, доски проектов,
-// без проекта, свои доски) и окно создания/настройки своей доски.
+// Раздел «Доска»: выпадающий список досок во втором хедере и окно
+// создания/настройки доски (название, аватарка, участники).
 
 import { useEffect, useRef, useState } from 'react'
-import type { ChangeEvent, ReactNode } from 'react'
+import type { ChangeEvent } from 'react'
 import { useBoard } from '../store'
 import type { CustomBoard, ID } from '../types'
-import { imageFileToIcon, NO_PROJECT } from '../utils'
-import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoNone, IcoPlus, IcoSettings, IcoStar, IcoX } from '../icons'
-import { Avatar, ProjectAvatar } from './Avatar'
+import { imageFileToIcon } from '../utils'
+import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoNone, IcoPlus, IcoSettings, IcoX } from '../icons'
+import { Avatar, BoardAvatar } from './Avatar'
 import { SheetGrabber } from './SheetGrabber'
 
-/** Что открыто на доске (значение getBoardSel): общая / без проекта / проект / своя доска. */
-export type BoardSelection =
-  | { kind: 'all' }
-  | { kind: 'none' }
-  | { kind: 'project'; id: ID }
-  | { kind: 'board'; id: ID }
-
-export function parseBoardSel(sel: string): BoardSelection {
-  if (sel === NO_PROJECT) return { kind: 'none' }
-  if (sel.startsWith('p:')) return { kind: 'project', id: sel.slice(2) }
-  if (sel.startsWith('b:')) return { kind: 'board', id: sel.slice(2) }
-  return { kind: 'all' }
-}
-
+/** value — id открытой доски */
 export function BoardPicker({ value, onChange }: { value: string; onChange: (sel: string) => void }) {
   const store = useBoard()
-  const sel = parseBoardSel(value)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
   const [editor, setEditor] = useState<{ board?: CustomBoard } | null>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
@@ -59,37 +45,13 @@ export function BoardPicker({ value, onChange }: { value: string; onChange: (sel
     setPos(null)
   }
 
-  const project = sel.kind === 'project' ? store.projects.find((p) => p.id === sel.id) : undefined
-  const board = sel.kind === 'board' ? store.boards.find((b) => b.id === sel.id) : undefined
-  const label = project
-    ? project.name?.trim() || 'Проект'
-    : board
-      ? board.name
-      : sel.kind === 'none'
-        ? 'Без проекта'
-        : 'Все задачи'
-
-  const row = (key: string, active: boolean, icon: ReactNode, text: string) => (
-    <button key={key} type="button" className={'board-pick-row' + (active ? ' active' : '')} role="menuitemradio" aria-checked={active} onClick={() => pick(key)}>
-      {icon}
-      <span className="board-pick-name">{text}</span>
-      {active && <span className="board-pick-check"><IcoCheck size={15} /></span>}
-    </button>
-  )
+  const board = store.boards.find((b) => b.id === value)
 
   return (
     <>
       <button ref={btnRef} type="button" className="btn board-pick-btn" onClick={toggle} aria-haspopup="menu" aria-expanded={!!pos} title="Выбрать доску">
-        {project ? (
-          <ProjectAvatar project={project} size="sm" />
-        ) : board ? (
-          <ProjectAvatar project={board} size="sm" />
-        ) : (
-          <span className="board-pick-ph" aria-hidden>
-            {sel.kind === 'none' ? <IcoNone size={14} /> : <IcoStar size={14} />}
-          </span>
-        )}
-        <span className="board-pick-label">{label}</span>
+        {board && <BoardAvatar board={board} size="sm" />}
+        <span className="board-pick-label">{board?.name || 'Доски'}</span>
         <IcoChevronDown size={14} />
       </button>
       {board && (
@@ -99,15 +61,17 @@ export function BoardPicker({ value, onChange }: { value: string; onChange: (sel
       )}
       {pos && (
         <div className="board-pick-pop" role="menu" ref={popRef} style={{ left: pos.left, top: pos.top }}>
-          {row('', sel.kind === 'all', <span className="board-pick-ph" aria-hidden><IcoStar size={14} /></span>, 'Все задачи')}
-          {store.projects.length > 0 && <div className="board-pick-label-sep">Проекты</div>}
-          {store.projects.map((p, i) =>
-            row('p:' + p.id, sel.kind === 'project' && sel.id === p.id, <ProjectAvatar project={p} size="sm" />, p.name?.trim() || `Проект ${i + 1}`),
-          )}
-          {store.projects.length > 0 &&
-            row(NO_PROJECT, sel.kind === 'none', <span className="board-pick-ph" aria-hidden><IcoNone size={14} /></span>, 'Без проекта')}
           <div className="board-pick-label-sep">Доски</div>
-          {store.boards.map((b) => row('b:' + b.id, sel.kind === 'board' && sel.id === b.id, <ProjectAvatar project={b} size="sm" />, b.name))}
+          {store.boards.map((b) => {
+            const active = b.id === value
+            return (
+              <button key={b.id} type="button" className={'board-pick-row' + (active ? ' active' : '')} role="menuitemradio" aria-checked={active} onClick={() => pick(b.id)}>
+                <BoardAvatar board={b} size="sm" />
+                <span className="board-pick-name">{b.name}</span>
+                {active && <span className="board-pick-check"><IcoCheck size={15} /></span>}
+              </button>
+            )
+          })}
           <button
             type="button"
             className="board-pick-row board-pick-add"
@@ -125,7 +89,7 @@ export function BoardPicker({ value, onChange }: { value: string; onChange: (sel
         <BoardEditor
           board={editor.board}
           onClose={() => setEditor(null)}
-          onCreated={(id) => onChange('b:' + id)}
+          onCreated={(id) => onChange(id)}
           onDeleted={() => onChange('')}
         />
       )}
@@ -133,7 +97,7 @@ export function BoardPicker({ value, onChange }: { value: string; onChange: (sel
   )
 }
 
-/** Создание своей доски (название, аватарка, кто имеет доступ) и её настройка. */
+/** Создание доски (название, аватарка, участники) и её настройка. Доступно любому участнику. */
 function BoardEditor({
   board,
   onClose,
@@ -201,8 +165,8 @@ function BoardEditor({
           </button>
         </header>
         <p className="muted board-editor-hint">
-          Доска под процесс, который не нужно заводить проектом: спринт, марафон… Колонки —
-          общие для всей системы, задачи доски видны в календаре и матрице.
+          Доска под отдельное направление задач: у неё свои этапы и участники. Задачи доски
+          видны и в календаре, и в матрице.
         </p>
 
         <div className="board-editor-main">
@@ -249,12 +213,13 @@ function BoardEditor({
         </div>
 
         <label className="field-label" style={{ marginTop: 14 }}>
-          Доступ
+          Участники
         </label>
-        <p className="muted board-editor-hint">Доску и её задачи видят только отмеченные участники. Никто не отмечен — видят все.</p>
+        <p className="muted board-editor-hint">Доску и её задачи видите вы и отмеченные участники. Никто не отмечен — видят все.</p>
         <div className="rec-members">
           {store.members.map((m) => {
             const on = memberIds.includes(m.id)
+            const isCreator = board?.createdBy === m.id
             return (
               <button
                 key={m.id}
@@ -262,9 +227,11 @@ function BoardEditor({
                 className={'rec-member' + (on ? ' on' : '')}
                 aria-pressed={on}
                 onClick={() => setMemberIds(on ? memberIds.filter((x) => x !== m.id) : [...memberIds, m.id])}
+                title={isCreator ? 'Создатель доски — видит её всегда' : undefined}
               >
                 <Avatar member={m} size="sm" />
                 {m.name}
+                {isCreator && <span className="muted"> · создатель</span>}
                 {on && <span className="rec-member-check"><IcoCheck size={15} /></span>}
               </button>
             )
