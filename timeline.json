@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T18:03:15.587Z",
+  "generatedAt": "2026-12-09T18:03:30.438Z",
   "items": [
     {
       "id": "022d32c7-58d7-40f3-a693-2a303bb6ceb1",
@@ -642,51 +642,6 @@
       ]
     },
     {
-      "id": "8f64e5c2-7d2e-40c1-a300-b89e960f7ac3",
-      "title": "Созвон с Гришей",
-      "date": "2026-09-03",
-      "start": "11:30",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "eb6be22a-b151-4a71-b269-501ac4005ffb",
-      "title": "Созвон с Романом",
-      "date": "2026-09-03",
-      "start": "13:30",
-      "durationMin": 30,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "2956b71f-b1f5-42e8-ac6c-4cf049c6ade9",
-      "title": "Созвон с Владом Лопатиным",
-      "date": "2026-09-03",
-      "start": "15:30",
-      "durationMin": 30,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "e63d9903-786d-4407-a0e7-6c56fb75805f",
       "title": "Встреча с Лизой в студии",
       "date": "2026-09-03",
@@ -747,21 +702,6 @@
       ]
     },
     {
-      "id": "32eb0e79-a160-4ef2-b599-0fab1b3d317e",
-      "title": "Padel",
-      "date": "2026-09-08",
-      "start": "18:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "0c22ff8a-5b99-4910-9998-49ce41e8f10c",
       "title": "Вова // Настя // Лиза",
       "date": "2026-09-09",
@@ -793,84 +733,9 @@
       ]
     },
     {
-      "id": "4ba90070-6704-4c36-952e-fbdda27da085",
-      "title": "Созвон с Максом Клинковым",
-      "date": "2026-09-09",
-      "start": "13:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "7d81d038-bec0-4468-9759-b2dd8dde20ae",
-      "title": "Padel",
-      "date": "2026-09-09",
-      "start": "20:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "f34a7402-5f14-46ad-8fa2-c98c4a779151",
-      "title": "Сделать презентацию компании для отправки клиентам.",
-      "date": "2026-09-11",
-      "start": "03:00",
-      "durationMin": 60,
-      "done": true,
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "010c3b8f-b6c2-429e-a86f-963f78f16de4",
-      "title": "Поставить парольную авторизацию в приложении.",
-      "date": "2026-09-11",
-      "start": "20:30",
-      "durationMin": 30,
-      "done": true,
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "85cdeb7b-d58e-4ad4-a1a3-610552230831",
       "title": "Встреча с новым массажистом",
       "date": "2026-09-14",
-      "start": "14:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "77e81625-db84-4bcd-a68e-fd38d3d02600",
-      "title": "Созвон с Ромой",
-      "date": "2026-09-15",
       "start": "14:00",
       "durationMin": 60,
       "kind": "meeting",
@@ -928,21 +793,6 @@
       ]
     },
     {
-      "id": "32c183e9-7e50-4c87-afe0-b92645d40478",
-      "title": "Подготовить документ по позиционированию компании Eventbase.",
-      "date": "2026-09-19",
-      "start": "20:00",
-      "durationMin": 60,
-      "done": true,
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "2296561f-f135-459c-a20a-7a3f67afe8fe:2026-09-20",
       "title": "Расчет заработной платы",
       "date": "2026-09-20",
@@ -956,36 +806,6 @@
       "start": "13:00",
       "durationMin": 30,
       "done": true,
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "9960ab49-25f6-4a87-b608-94e239540773",
-      "title": "Созвон с Романом.",
-      "date": "2026-09-21",
-      "start": "14:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "c5c02616-275a-4e2d-8ac7-946444edd91a",
-      "title": "Встреча с Романом - позиционирование на рынке",
-      "date": "2026-09-23",
-      "start": "19:00",
-      "durationMin": 60,
-      "kind": "meeting",
       "members": [
         {
           "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
@@ -1032,51 +852,6 @@
       ]
     },
     {
-      "id": "81f21a41-4110-41ef-af75-26047dc1f688",
-      "title": "Разместить новые продукты Eventbase на сайте.",
-      "date": "2026-09-26",
-      "start": "04:30",
-      "durationMin": 60,
-      "done": true,
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "acde58b2-b84b-4389-878e-455a90890f6e",
-      "title": "Уборка в квартире",
-      "date": "2026-09-26",
-      "start": "15:00",
-      "durationMin": 180,
-      "done": true,
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "834df831-dae8-45ab-8099-19a8121087e5",
-      "title": "Встреча с революцией. Продаж",
-      "date": "2026-09-28",
-      "start": "13:30",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "2296561f-f135-459c-a20a-7a3f67afe8fe:2026-10-01",
       "title": "Расчет заработной платы",
       "date": "2026-10-01",
@@ -1099,89 +874,10 @@
       ]
     },
     {
-      "id": "6ffef383-c154-40ec-89a5-cbf817673962",
-      "title": "Встреча с МэриКей.",
-      "date": "2026-10-02",
-      "start": "15:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "4c99f657-d9c8-40ae-8b23-416c2b88b514",
-      "title": "Вернуть свои деньги за отмену курта Джим Бриз.",
-      "date": "2026-10-03",
-      "start": "12:30",
-      "durationMin": 30,
-      "done": true,
-      "priorityColor": "#ef4444",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "ca6bcfff-c992-46c9-a699-4e47865ce4fa",
       "title": "Посчитать рентабельность студии Ваке + Точку безубыточности тренировки в час для Лизы",
       "date": "2026-10-05",
       "start": "07:30",
-      "durationMin": 60,
-      "done": true,
-      "priorityColor": "#ef4444",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "974151d7-daf0-412c-b77c-e187f522aa3f",
-      "title": "Сделайте и протестируйте разграничение ролей в продуктах EventBase",
-      "date": "2026-10-05",
-      "start": "08:30",
-      "durationMin": 60,
-      "done": true,
-      "priorityColor": "#ef4444",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "8f807901-cfb2-47fc-9658-5ee9dcf2c823",
-      "title": "Протестировать функционал whitelabel в продуктах",
-      "date": "2026-10-05",
-      "start": "15:00",
-      "durationMin": 60,
-      "done": true,
-      "priorityColor": "#eab308",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "79eadfda-ad9c-4de2-80af-673292612866",
-      "title": "Революция в продажах подготовить два демо",
-      "date": "2026-10-05",
-      "start": "17:00",
       "durationMin": 60,
       "done": true,
       "priorityColor": "#ef4444",
@@ -1330,21 +1026,6 @@
       ]
     },
     {
-      "id": "38e37367-3c12-42ee-92ad-017f1866009c",
-      "title": "Встреча с правительством Ярославской области",
-      "date": "2026-10-09",
-      "start": "16:30",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "b6651a0c-1a28-4c90-abe4-68bb08adc636",
       "title": "Планирование оформления Лизы - старшего тренера",
       "date": "2026-10-09",
@@ -1410,21 +1091,6 @@
       "title": "Демо нового портала LS",
       "date": "2026-10-14",
       "start": "11:10",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "dc69a25f-9f33-4abf-bc3b-49629cd49dff",
-      "title": "Встреча с Романом и клиентом по разработке - кастом",
-      "date": "2026-10-14",
-      "start": "14:00",
       "durationMin": 60,
       "kind": "meeting",
       "members": [
@@ -1503,91 +1169,6 @@
       "durationMin": 30,
       "done": true,
       "priorityColor": "#ef4444",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "ce59d5eb-8cff-44fe-ac08-d6af760b53a0",
-      "title": "Финализация мульти-эвента",
-      "date": "2026-10-21",
-      "start": "02:00",
-      "durationMin": 30,
-      "done": true,
-      "priorityColor": "#ef4444",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "fa2c42fa-8dfe-4d70-a169-520ea883bcf5",
-      "title": "Внести правки в админку Eventbase после встречи с Диной.",
-      "date": "2026-10-21",
-      "start": "02:30",
-      "durationMin": 30,
-      "done": true,
-      "priorityColor": "#ef4444",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "bf25dcab-a966-4abd-b24a-782619ee6426",
-      "title": "Тестирование мульти-эвента",
-      "date": "2026-10-22",
-      "done": true,
-      "priorityColor": "#3b82f6",
-      "members": []
-    },
-    {
-      "id": "a68ceba6-5094-4d0c-bc1d-118b0851887d",
-      "title": "Правки 21.10.2026 Event App",
-      "date": "2026-10-22",
-      "start": "03:00",
-      "durationMin": 60,
-      "done": true,
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "a9c63db4-f106-4b20-9976-9b2e45f6868a",
-      "title": "Встреча с Ярославлем.",
-      "date": "2026-10-23",
-      "start": "15:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "7e3ae988-5c20-41cf-9438-b7339ddacbdf",
-      "title": "Встреча по чатботу",
-      "date": "2026-10-23",
-      "start": "19:00",
-      "durationMin": 60,
-      "kind": "meeting",
       "members": [
         {
           "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
@@ -1712,55 +1293,10 @@
       ]
     },
     {
-      "id": "dddb3112-053f-48a8-8965-024acec34333",
-      "title": "Видео-промо сервиса голосований",
-      "date": "2026-10-27",
-      "start": "02:00",
-      "durationMin": 30,
-      "done": true,
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "f98ffaaa-2ee2-435f-9d10-986e760bfc73",
       "title": "спросить у ЛЕДИ СТРЕТЧ лучшие конверсии тренеров",
       "date": "2026-10-27",
       "start": "12:30",
-      "durationMin": 30,
-      "done": true,
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "e579ca31-c8fd-4bec-868b-d476983e7b2f",
-      "title": "Шаблон для заполнения Telegram-бота под проект",
-      "date": "2026-10-27",
-      "start": "12:30",
-      "durationMin": 60,
-      "done": true,
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "c51f2be8-a837-430f-b271-8add7b58f726",
-      "title": "Регистрация бота в МАX",
-      "date": "2026-10-27",
-      "start": "13:30",
       "durationMin": 30,
       "done": true,
       "members": [
@@ -1787,43 +1323,6 @@
       ]
     },
     {
-      "id": "0ac752d1-048c-4e66-9d2d-a92de4329240",
-      "title": "Создание демо-приложения для застройщика",
-      "date": "2026-10-27",
-      "start": "21:30",
-      "durationMin": 120,
-      "done": true,
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "edcd829a-06d0-4630-a7e3-3c72d39bfd25",
-      "title": "Создать чек-лист по запуску проекта",
-      "date": "2026-10-28",
-      "done": true,
-      "members": []
-    },
-    {
-      "id": "7bac6b05-8600-4c19-a7db-dc6f8c0fa74a",
-      "title": "Созвон по боту",
-      "date": "2026-10-28",
-      "start": "14:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "ffb65ec6-cb39-41e1-9e6e-f328ade94213",
       "title": "Созвон с аналитиком Леди Стретч",
       "date": "2026-10-28",
@@ -1831,36 +1330,6 @@
       "durationMin": 60,
       "kind": "meeting",
       "members": []
-    },
-    {
-      "id": "dc69f66c-355a-429e-b139-69bbf1e8fa9e",
-      "title": "Подготовка сметы и ценообразования",
-      "date": "2026-10-29",
-      "start": "13:00",
-      "durationMin": 150,
-      "priorityColor": "#ef4444",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "8e71fd97-5369-425b-864c-89cb42a31f7b",
-      "title": "Новые презентации для Eventbase",
-      "date": "2026-10-29",
-      "start": "15:30",
-      "durationMin": 240,
-      "priorityColor": "#ef4444",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
     },
     {
       "id": "4a1a8f0a-8a39-4eca-a47d-b8249a59c247",
@@ -1898,21 +1367,6 @@
       "date": "2026-10-30",
       "start": "13:00",
       "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "0b97fc6f-dbfa-4e38-a6d0-757aff59f279",
-      "title": "Общая встреча",
-      "date": "2026-10-30",
-      "start": "16:00",
-      "durationMin": 90,
       "kind": "meeting",
       "members": [
         {
@@ -2011,21 +1465,6 @@
       ]
     },
     {
-      "id": "b558eaa2-4023-4a72-a73b-e02d624f80fe",
-      "title": "заменить инструкцию на ПВА",
-      "date": "2026-11-02",
-      "start": "02:00",
-      "durationMin": 30,
-      "done": true,
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "2126ba05-e9ff-4995-aa07-9733196dded2",
       "title": "До конца недели проработать воронку условного отказа (после кнк)",
       "date": "2026-11-02",
@@ -2062,36 +1501,6 @@
       "start": "06:30",
       "durationMin": 60,
       "done": true,
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "46a06cfe-7554-4f0f-9dae-01ef9dfdd3a6",
-      "title": "Зарегистрировать Eventbase в списке отечественного ПО.",
-      "date": "2026-11-02",
-      "start": "13:00",
-      "durationMin": 180,
-      "priorityColor": "#ef4444",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "11a6e644-9fea-440a-8126-01907c143898",
-      "title": "Общий созвон",
-      "date": "2026-11-02",
-      "start": "17:00",
-      "durationMin": 60,
-      "kind": "meeting",
       "members": [
         {
           "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
@@ -2369,14 +1778,6 @@
       ]
     },
     {
-      "id": "b879e04a-5f17-441d-972f-116772dc80bd",
-      "title": "Встреча по квестам",
-      "date": "2026-11-11",
-      "start": "15:30",
-      "durationMin": 60,
-      "members": []
-    },
-    {
       "id": "af5bc1e0-9f32-4734-a8cd-9217243cc415:2026-11-11",
       "title": "Еженедельная менеджмент LS // Вова Настя Лиза",
       "date": "2026-11-11",
@@ -2440,21 +1841,6 @@
       "members": []
     },
     {
-      "id": "2b7e6874-81f3-45fb-a8f5-7b21bacfcf9a",
-      "title": "Внутр встреча",
-      "date": "2026-11-16",
-      "start": "16:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "719dc828-65fd-45ad-b610-b1a4c2b7d77e:2026-11-16",
       "title": "РЕГУЛЯРНАЯ /// Анализ работы администраторов",
       "date": "2026-11-16",
@@ -2491,21 +1877,6 @@
       "members": []
     },
     {
-      "id": "34f508fc-6a05-4623-b5a6-05406c3c4c76:2026-11-23",
-      "title": "Внутр встреча",
-      "date": "2026-11-23",
-      "start": "12:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "20dca7e7-5be9-4cd2-ac49-d61b6ae27c27:2026-11-25",
       "title": "Составление расписания тренировок на следующий месяц",
       "date": "2026-11-25",
@@ -2516,21 +1887,6 @@
       "title": "Еженедельная менеджмент LS // Вова Настя Лиза",
       "date": "2026-11-25",
       "start": "16:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "34f508fc-6a05-4623-b5a6-05406c3c4c76:2026-11-30",
-      "title": "Внутр встреча",
-      "date": "2026-11-30",
-      "start": "12:00",
       "durationMin": 60,
       "kind": "meeting",
       "members": [
@@ -2569,40 +1925,10 @@
       ]
     },
     {
-      "id": "34f508fc-6a05-4623-b5a6-05406c3c4c76:2026-12-07",
-      "title": "Внутр встреча",
-      "date": "2026-12-07",
-      "start": "12:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "af5bc1e0-9f32-4734-a8cd-9217243cc415:2026-12-09",
       "title": "Еженедельная менеджмент LS // Вова Настя Лиза",
       "date": "2026-12-09",
       "start": "16:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "34f508fc-6a05-4623-b5a6-05406c3c4c76:2026-12-14",
-      "title": "Внутр встреча",
-      "date": "2026-12-14",
-      "start": "12:00",
       "durationMin": 60,
       "kind": "meeting",
       "members": [
@@ -2629,40 +1955,10 @@
       ]
     },
     {
-      "id": "34f508fc-6a05-4623-b5a6-05406c3c4c76:2026-12-21",
-      "title": "Внутр встреча",
-      "date": "2026-12-21",
-      "start": "12:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "af5bc1e0-9f32-4734-a8cd-9217243cc415:2026-12-23",
       "title": "Еженедельная менеджмент LS // Вова Настя Лиза",
       "date": "2026-12-23",
       "start": "16:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "34f508fc-6a05-4623-b5a6-05406c3c4c76:2026-12-28",
-      "title": "Внутр встреча",
-      "date": "2026-12-28",
-      "start": "12:00",
       "durationMin": 60,
       "kind": "meeting",
       "members": [
@@ -2689,40 +1985,10 @@
       ]
     },
     {
-      "id": "34f508fc-6a05-4623-b5a6-05406c3c4c76:2027-01-04",
-      "title": "Внутр встреча",
-      "date": "2027-01-04",
-      "start": "12:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "af5bc1e0-9f32-4734-a8cd-9217243cc415:2027-01-06",
       "title": "Еженедельная менеджмент LS // Вова Настя Лиза",
       "date": "2027-01-06",
       "start": "16:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "34f508fc-6a05-4623-b5a6-05406c3c4c76:2027-01-11",
-      "title": "Внутр встреча",
-      "date": "2027-01-11",
-      "start": "12:00",
       "durationMin": 60,
       "kind": "meeting",
       "members": [
@@ -2749,21 +2015,6 @@
       ]
     },
     {
-      "id": "34f508fc-6a05-4623-b5a6-05406c3c4c76:2027-01-18",
-      "title": "Внутр встреча",
-      "date": "2027-01-18",
-      "start": "12:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "af5bc1e0-9f32-4734-a8cd-9217243cc415:2027-01-20",
       "title": "Еженедельная менеджмент LS // Вова Настя Лиза",
       "date": "2027-01-20",
@@ -2779,40 +2030,10 @@
       ]
     },
     {
-      "id": "34f508fc-6a05-4623-b5a6-05406c3c4c76:2027-01-25",
-      "title": "Внутр встреча",
-      "date": "2027-01-25",
-      "start": "12:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
       "id": "af5bc1e0-9f32-4734-a8cd-9217243cc415:2027-01-27",
       "title": "Еженедельная менеджмент LS // Вова Настя Лиза",
       "date": "2027-01-27",
       "start": "16:00",
-      "durationMin": 60,
-      "kind": "meeting",
-      "members": [
-        {
-          "id": "deb49f40-3c33-4f40-b63e-6822dc9172b0",
-          "name": "Вова",
-          "color": "#84cc16"
-        }
-      ]
-    },
-    {
-      "id": "34f508fc-6a05-4623-b5a6-05406c3c4c76:2027-02-01",
-      "title": "Внутр встреча",
-      "date": "2027-02-01",
-      "start": "12:00",
       "durationMin": 60,
       "kind": "meeting",
       "members": [
