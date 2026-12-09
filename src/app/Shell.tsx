@@ -89,7 +89,8 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   const [boardSel, changeBoardSel] = useSaved<string>(getBoardSel, setBoardSel)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [quickAddOpen, setQuickAddOpen] = useState(false)
-  const [switcherOpen, setSwitcherOpen] = useState(false)
+  // Окно выбора доски: 'center' — повторным нажатием на «Доску», 'docked' — над панелью разделов
+  const [switcherOpen, setSwitcherOpen] = useState<false | 'center' | 'docked'>(false)
   // «+» в разделе «Заметки» создаёт заметку (функцию кладёт NotesView)
   const composeNoteRef = useRef<(() => void) | null>(null)
   const filters = useViewFilters(store)
@@ -162,7 +163,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   // В переходе: пока чанк нового раздела грузится, остаётся видным текущий (без мигания)
   // Повторное нажатие на «Доску», когда она уже открыта, — окно выбора другой доски
   const changeView = (v: ViewKind) => {
-    if (v === 'board' && view === 'board') setSwitcherOpen(true)
+    if (v === 'board' && view === 'board') setSwitcherOpen('center')
     else startTransition(() => setView(v))
   }
 
@@ -188,6 +189,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
       <Header
         view={view}
         onViewChange={changeView}
+        onSwitchBoard={() => setSwitcherOpen('docked')}
         onOpenSettings={openSettings}
         onOpenCard={cards.openCard}
         onCreate={() => (view === 'notes' ? composeNoteRef.current?.() : createDraft())}
@@ -216,7 +218,18 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
         {cards.selectedCardId && (
           <CardModal cardId={cards.selectedCardId} onClose={cards.closeCard} onOpenCard={cards.openCard} />
         )}
-        {switcherOpen && <BoardSwitcher value={openBoardId} onPick={changeBoardSel} onClose={() => setSwitcherOpen(false)} />}
+        {switcherOpen && (
+          <BoardSwitcher
+            value={openBoardId}
+            docked={switcherOpen === 'docked'}
+            onPick={(id) => {
+              // Выбранная доска открывается в разделе «Доска», откуда бы ни выбирали
+              changeBoardSel(id)
+              if (view !== 'board') startTransition(() => setView('board'))
+            }}
+            onClose={() => setSwitcherOpen(false)}
+          />
+        )}
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} onLogout={onLogout} />}
       </Lazy>
       {quickAddOpen && <QuickAddSheet boardId={newTaskBoard} onClose={() => setQuickAddOpen(false)} />}
