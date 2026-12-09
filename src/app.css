@@ -18,7 +18,15 @@
   flex-direction: column;
   background: var(--bg);
 }
-.app-main:has(> .board) {
+/* Раздел — обёртка без своей коробки (дети раскладываются прямо в .app-main);
+   открытые раньше разделы остаются смонтированными, но скрыты */
+.view-pane {
+  display: contents;
+}
+.view-pane[hidden] {
+  display: none;
+}
+.app-main:has(> .view-pane:not([hidden]) > .board) {
   background: transparent;
 }
 

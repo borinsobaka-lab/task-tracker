@@ -2,7 +2,7 @@
 // настройки. Состояние фильтров — useViewFilters, черновики — useCardDrafts.
 
 import { startTransition, useEffect, useRef, useState } from 'react'
-import { useMaybeBoard, useSyncMeta } from '../store'
+import { KeepAlive, useMaybeBoard, useSyncMeta } from '../store'
 import type { BoardStore } from '../store'
 import { getBoardSel, getNotifyOn, getSavedView, OWNER_PASSWORD, setBoardSel, setSavedView } from '../config'
 import { Header, BottomNav, viewLabel } from '../components/Header'
@@ -85,6 +85,9 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   const store = useMaybeBoard()
   const { status, lastError } = useSyncMeta()
   const [view, setView] = useSaved<ViewKind>(getSavedView, setSavedView)
+  // Открытые раньше разделы остаются смонтированными (скрытыми) — возврат мгновенный
+  const [visited, setVisited] = useState<ReadonlySet<ViewKind>>(() => new Set([view]))
+  if (!visited.has(view)) setVisited(new Set([...visited, view]))
   // Раздел «Доска»: открытая доска — запоминается на устройстве
   const [boardSel, changeBoardSel] = useSaved<string>(getBoardSel, setBoardSel)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -198,14 +201,25 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
       />
       <main className="app-main">
         <Lazy fallback={<ViewFallback />}>
-          {view === 'board' ? (
-            <BoardView {...shared} boardSel={openBoardId} onBoardSelChange={changeBoardSel} />
-          ) : view === 'calendar' ? (
-            <CalendarView {...shared} />
-          ) : view === 'notes' ? (
-            <NotesView composeRef={composeNoteRef} boardFilter={filters.boardFilter} />
-          ) : (
-            <RecurringView {...shared} />
+          {visited.has('board') && (
+            <KeepAlive active={view === 'board'}>
+              <BoardView {...shared} boardSel={openBoardId} onBoardSelChange={changeBoardSel} />
+            </KeepAlive>
+          )}
+          {visited.has('calendar') && (
+            <KeepAlive active={view === 'calendar'}>
+              <CalendarView {...shared} />
+            </KeepAlive>
+          )}
+          {visited.has('notes') && (
+            <KeepAlive active={view === 'notes'}>
+              <NotesView composeRef={composeNoteRef} boardFilter={filters.boardFilter} />
+            </KeepAlive>
+          )}
+          {visited.has('recurring') && (
+            <KeepAlive active={view === 'recurring'}>
+              <RecurringView {...shared} />
+            </KeepAlive>
           )}
         </Lazy>
       </main>

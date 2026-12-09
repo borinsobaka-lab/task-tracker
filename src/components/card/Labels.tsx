@@ -3,7 +3,7 @@
 
 import { useState } from 'react'
 import { useBoard } from '../../store'
-import type { BoardLabel, Card } from '../../types'
+import type { BoardLabel, Card, CustomBoard } from '../../types'
 import { boardLabels, cardLabels, LABEL_COLORS, labelColor } from '../../labels'
 import { uid } from '../../utils'
 import { IcoCheck, IcoChevronLeft, IcoPencil } from '../../icons'
@@ -26,7 +26,12 @@ export function LabelChip({ label, compact }: { label: BoardLabel; compact?: boo
 /** Метки задачи на карточке доски */
 export function CardLabels({ card }: { card: Card }) {
   const store = useBoard()
-  const labels = cardLabels(card, store.allBoards.find((b) => b.id === card.boardId))
+  return <CardLabelsView card={card} board={store.allBoards.find((b) => b.id === card.boardId)} />
+}
+
+/** Метки задачи по уже найденной доске (без подписки на хранилище) */
+export function CardLabelsView({ card, board }: { card: Card; board: CustomBoard | undefined }) {
+  const labels = cardLabels(card, board)
   if (!labels.length) return null
   return (
     <div className="card-labels">

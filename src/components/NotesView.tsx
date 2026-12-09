@@ -5,13 +5,13 @@
 // форматирования стоит над клавиатурой. Всё сохраняется само, пустые заметки
 // при уходе удаляются.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, CSSProperties, MutableRefObject, PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import { EditorContent } from '@tiptap/react'
 import type { Editor } from '@tiptap/core'
 import { NodeSelection, Selection } from '@tiptap/pm/state'
-import { useBoard } from '../store'
-import type { Attachment, CustomBoard, ID, Note } from '../types'
+import { useBoard, useViewActive } from '../store'
+import type { Attachment, CustomBoard, ID, Member, Note } from '../types'
 import { isMobileViewport } from '../config'
 import {
   addPendingUpload,
@@ -187,15 +187,26 @@ export function NotesView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Уходим из раздела — прибираем открытую заметку и шаг истории
-  useEffect(() => {
-    return () => {
-      leave(openIdRef.current)
-      if (pushedRef.current) {
-        pushedRef.current = false
-        history.back()
-      }
+  // Уходим из раздела — прибираем открытую заметку и шаг истории. Раздел при
+  // переходе не размонтируется (остаётся скрытым), поэтому — и при скрытии.
+  const viewActive = useViewActive()
+  const leaveSection = () => {
+    leave(openIdRef.current)
+    if (pushedRef.current) {
+      pushedRef.current = false
+      history.back()
     }
+  }
+  useEffect(() => {
+    if (!viewActive) {
+      leaveSection()
+      // На телефоне список, а не открытая заметка — как при новом входе в раздел
+      if (isMobileViewport()) setOpenId(null)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewActive])
+  useEffect(() => {
+    return leaveSection
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -232,6 +243,21 @@ export function NotesView({
     setSwipedId(null)
     store.setNotePinned(note.id, !note.pinned)
   }
+
+  // Действия строк списка — стабильные функции (строки мемоизированы и не
+  // перерисовываются, пока их заметка не изменилась)
+  const rowHandlers = useRef({ open, togglePin, remove, setSwipedId })
+  rowHandlers.current = { open, togglePin, remove, setSwipedId }
+  const rowActions = useMemo<RowActions>(
+    () => ({
+      swipe: (id, isOpen) => rowHandlers.current.setSwipedId(isOpen ? id : null),
+      open: (id) => rowHandlers.current.open(id),
+      pin: (note) => rowHandlers.current.togglePin(note),
+      remove: (note) => rowHandlers.current.remove(note),
+    }),
+    [],
+  )
+  const memberById = useMemo(() => new Map(store.members.map((m) => [m.id, m])), [store.data.members])
 
   // Группы: «Закреплённые», затем по дате изменения
   const groups = useMemo(() => {
@@ -334,10 +360,9 @@ export function NotesView({
                       note={n}
                       active={n.id === openId}
                       swiped={n.id === swipedId}
-                      onSwipe={(open) => setSwipedId(open ? n.id : null)}
-                      onOpen={() => open(n.id)}
-                      onPin={() => togglePin(n)}
-                      onDelete={() => remove(n)}
+                      author={n.authorId ? memberById.get(n.authorId) : undefined}
+                      project={n.boardId ? store.boards.find((b) => b.id === n.boardId) : undefined}
+                      actions={rowActions}
                     />
                   ))}
                 </div>
@@ -371,26 +396,32 @@ export function NotesView({
 
 const ACTIONS_W = 148 // ширина кнопок, открывающихся свайпом влево
 
-function NoteRow({
+interface RowActions {
+  swipe: (id: ID, open: boolean) => void
+  open: (id: ID) => void
+  pin: (note: Note) => void
+  remove: (note: Note) => void
+}
+
+const NoteRow = memo(function NoteRow({
   note,
   active,
   swiped,
-  onSwipe,
-  onOpen,
-  onPin,
-  onDelete,
+  author,
+  project,
+  actions,
 }: {
   note: Note
   active: boolean
   swiped: boolean
-  onSwipe: (open: boolean) => void
-  onOpen: () => void
-  onPin: () => void
-  onDelete: () => void
+  author: Member | undefined
+  project: CustomBoard | undefined
+  actions: RowActions
 }) {
-  const store = useBoard()
-  const author = note.authorId ? store.members.find((m) => m.id === note.authorId) : undefined
-  const project = note.boardId ? store.boards.find((b) => b.id === note.boardId) : undefined
+  const onSwipe = (open: boolean) => actions.swipe(note.id, open)
+  const onOpen = () => actions.open(note.id)
+  const onPin = () => actions.pin(note)
+  const onDelete = () => actions.remove(note)
   const thumb = noteThumb(note)
   const contentRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; y: number; dx: number; axis: 'x' | 'y' | null } | null>(null)
@@ -509,7 +540,7 @@ function NoteRow({
       </div>
     </div>
   )
-}
+})
 
 // ---------- Открытая заметка ----------
 

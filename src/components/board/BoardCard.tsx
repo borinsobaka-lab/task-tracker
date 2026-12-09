@@ -1,52 +1,101 @@
 // Карточка на доске: название, значки (срок, чек-лист,
-// вложения, описание, комментарии) и быстрое назначение участников
+// вложения, описание, комментарии) и быстрое назначение участников.
+// Карточка мемоизирована: всё, что ей нужно из хранилища, приходит в пропсах
+// (cardInfo), а действия берут свежий store через useBoardRef — поэтому правка
+// одной задачи не перерисовывает остальные карточки доски.
 
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useBoard } from '../../store'
-import type { BoardItem } from '../../store'
+import { useBoardRef } from '../../store'
+import type { BoardItem, BoardStore } from '../../store'
 import type { Card, CustomBoard, ID, Member } from '../../types'
 import { boardAccentOf } from '../../boardBackgrounds'
 import { fmtDayMonth, hasContent, parseDateKey, toDateKey } from '../../utils'
 import { IcoBell, IcoCalendar, IcoCheck, IcoComment, IcoDescription, IcoMeeting, IcoMirror, IcoPaperclip, IcoPlus } from '../../icons'
 import { Avatar, AvatarStack, BoardAvatar } from '../Avatar'
-import { CardLabels } from '../card/Labels'
+import { CardLabelsView } from '../card/Labels'
 import { QuickCardMenu } from './QuickCardMenu'
 import { assignableMembers } from '../card/CardMeta'
-import { hasUnseenComments, liveComments, useCommentsSeen } from '../commentsSeen'
+import { hasUnseenComments, liveComments } from '../commentsSeen'
 
 export function cardClassName({ card, mirror }: BoardItem): string {
   return 'board-card' + (card.done ? ' done' : '') + (mirror ? ' mirror' : '')
 }
 
-/** Доска-источник зеркала и её цвет (цвет фона доски) */
-function useMirrorSource(item: BoardItem): { board?: CustomBoard; color: string } | null {
-  const store = useBoard()
-  if (!item.mirror) return null
-  const id = item.card.boardId
-  const board = store.allBoards.find((b) => b.id === id)
-  return { board, color: boardAccentOf((k) => store.boardBackground(k), id).solid }
+/** Зеркало: доска-источник, её цвет и «галочка» через обратное соответствие */
+interface MirrorInfo {
+  srcBoard?: CustomBoard
+  color: string
+  /** Галочка = перенос зеркала в последний этап этой доски */
+  backDone: boolean
+  /** Зеркало лежит в последнем этапе своей доски */
+  inLast: boolean
 }
 
-export function BoardCard({
-  item,
-  members,
-  suppressClickRef,
-  onOpen,
-}: {
+/** Что карточке нужно из хранилища (кроме самой задачи) */
+export interface CardInfo {
+  /** Доска задачи (метки) */
+  board?: CustomBoard
+  unread: number
+  unseen: boolean
+  mirror?: MirrorInfo
+}
+
+function lastColumnOf(store: BoardStore, boardId: ID) {
+  const cols = store.columnsOf(boardId)
+  return { cols, last: cols.length > 1 ? cols[cols.length - 1] : undefined }
+}
+
+/** Данные карточки из хранилища (считается в колонке на каждую перерисовку — дёшево) */
+export function cardInfo(store: BoardStore, item: BoardItem, seenAt: string | null): CardInfo {
+  const card = item.card
+  const commentCount = card.comments ? liveComments(card).length : 0
+  const info: CardInfo = {
+    board: store.allBoards.find((b) => b.id === card.boardId),
+    unread: store.unreadForCard(card.id),
+    unseen: commentCount > 0 && hasUnseenComments(card, store.identity?.id ?? null, seenAt),
+  }
+  const mirror = item.mirror
+  if (mirror) {
+    const { last } = lastColumnOf(store, mirror.boardId)
+    const backDone =
+      !!last &&
+      !!store.boards.find((b) => b.id === mirror.boardId)?.automations?.find((r) => r.id === mirror.ruleId && r.enabled)?.back?.some((x) => x.from === last.id && x.to)
+    info.mirror = {
+      srcBoard: info.board,
+      color: boardAccentOf((k) => store.boardBackground(k), card.boardId).solid,
+      backDone,
+      inLast: !!last && mirror.columnId === last.id,
+    }
+  }
+  return info
+}
+
+function sameInfo(a: CardInfo, b: CardInfo): boolean {
+  if (a.board !== b.board || a.unread !== b.unread || a.unseen !== b.unseen) return false
+  if (!a.mirror || !b.mirror) return a.mirror === b.mirror
+  const x = a.mirror
+  const y = b.mirror
+  return x.srcBoard === y.srcBoard && x.color === y.color && x.backDone === y.backDone && x.inLast === y.inLast
+}
+
+interface BoardCardProps {
   item: BoardItem
+  info: CardInfo
   members: Member[]
   suppressClickRef: MutableRefObject<boolean>
-  onOpen: () => void
-}) {
+  onOpenCard: (id: ID) => void
+}
+
+export const BoardCard = memo(function BoardCard({ item, info, members, suppressClickRef, onOpenCard }: BoardCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
     data: { type: 'card' },
   })
-  const src = useMirrorSource(item)
   const [quick, setQuick] = useState<DOMRect | null>(null)
+  const onOpen = () => onOpenCard(item.card.id)
 
   return (
     <>
@@ -55,7 +104,7 @@ export function BoardCard({
       style={{
         transform: CSS.Translate.toString(transform),
         transition,
-        ...(src ? { ['--mirror-color' as string]: src.color } : {}),
+        ...(info.mirror ? { ['--mirror-color' as string]: info.mirror.color } : {}),
       }}
       className={cardClassName(item) + (isDragging ? ' card-source' : '')}
       onClick={() => {
@@ -70,16 +119,24 @@ export function BoardCard({
       {...attributes}
       {...listeners}
     >
-      <CardContent item={item} members={members} interactive />
+      <CardContent item={item} info={info} members={members} interactive />
     </div>
     {quick && <QuickCardMenu card={item.card} rect={quick} onOpen={onOpen} onClose={() => setQuick(null)} />}
     </>
   )
-}
+}, (a, b) =>
+  a.item.id === b.item.id &&
+  a.item.card === b.item.card &&
+  a.item.mirror === b.item.mirror &&
+  a.members === b.members &&
+  a.suppressClickRef === b.suppressClickRef &&
+  a.onOpenCard === b.onOpenCard &&
+  sameInfo(a.info, b.info),
+)
 
 // Быстрое назначение ответственного прямо на карточке доски
-function QuickAssign({ card, members, assignees }: { card: Card; members: Member[]; assignees: Member[] }) {
-  const store = useBoard()
+function QuickAssign({ card, assignees }: { card: Card; assignees: Member[] }) {
+  const getStore = useBoardRef()
   const [pos, setPos] = useState<{ right: number; bottom: number } | null>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
   const popRef = useRef<HTMLDivElement>(null)
@@ -100,7 +157,7 @@ function QuickAssign({ card, members, assignees }: { card: Card; members: Member
     }
   }, [pos])
 
-  const pickable = assignableMembers(store, card)
+  const pickable = pos ? assignableMembers(getStore(), card) : []
 
   const openPop = () => {
     if (pos) {
@@ -113,7 +170,7 @@ function QuickAssign({ card, members, assignees }: { card: Card; members: Member
 
   const toggle = (id: ID) => {
     const has = card.assigneeIds.includes(id)
-    store.updateCard(card.id, {
+    getStore().updateCard(card.id, {
       assigneeIds: has ? card.assigneeIds.filter((x) => x !== id) : [...card.assigneeIds, id],
     })
   }
@@ -149,17 +206,16 @@ function QuickAssign({ card, members, assignees }: { card: Card; members: Member
   )
 }
 
-export function CardContent({ item, members, interactive }: { item: BoardItem; members: Member[]; interactive?: boolean }) {
-  const store = useBoard()
+export function CardContent({ item, info, members, interactive }: { item: BoardItem; info: CardInfo; members: Member[]; interactive?: boolean }) {
+  const getStore = useBoardRef()
   const card = item.card
-  const src = useMirrorSource(item)
-  const { seenAt } = useCommentsSeen()
+  const src = info.mirror
   const total = card.checklist.length
   const doneCount = card.checklist.reduce((n, i) => n + (i.done ? 1 : 0), 0)
   const attachments = card.attachments.length
   const withDescription = hasContent(card.description)
-  const commentCount = liveComments(card).length
-  const unseenComments = commentCount > 0 && hasUnseenComments(card, store.identity?.id ?? null, seenAt(card.id))
+  const commentCount = card.comments ? liveComments(card).length : 0
+  const unseenComments = info.unseen
   const assignees = card.assigneeIds
     .map((id) => members.find((m) => m.id === id))
     .filter((m): m is Member => !!m)
@@ -175,26 +231,25 @@ export function CardContent({ item, members, interactive }: { item: BoardItem; m
   // Зеркало, у правила которого есть обратное соответствие для «Готово» этой доски:
   // галочка = зеркало в «Готово» (исходная задача при этом едет в указанный этап)
   const mirror = item.mirror
-  const myCols = mirror ? store.columnsOf(mirror.boardId) : []
-  const lastCol = myCols.length > 1 ? myCols[myCols.length - 1] : undefined
-  const backDone =
-    !!mirror && !!lastCol &&
-    !!store.boards.find((b) => b.id === mirror.boardId)?.automations?.find((r) => r.id === mirror.ruleId && r.enabled)?.back?.some((x) => x.from === lastCol.id && x.to)
-  const shownDone = !!card.done || (backDone && mirror!.columnId === lastCol!.id)
+  const backDone = !!src?.backDone
+  const shownDone = !!card.done || (backDone && !!src?.inLast)
   const toggleDone = () => {
-    if (!backDone) return store.setCardDone(card.id, !card.done)
-    const to = shownDone ? myCols[0] : lastCol!
-    store.moveCard(mirror!.id, to.id, store.cardsInColumn(to.id).length)
+    const store = getStore()
+    if (!backDone || !mirror) return store.setCardDone(card.id, !card.done)
+    const { cols, last } = lastColumnOf(store, mirror.boardId)
+    if (!last) return
+    const to = shownDone ? cols[0] : last
+    store.moveCard(mirror.id, to.id, store.cardsInColumn(to.id).length)
   }
 
-  const unreadNotifs = store.unreadForCard(card.id)
+  const unreadNotifs = info.unread
   const hasMeta =
     unreadNotifs > 0 ||
     dateLabel !== null || total > 0 || attachments > 0 || withDescription || commentCount > 0 || assignees.length > 0
 
   return (
     <>
-      <CardLabels card={card} />
+      <CardLabelsView card={card} board={info.board} />
       <div className="board-card-title">
         {interactive && card.kind !== 'meeting' && card.kind !== 'block' ? (
           // Как в Trello: кружок появляется при наведении, название сдвигается
@@ -269,7 +324,7 @@ export function CardContent({ item, members, interactive }: { item: BoardItem; m
           {(interactive || assignees.length > 0) && (
             <span className="card-people">
               {interactive ? (
-                <QuickAssign card={card} members={members} assignees={assignees} />
+                <QuickAssign card={card} assignees={assignees} />
               ) : (
                 assignees.length > 0 && (
                   <span className="card-assignees">
@@ -282,10 +337,10 @@ export function CardContent({ item, members, interactive }: { item: BoardItem; m
         </div>
       )}
       {src && (
-        <div className="card-mirror-src" title={`Зеркало задачи с доски «${src.board?.name ?? ''}»`}>
+        <div className="card-mirror-src" title={`Зеркало задачи с доски «${src.srcBoard?.name ?? ''}»`}>
           <IcoMirror size={13} aria-hidden />
-          {src.board && <BoardAvatar board={src.board} size="xs" />}
-          <span className="card-mirror-name">{src.board?.name ?? 'Другая доска'}</span>
+          {src.srcBoard && <BoardAvatar board={src.srcBoard} size="xs" />}
+          <span className="card-mirror-name">{src.srcBoard?.name ?? 'Другая доска'}</span>
         </div>
       )}
     </>

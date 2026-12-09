@@ -2,8 +2,8 @@
 // панель «Без даты». Перетаскивание — useCalendarDrag, элементы — CalendarItems,
 // раскладка и подписи — calendarLayout, прогноз повторений — projections.
 
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { useBoard } from '../../store'
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useBoard, useViewActive } from '../../store'
 import { getCalDays, getCalPanelOpen, getCalGantt, isMobileViewport, setCalDays, setCalPanelOpen, setCalGantt } from '../../config'
 import type { Card, Member } from '../../types'
 import type { ViewProps } from '../../viewProps'
@@ -120,8 +120,8 @@ export function CalendarView({
     return () => clearInterval(t)
   }, [])
 
-  // При открытии — автоскролл к 07:30
-  useEffect(() => {
+  // При открытии — автоскролл к 07:30 (до первой отрисовки: без лишней раскладки и прыжка)
+  useLayoutEffect(() => {
     if (refs.scroll.current) refs.scroll.current.scrollTop = 7.5 * HOUR_H
   }, [])
 
@@ -149,7 +149,9 @@ export function CalendarView({
 
   // ---------- Встречи из Google / Яндекс Календаря ----------
 
-  const ext = useExternalEvents(days[0], addDays(days[days.length - 1], 1), syncOn && !gantt)
+  // Скрытый раздел (открыт другой) внешние календари не опрашивает; при возврате — свежие
+  const viewActive = useViewActive()
+  const ext = useExternalEvents(days[0], addDays(days[days.length - 1], 1), syncOn && !gantt && viewActive)
   const extById = useMemo(() => new Map(ext.events.map((e) => [EXT_PREFIX + e.id, e])), [ext.events])
   // Свои встречи участника видны без фильтра или при фильтре по нему самому
   const meId = store.identity?.id

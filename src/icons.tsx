@@ -2,6 +2,7 @@
 // - Разделы (шапка на десктопе и нижнее меню на телефоне) — залитые двутональные
 //   (BoldDuotone) из набора Solar: IcoNav*. Больше нигде их не используем.
 // - Все остальные иконки — линейные из Lucide (https://lucide.dev/icons/).
+import { memo } from 'react'
 import type { ComponentType } from 'react'
 import {
   GalleryHorizontalEnd,
@@ -97,11 +98,11 @@ export interface IconProps {
  *  Разметка путей — из src/solarIcons.ts (генерируется scripts/gen-icons.mjs). */
 function duotone(name: keyof typeof SOLAR): ComponentType<IconProps> {
   const html = { __html: SOLAR[name] }
-  return function SolarIcon({ size = 18, color = 'currentColor' }: IconProps) {
+  return memo(function SolarIcon({ size = 18, color = 'currentColor' }: IconProps) {
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" color={color} aria-hidden="true" dangerouslySetInnerHTML={html} />
     )
-  }
+  })
 }
 
 export const IcoNavBoard = duotone('SliderVertical')
@@ -111,11 +112,12 @@ export const IcoNavNotes = duotone('Notebook')
 
 // ---------- Всё остальное: Lucide ----------
 
-/** Иконка Lucide с нашим размером по умолчанию; цвет наследуется (currentColor). */
+/** Иконка Lucide с нашим размером по умолчанию; цвет наследуется (currentColor).
+ *  memo: пропсы — простые значения, перерисовывать SVG с теми же нечего. */
 function lucide(Icon: LucideIcon, defaultSize = 18, defaultStroke = 2): ComponentType<IconProps> {
-  return function LucideIco({ size = defaultSize, color = 'currentColor', strokeWidth = defaultStroke, className, fill }: IconProps) {
+  return memo(function LucideIco({ size = defaultSize, color = 'currentColor', strokeWidth = defaultStroke, className, fill }: IconProps) {
     return <Icon size={size} color={color} strokeWidth={strokeWidth} className={className} fill={fill ?? 'none'} aria-hidden="true" />
-  }
+  })
 }
 
 export const IcoBrand = lucide(ClipboardList)
