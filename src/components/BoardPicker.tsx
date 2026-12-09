@@ -9,7 +9,7 @@ import { AutomationEditor } from './AutomationEditor'
 import { BoardBackgroundGrid } from './BoardBackgroundPicker'
 import { imageFileToIcon } from '../utils'
 import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoMirror, IcoNone, IcoPlus, IcoMenu, IcoX, IcoZap } from '../icons'
-import { Avatar, BoardAvatar } from './Avatar'
+import { Avatar, BoardAvatar, BoardInitial } from './Avatar'
 import { Button, IconButton, Modal, ModalActions, ModalHeader, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../ui'
 
 /** value — id открытой доски */
@@ -168,9 +168,7 @@ export function BoardEditor({
               {icon ? (
                 <img className="settings-project-icon" src={icon} alt="" />
               ) : (
-                <span className="settings-project-ph" aria-hidden>
-                  {name.trim() ? name.trim().charAt(0).toUpperCase() : 'Д'}
-                </span>
+                <BoardInitial board={{ id: board?.id ?? '', name }} className="settings-project-ph" />
               )}
               <span className="settings-avatar-cam" aria-hidden>
                 <IcoCamera size={16} />

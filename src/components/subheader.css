@@ -188,3 +188,47 @@
     margin-left: 0;
   }
 }
+
+/* Та же панель в календаре и «Повторе»: поля выбора и подписи — светлые на тёмном */
+.subheader-board .subheader-controls select,
+.subheader-board .subheader-controls .input {
+  background-color: var(--fill-on-dark);
+  border-color: transparent;
+  color: #ffffff;
+}
+.subheader-board .subheader-controls select option {
+  color: var(--text);
+}
+.cal-root .subheader-board .subheader-controls .btn:not(.board-pick-btn),
+.rec-root .subheader-board .subheader-controls .btn:not(.board-pick-btn) {
+  background: var(--fill-on-dark);
+  color: #ffffff;
+  font-weight: 600;
+}
+.cal-root .subheader-board .subheader-controls .btn:not(.board-pick-btn):hover,
+.rec-root .subheader-board .subheader-controls .btn:not(.board-pick-btn):hover {
+  background: var(--fill-on-dark-hover);
+}
+.subheader-board .subheader-controls .btn.btn-primary:not(.board-pick-btn) {
+  background: #ffffff;
+  color: var(--accent-strong);
+}
+.subheader-board .subheader-controls .btn.btn-primary:not(.board-pick-btn):hover {
+  background: rgba(255, 255, 255, 0.88);
+}
+.subheader-board .subheader-controls > span,
+.subheader-board .subheader-controls .cal-title {
+  color: #ffffff;
+}
+/* В календаре и «Повторе» под панелью светлый раздел, а не фон доски —
+   подкладываем фон доски (зафиксирован по окну — совпадает с шапкой) */
+.cal-root > .subheader.subheader-board,
+.rec-root > .subheader.subheader-board {
+  background: linear-gradient(rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.34)), var(--board-bg);
+  background-attachment: fixed;
+}
+.app-shell.bg-light .cal-root > .subheader.subheader-board,
+.app-shell.bg-light .rec-root > .subheader.subheader-board {
+  background: linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.35)), var(--board-bg);
+  background-attachment: fixed;
+}

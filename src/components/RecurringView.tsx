@@ -7,9 +7,10 @@ import type { ViewProps } from '../viewProps'
 import { fmtDayMonth, inBoardFilter, parseDateKey, uid } from '../utils'
 import { hasText, mdToPlain } from '../markdownText'
 import { IcoCheck, IcoNone, IcoRecurring, IcoX } from '../icons'
-import { Avatar, AvatarStack, BoardAvatar } from './Avatar'
+import { Avatar, AvatarStack, BoardAvatar, BoardInitial } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
 import { SubHeader } from './SubHeader'
+import { boardAccentOf } from '../boardBackgrounds'
 import { Button, Modal, ModalActions, ModalHeader } from '../ui'
 import './recurring.css'
 
@@ -66,6 +67,7 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
   return (
     <div className="rec-root">
       <SubHeader
+        className="subheader-board"
         memberFilter={memberFilter}
         onMemberFilterChange={onMemberFilterChange}
       >
@@ -139,7 +141,10 @@ function RecRow({
     if (card.start) dateLabel += `, ${card.start}`
   }
   return (
-    <div className={'rec-row' + (done ? ' done' : '')}>
+    <div
+      className={'rec-row' + (done ? ' done' : '')}
+      style={{ borderLeftColor: boardAccentOf((k) => store.boardBackground(k), card.boardId).solid }}
+    >
       <button
         type="button"
         className={'rec-check' + (done ? ' on' : '')}
@@ -327,7 +332,7 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
                   {b.icon ? (
                     <img className="cm-project-icon" src={b.icon} alt="" />
                   ) : (
-                    <span className="cm-project-ph" aria-hidden>{(b.name || 'Д').charAt(0).toUpperCase()}</span>
+                    <BoardInitial board={b} className="cm-project-ph" />
                   )}
                   <span className="cm-project-name">{b.name || 'Доска'}</span>
                 </button>
