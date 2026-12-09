@@ -606,8 +606,9 @@
    над контентом, под модалками. На телефоне — сверху, над нижней навигацией места нет. */
 .notify-prompt {
   position: fixed;
-  left: 24px;
-  bottom: 24px;
+  /* Справа внизу, над уровнем панели разделов (она по центру) */
+  right: 16px;
+  bottom: 76px;
   z-index: 95;
   display: flex;
   align-items: center;
@@ -751,6 +752,7 @@
     top: calc(env(safe-area-inset-top) + 12px);
     bottom: auto;
     left: 50%;
+    right: auto;
     transform: translateX(-50%);
   }
 

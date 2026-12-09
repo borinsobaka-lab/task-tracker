@@ -1,5 +1,5 @@
 import { lazy, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { IcoAlert, IcoPlus } from './icons'
+import { IcoAlert } from './icons'
 import { BoardProvider, useMaybeBoard, useSyncMeta } from './store'
 import type { BoardStore } from './store'
 import type { StorageAdapter } from './storage/adapter'
@@ -572,6 +572,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         onViewChange={changeView}
         onOpenSettings={openSettings}
         onOpenCard={setSelectedCardId}
+        onCreate={() => (view === 'notes' ? composeNoteRef.current?.() : createTask())}
         boardFilter={boardFilter}
         onBoardFilterChange={setBoardFilter}
       />
@@ -603,24 +604,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           else setQuickAddOpen(true)
         }}
       />
-      {/* Десктоп: плавающая кнопка быстрого создания — в «Заметках» жёлтая «Добавить заметку»,
-          в остальных разделах «Добавить задачу» */}
-      {view === 'notes' ? (
-        <button
-          className="fab fab-note"
-          onClick={() => composeNoteRef.current?.()}
-          title="Добавить заметку"
-          aria-label="Добавить заметку"
-        >
-          <span className="fab-plus" aria-hidden><IcoPlus size={18} strokeWidth={2.4} /></span>
-          <span className="fab-text">Добавить заметку</span>
-        </button>
-      ) : (
-        <button className="fab" onClick={createTask} title="Добавить задачу" aria-label="Добавить задачу">
-          <span className="fab-plus" aria-hidden><IcoPlus size={18} strokeWidth={2.4} /></span>
-          <span className="fab-text">Добавить задачу</span>
-        </button>
-      )}
       <Lazy>
         {selectedCardId && <CardModal cardId={selectedCardId} onClose={closeCard} onOpenCard={setSelectedCardId} />}
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} onLogout={onLogout} />}

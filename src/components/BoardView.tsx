@@ -33,10 +33,10 @@ import { CSS } from '@dnd-kit/utilities'
 import { useBoard } from '../store'
 import type { Card, Column, EisenhowerQuadrant, ID, Member } from '../types'
 import { QUADRANT_LABEL, priorityStripeColor } from '../eisenhower'
-import { COLUMN_COLORS, fmtDayMonth, hasContent, parseDateKey, toDateKey } from '../utils'
+import { fmtDayMonth, hasContent, parseDateKey, toDateKey } from '../utils'
 import type { ViewProps } from '../viewProps'
-import { IcoArrowLeft, IcoArrowRight, IcoCalendar, IcoCheck, IcoClose, IcoComment, IcoDescription, IcoMeeting, IcoMenu, IcoNone, IcoPaperclip, IcoPencil, IcoPlus, IcoSort, IcoTrash } from '../icons'
-import { Avatar, AvatarStack, BoardAvatar } from './Avatar'
+import { IcoCalendar, IcoCheck, IcoClose, IcoComment, IcoDescription, IcoMeeting, IcoMenu, IcoPaperclip, IcoPlus, IcoX } from '../icons'
+import { Avatar, AvatarStack } from './Avatar'
 import { SubHeader } from './SubHeader'
 import { BoardPicker } from './BoardPicker'
 import { BoardBackgroundButton } from './BoardBackgroundPicker'
@@ -433,54 +433,39 @@ function ColumnMenu({
       {open && (
         <>
           <div className="col-menu-backdrop" onClick={() => setOpen(false)} />
-          <div className="col-menu" role="menu">
-            <div className="col-menu-label">Этап</div>
+          <div className="col-menu" role="menu" aria-label="Действия с этапом">
+            <div className="col-menu-head">
+              <span className="col-menu-title">Действия с этапом</span>
+              <button type="button" className="icon-btn col-menu-close" onClick={() => setOpen(false)} aria-label="Закрыть">
+                <IcoX size={16} />
+              </button>
+            </div>
             <button className="col-menu-item" role="menuitem" onClick={act(onRename)}>
-              <span className="col-menu-emoji"><IcoPencil size={16} /></span>
               Переименовать
             </button>
             {index > 0 && (
               <button className="col-menu-item" role="menuitem" onClick={act(() => store.moveColumn(column.id, -1))}>
-                <span className="col-menu-emoji"><IcoArrowLeft size={16} /></span>
                 Сдвинуть влево
               </button>
             )}
             {index < total - 1 && (
               <button className="col-menu-item" role="menuitem" onClick={act(() => store.moveColumn(column.id, 1))}>
-                <span className="col-menu-emoji"><IcoArrowRight size={16} /></span>
                 Сдвинуть вправо
               </button>
             )}
-            <button className="col-menu-item danger" role="menuitem" onClick={act(remove)}>
-              <span className="col-menu-emoji"><IcoTrash size={16} /></span>
-              Удалить этап
-            </button>
-            <div className="col-menu-sep" />
-            <div className="col-menu-label">Сортировка</div>
             <button className="col-menu-item" role="menuitem" onClick={() => sortBy('due')}>
-              <span className="col-menu-emoji"><IcoSort size={16} /></span>
               Сортировать по дате выполнения
             </button>
             <button className="col-menu-item" role="menuitem" onClick={() => sortBy('created')}>
-              <span className="col-menu-emoji"><IcoSort size={16} /></span>
               Сортировать по дате создания
             </button>
             <button className="col-menu-item" role="menuitem" onClick={() => sortBy('priority')}>
-              <span className="col-menu-emoji"><IcoSort size={16} /></span>
               Сортировать по приоритету
             </button>
             <div className="col-menu-sep" />
-            <div className="col-menu-label">Цвет этапа</div>
+            <div className="col-menu-label">Изменить цвет этапа</div>
             <div className="col-menu-colors">
-              <button
-                className={'col-color-swatch none' + (!column.color ? ' active' : '')}
-                onClick={() => setColor(undefined)}
-                title="Без цвета"
-                aria-label="Без цвета"
-              >
-                <IcoClose size={15} />
-              </button>
-              {COLUMN_COLORS.map((c) => (
+              {STAGE_COLORS.map((c) => (
                 <button
                   key={c}
                   className={'col-color-swatch' + (column.color === c ? ' active' : '')}
@@ -488,15 +473,27 @@ function ColumnMenu({
                   onClick={() => setColor(c)}
                   title={c}
                   aria-label={`Цвет ${c}`}
-                />
+                >
+                  {column.color === c && <IcoCheck size={16} />}
+                </button>
               ))}
             </div>
+            <button type="button" className="col-color-none" onClick={() => setColor(undefined)} disabled={!column.color}>
+              <IcoX size={14} /> Без цвета
+            </button>
+            <div className="col-menu-sep" />
+            <button className="col-menu-item danger" role="menuitem" onClick={act(remove)}>
+              Удалить этап
+            </button>
           </div>
         </>
       )}
     </div>
   )
 }
+
+/** Цвета этапа — как палитра списков в Trello (2 ряда по 5) */
+const STAGE_COLORS = ['#4bce97', '#f5cd47', '#fea362', '#f87168', '#9f8fef', '#579dff', '#6cc3e0', '#94c748', '#e774bb', '#8590a2']
 
 // ---------- Карточка ----------
 
@@ -614,7 +611,6 @@ function CardContent({ card, members, interactive }: { card: Card; members: Memb
   const assignees = card.assigneeIds
     .map((id) => members.find((m) => m.id === id))
     .filter((m): m is Member => !!m)
-  const project = store.tagOf(card)
 
   let dateLabel: string | null = null
   let overdue = false
@@ -625,7 +621,7 @@ function CardContent({ card, members, interactive }: { card: Card; members: Memb
   }
 
   const hasMeta =
-    dateLabel !== null || total > 0 || attachments > 0 || withDescription || commentCount > 0 || assignees.length > 0 || !!project
+    dateLabel !== null || total > 0 || attachments > 0 || withDescription || commentCount > 0 || assignees.length > 0
 
   return (
     <>
@@ -685,9 +681,8 @@ function CardContent({ card, members, interactive }: { card: Card; members: Memb
               <IcoComment size={15} /> {commentCount}
             </span>
           )}
-          {(interactive || project || assignees.length > 0) && (
+          {(interactive || assignees.length > 0) && (
             <span className="card-people">
-              {project && <BoardAvatar board={project} size="sm" />}
               {interactive ? (
                 <QuickAssign card={card} members={members} assignees={assignees} />
               ) : (

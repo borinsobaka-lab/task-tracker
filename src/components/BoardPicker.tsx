@@ -9,6 +9,7 @@ import { imageFileToIcon } from '../utils'
 import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoNone, IcoPlus, IcoSettings, IcoX } from '../icons'
 import { Avatar, BoardAvatar } from './Avatar'
 import { SheetGrabber } from './SheetGrabber'
+import { PICK_BOARD_EVENT } from './Header'
 
 /** value — id открытой доски */
 export function BoardPicker({ value, onChange }: { value: string; onChange: (sel: string) => void }) {
@@ -34,12 +35,19 @@ export function BoardPicker({ value, onChange }: { value: string; onChange: (sel
     }
   }, [pos])
 
-  const toggle = () => {
-    if (pos) return setPos(null)
+  const openList = () => {
     const r = btnRef.current!.getBoundingClientRect()
     // Второй хедер прокручивается по горизонтали — список рисуем fixed, чтобы не обрезался
     setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - 268)), top: r.bottom + 6 })
   }
+  const toggle = () => (pos ? setPos(null) : openList())
+
+  // «Выбрать другую доску» в плавающей панели разделов
+  useEffect(() => {
+    const onPick = () => openList()
+    window.addEventListener(PICK_BOARD_EVENT, onPick)
+    return () => window.removeEventListener(PICK_BOARD_EVENT, onPick)
+  }, [])
   const pick = (next: string) => {
     onChange(next)
     setPos(null)

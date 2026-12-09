@@ -26,6 +26,10 @@ import {
   Heading2,
   Hourglass,
   Image,
+  SquareKanban,
+  Clock,
+  UserPlus,
+  Palette,
   Inbox,
   Info,
   Italic,
@@ -128,6 +132,10 @@ export const IcoChecklist = lucide(ListChecks)
 export const IcoGallery = lucide(Image)
 export const IcoFile = lucide(FileText)
 export const IcoPlus = lucide(Plus)
+export const IcoBoards = lucide(SquareKanban)
+export const IcoClock = lucide(Clock)
+export const IcoUserPlus = lucide(UserPlus)
+export const IcoPalette = lucide(Palette)
 export const IcoStar = lucide(Star)
 export const IcoLock = lucide(Lock)
 export const IcoBell = lucide(Bell)

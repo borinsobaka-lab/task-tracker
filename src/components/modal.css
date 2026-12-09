@@ -1227,3 +1227,60 @@
     transform: none;
   }
 }
+
+/* ---------- Карточка в духе Trello ----------
+   Этап — серый чип со стрелкой в левом верхнем углу, крупное название,
+   под ним ряд кнопок «Участники / Даты / Чек-лист / Вложение». */
+.cm-stage-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.cm-stage-chip .cm-col-select {
+  height: 28px;
+  padding: 0 26px 0 10px;
+  border-radius: var(--radius-btn);
+  background-color: rgba(9, 30, 66, 0.08);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.cm-stage-chip .cm-col-select:hover {
+  background-color: rgba(9, 30, 66, 0.14);
+  border-color: transparent;
+}
+.cm-title {
+  font-size: 24px;
+  line-height: 1.25;
+}
+.cm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 36px;
+  margin-top: 4px;
+}
+.cm-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.cm-action:hover {
+  background: rgba(9, 30, 66, 0.06);
+}
+@media (max-width: 560px) {
+  .cm-title {
+    font-size: 20px;
+  }
+  .cm-actions {
+    padding-left: 0;
+  }
+}

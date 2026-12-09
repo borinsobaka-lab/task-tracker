@@ -383,14 +383,44 @@ test('повтор: описание одной строкой и новый к�
   await expect(page.locator('.rec-desc')).toHaveText('Короткое описание планёрки')
 })
 
-test('десктоп: плавающая кнопка «Добавить задачу» открывает модалку новой задачи', async ({ page }) => {
+test('десктоп: кнопка «Создать» в шапке открывает модалку новой задачи', async ({ page }) => {
   await createIdentity(page)
-  const fab = page.locator('.fab')
+  const fab = page.locator('.app-header .fab')
   await expect(fab).toBeVisible()
-  await expect(fab).toContainText('Добавить задачу')
+  await expect(fab).toHaveText('Создать')
+  await expect(fab).toHaveAttribute('aria-label', 'Создать задачу')
   await fab.click()
   // Открылась модалка создания задачи
   await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
+})
+
+test('Trello-вид: панель разделов снизу, «Выбрать другую доску» и цвет этапа', async ({ page }) => {
+  await createIdentity(page)
+  const dock = page.locator('.view-tabs')
+  // Панель разделов прижата к низу экрана
+  const box = await dock.boundingBox()
+  expect(box!.y).toBeGreaterThan(600)
+  await dock.getByRole('button', { name: 'Выбрать другую доску' }).click()
+  await expect(page.locator('.board-pick-pop')).toBeVisible()
+  await expect(page.locator('.board-pick-pop')).toContainText('Создать доску')
+  await page.keyboard.press('Escape')
+  // В календаре кнопки выбора доски нет
+  await dock.getByRole('button', { name: 'Календарь' }).click()
+  await expect(dock.getByRole('button', { name: 'Выбрать другую доску' })).toHaveCount(0)
+  await dock.getByRole('button', { name: 'Доска' }).click()
+
+  // Меню этапа: заголовок, палитра 5×2 и «Без цвета»
+  const col = page.locator('.board-col').first()
+  await col.getByRole('button', { name: 'Действия с этапом' }).click()
+  const menu = page.locator('.col-menu')
+  await expect(menu.locator('.col-menu-title')).toHaveText('Действия с этапом')
+  await expect(menu.locator('.col-color-swatch')).toHaveCount(10)
+  await menu.locator('.col-color-swatch').first().click()
+  await expect(col).toHaveClass(/tinted/)
+  await menu.getByRole('button', { name: 'Без цвета' }).click()
+  await expect(col).not.toHaveClass(/tinted/)
+  await menu.getByRole('button', { name: 'Закрыть' }).click()
+  await expect(menu).toHaveCount(0)
 })
 
 test('пустой черновик от «+» не сохраняется, а с названием — сохраняется при закрытии', async ({ page }) => {
@@ -559,10 +589,10 @@ test('заметки: создание, форматирование и сохр
   await createIdentity(page)
   await page.locator('.view-tabs button', { hasText: 'Заметки' }).click()
   await expect(page.getByText('Заметок пока нет')).toBeVisible()
-  // В заметках плавающая кнопка — жёлтая «Добавить заметку» (вместо «Добавить задачу»)
-  await expect(page.getByRole('button', { name: 'Добавить задачу' })).toHaveCount(0)
+  // В заметках «Создать» — жёлтая и создаёт заметку (вместо задачи)
+  await expect(page.getByRole('button', { name: 'Создать задачу' })).toHaveCount(0)
   const fab = page.locator('.fab.fab-note')
-  await expect(fab).toHaveText(/Добавить заметку/)
+  await expect(fab).toHaveAttribute('aria-label', 'Создать заметку')
   await expect(fab).toHaveCSS('background-color', 'rgb(250, 204, 21)')
 
   await fab.click()
@@ -1070,7 +1100,7 @@ test('этапы доски: добавить, переименовать, пе�
   // Статусов для отчётов больше нет
   await page.locator('.board-col', { hasText: 'В работе' }).getByRole('button', { name: 'Действия с этапом' }).click()
   await expect(page.getByText('Статус для отчётов')).toHaveCount(0)
-  await page.locator('.col-menu-backdrop').click()
+  await page.locator('.col-menu').getByRole('button', { name: 'Закрыть' }).click()
 
   // Добавить
   await page.getByRole('button', { name: 'Добавить этап' }).click()

@@ -286,68 +286,155 @@
   color: var(--text);
 }
 
-/* Табы разделов: без светлой подложки-контейнера */
+/* ---------- Плавающая панель разделов (как нижняя панель Trello) ----------
+   Белая «пилюля» снизу по центру поверх доски. Активный раздел — голубая плашка
+   с синей подписью и полоской снизу. На телефоне её нет — там нижнее меню. */
 .app-header .view-tabs {
-  background: transparent;
-  padding: 0;
-  gap: 4px;
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 8px 12px rgba(9, 30, 66, 0.15), 0 0 1px rgba(9, 30, 66, 0.31);
+  color: var(--text);
 }
 .app-header .view-tabs button {
-  color: var(--hdr-soft);
-  padding: 6px 12px;
-  border-radius: var(--radius-btn);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
   transition: background 0.12s, color 0.12s;
 }
 .app-header .view-tabs button:not(.active):hover {
-  color: var(--hdr-fg);
-  background: var(--hdr-fill-hover);
+  background: rgba(9, 30, 66, 0.06);
+  color: var(--text);
 }
-/* Наведение на неактивный раздел — мягкое белое свечение за иконкой, иконка белеет */
-.app-header .view-tabs .view-ico {
-  position: relative;
-  display: inline-flex;
+.app-header .view-tabs button.active {
+  background: #e9f2ff;
+  color: var(--accent-strong);
+  font-weight: 600;
 }
-.app-header .view-tabs .view-ico::before {
-  display: none; /* Trello: без свечения, только плашка у активного раздела */
+.app-header .view-tabs button.active::after {
   content: '';
   position: absolute;
   left: 50%;
-  top: 50%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%) scale(0.6);
-  border-radius: 50%;
-  /* --glow — цвет свечения: белый при наведении, у активного раздела — цвет его иконки */
-  --glow: #ffffff;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--glow) 42%, transparent) 0%,
-    color-mix(in srgb, var(--glow) 20%, transparent) 38%,
-    transparent 68%
-  );
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  bottom: -1px;
+  width: 16px;
+  height: 2px;
+  margin-left: -8px;
+  border-radius: 2px;
+  background: var(--accent);
 }
-.app-header .view-tabs .view-ico svg {
-  position: relative; /* поверх свечения */
+.app-header .view-tabs .view-ico {
+  display: inline-flex;
 }
-.app-header .view-tabs button:not(.active):hover .view-ico::before {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+.view-tabs-sep {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--border);
 }
-/* Активный раздел — постоянное свечение в цвете его иконки (--section-color из Header) */
-.app-header .view-tabs button.active .view-ico::before {
-  --glow: var(--section-color, #ffffff);
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
-}
-.app-header .view-tabs button.active {
-  background: var(--hdr-active);
+
+/* ---------- Верхняя полоса: название, поиск по центру, «Создать» ---------- */
+.header-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--hdr-fg);
-  font-weight: 600;
+}
+.header-brand-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: #ffffff;
+  color: var(--accent);
+}
+.header-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.header-center .header-search {
+  flex: 1;
+  max-width: 760px;
+  min-width: 0;
+}
+.header-center .header-search-field {
+  flex: 1;
+}
+.header-center .header-search-input {
+  width: 100%;
+}
+.header-center .search-results {
+  width: 100%;
+}
+/* «Создать» — обычная кнопка в шапке (раньше плавающая в углу) */
+.app-header .fab.header-create {
+  position: static;
+  height: 32px;
+  padding: 0 12px 0 9px;
+  gap: 5px;
+  border-radius: var(--radius-btn);
+  font-size: 14px;
+  font-weight: 500;
   box-shadow: none;
+  flex-shrink: 0;
+}
+.app-header .fab.header-create:hover {
+  transform: none;
+}
+.header-right .sync-status {
+  min-width: 0;
+}
+
+@media (min-width: 721px) {
+  /* Место под плавающую панель разделов */
+  .app-main {
+    padding-bottom: 66px;
+  }
+}
+
+@media (max-width: 720px) {
+  .header-brand,
+  .app-header .fab.header-create {
+    display: none;
+  }
+  .header-center {
+    display: contents;
+  }
+  .header-center .header-search {
+    flex: 0 0 auto;
+  }
+  .app-header .view-tabs {
+    display: none;
+  }
 }
 
 /* Табы проектов: логотипы на светлых плитках (логотипы рисуют под светлый фон),

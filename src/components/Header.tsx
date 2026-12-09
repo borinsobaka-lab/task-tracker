@@ -5,7 +5,7 @@ import { useBoard } from '../store'
 import type { ID } from '../types'
 import { QUADRANT_COLOR, QUADRANT_LABEL } from '../eisenhower'
 import { cardMatchesQuery } from '../utils'
-import { IcoNavBoard, IcoNavCalendar, IcoNavMatrix, IcoNavNotes, IcoNavRecurring, IcoPlus, IcoSearch, IcoSettings } from '../icons'
+import { IcoBoards, IcoBrand, IcoNavBoard, IcoNavCalendar, IcoNavMatrix, IcoNavNotes, IcoNavRecurring, IcoPlus, IcoSearch, IcoSettings } from '../icons'
 import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
 import './header.css'
@@ -31,12 +31,20 @@ export function viewLabel(view: ViewKind): string {
   return VIEWS.find((v) => v.key === view)?.label ?? ''
 }
 
-/** Верхний хедер: табы разделов, глобальный поиск и кнопка настроек. */
+/** Событие «открыть список досок» — кнопка «Выбрать другую доску» в панели разделов */
+export const PICK_BOARD_EVENT = 'tt:pick-board'
+
+/**
+ * Верхний хедер (как в Trello): название слева, по центру широкий поиск и кнопка
+ * «Создать», справа статус сохранения и настройки. Разделы — в плавающей панели
+ * снизу по центру (на телефоне вместо неё нижнее меню).
+ */
 export function Header({
   view,
   onViewChange,
   onOpenSettings,
   onOpenCard,
+  onCreate,
   boardFilter,
   onBoardFilterChange,
 }: {
@@ -44,39 +52,41 @@ export function Header({
   onViewChange: (v: ViewKind) => void
   onOpenSettings: () => void
   onOpenCard: (id: ID) => void
+  /** «Создать»: задача, а в «Заметках» — заметка */
+  onCreate: () => void
   boardFilter: ReadonlySet<ID>
   onBoardFilterChange: (f: ReadonlySet<ID>) => void
 }) {
   const store = useBoard()
   const status = STATUS_LABEL[store.status] ?? STATUS_LABEL.synced
+  const isNotes = view === 'notes'
 
   return (
     <header className="app-header">
       {/* Мобильная версия: разделы переехали в нижнюю навигацию, в шапке — название текущего */}
       <div className="header-title-mobile">{viewLabel(view)}</div>
-      <nav className="view-tabs" aria-label="Вид">
-        {VIEWS.map((v) => (
-          <button
-            key={v.key}
-            className={v.key === view ? 'active' : ''}
-            onClick={() => onViewChange(v.key)}
-            title={v.label}
-            style={{ '--section-color': v.color } as CSSProperties}
-          >
-            <span className="view-ico" aria-hidden>
-              {/* В тёмной шапке иконки светлые монохромные, у активного раздела — его цвет */}
-              <v.Icon size={18} color={v.key === view ? v.color : 'currentColor'} />
-            </span>
-            <span className="view-tab-label">{v.label}</span>
-          </button>
-        ))}
-      </nav>
+      <div className="header-brand" aria-hidden>
+        <span className="header-brand-ico"><IcoBrand size={16} strokeWidth={2.4} /></span>
+        Задачи
+      </div>
 
-      {/* В разделе «Доска» открыта одна доска — она выбирается во втором хедере */}
+      {/* В разделе «Доска» открыта одна доска — она выбирается в панели доски */}
       {view !== 'board' && <BoardTabs boardFilter={boardFilter} onChange={onBoardFilterChange} />}
 
-      {/* Поиск задач к заметкам не относится — у них свой поиск */}
-      {view !== 'notes' && <SearchBox onOpenCard={onOpenCard} />}
+      <div className="header-center">
+        {/* Поиск задач к заметкам не относится — у них свой поиск */}
+        {!isNotes && <SearchBox onOpenCard={onOpenCard} />}
+        <button
+          type="button"
+          className={'fab header-create' + (isNotes ? ' fab-note' : '')}
+          onClick={onCreate}
+          title={isNotes ? 'Создать заметку' : 'Создать задачу'}
+          aria-label={isNotes ? 'Создать заметку' : 'Создать задачу'}
+        >
+          <span className="fab-plus" aria-hidden><IcoPlus size={16} strokeWidth={2.4} /></span>
+          <span className="fab-text">Создать</span>
+        </button>
+      </div>
 
       <div className="header-right">
         <span
@@ -90,6 +100,34 @@ export function Header({
           <IcoSettings size={20} />
         </button>
       </div>
+
+      {/* Плавающая панель разделов снизу по центру (как в Trello) */}
+      <nav className="view-tabs" aria-label="Вид">
+        {VIEWS.map((v) => (
+          <button
+            key={v.key}
+            className={v.key === view ? 'active' : ''}
+            onClick={() => onViewChange(v.key)}
+            title={v.label}
+            aria-current={v.key === view ? 'page' : undefined}
+            style={{ '--section-color': v.color } as CSSProperties}
+          >
+            <span className="view-ico" aria-hidden>
+              <v.Icon size={18} color={v.color} />
+            </span>
+            <span className="view-tab-label">{v.label}</span>
+          </button>
+        ))}
+        {view === 'board' && (
+          <>
+            <span className="view-tabs-sep" aria-hidden />
+            <button type="button" className="view-tabs-boards" onClick={() => window.dispatchEvent(new Event(PICK_BOARD_EVENT))}>
+              <span className="view-ico" aria-hidden><IcoBoards size={17} /></span>
+              <span className="view-tab-label">Выбрать другую доску</span>
+            </button>
+          </>
+        )}
+      </nav>
     </header>
   )
 }
