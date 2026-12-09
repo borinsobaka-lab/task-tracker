@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T22:13:47.986Z",
+  "generatedAt": "2026-12-09T22:13:56.906Z",
   "items": [
     {
       "id": "022d32c7-58d7-40f3-a693-2a303bb6ceb1",
@@ -448,6 +448,14 @@
       "title": "последняя бутылка воды саб",
       "date": "2026-12-10",
       "start": "03:00",
+      "durationMin": 30,
+      "members": []
+    },
+    {
+      "id": "6c79a18e-fe10-4d20-a339-b8bb3ecc2da3",
+      "title": "Отменить подписку ZOHO",
+      "date": "2026-12-10",
+      "start": "03:30",
       "durationMin": 30,
       "members": []
     },
