@@ -1,11 +1,34 @@
+import type { CSSProperties } from 'react'
 import type { CustomBoard, Member } from '../types'
 import { initials } from '../utils'
+import { useMaybeBoard } from '../store'
+import { boardAccentOf } from '../boardBackgrounds'
+
+/** Заливка квадратика-заглушки доски (без картинки) цветом её фона:
+ *  градиент/цвет доски и белая или тёмная буква в зависимости от яркости. */
+export function useBoardTint(boardId: string | undefined): CSSProperties | undefined {
+  const store = useMaybeBoard()
+  if (!store || !boardId) return undefined
+  const a = boardAccentOf((k) => store.boardBackground(k), boardId)
+  return { background: a.css, color: a.light ? '#172b4d' : '#ffffff', borderColor: 'transparent' }
+}
+
+/** Буква-заглушка доски, закрашенная цветом доски */
+export function BoardInitial({ board, className }: { board: Pick<CustomBoard, 'id' | 'name'>; className: string }) {
+  const tint = useBoardTint(board.id)
+  return (
+    <span className={className} style={tint} aria-hidden>
+      {(board.name || 'Д').trim().charAt(0).toUpperCase()}
+    </span>
+  )
+}
 
 /** Аватарка доски — логотип (или буква-заглушка) скруглённым квадратом,
  *  чтобы визуально отличаться от круглых аватарок участников. */
-export function BoardAvatar({ board: project, size }: { board: Pick<CustomBoard, 'name' | 'icon'>; size?: 'xs' | 'sm' | 'lg' }) {
+export function BoardAvatar({ board: project, size }: { board: Pick<CustomBoard, 'name' | 'icon'> & { id?: string }; size?: 'xs' | 'sm' | 'lg' }) {
+  const tint = useBoardTint(project.icon ? undefined : project.id)
   return (
-    <span className={`project-avatar${size ? ' ' + size : ''}`} title={project.name}>
+    <span className={`project-avatar${size ? ' ' + size : ''}`} title={project.name} style={tint}>
       {project.icon ? (
         <img className="project-avatar-img" src={project.icon} alt="" draggable={false} />
       ) : (

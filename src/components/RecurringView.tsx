@@ -7,7 +7,7 @@ import type { ViewProps } from '../viewProps'
 import { fmtDayMonth, inBoardFilter, parseDateKey, uid } from '../utils'
 import { hasText, mdToPlain } from '../markdownText'
 import { IcoCheck, IcoNone, IcoRecurring, IcoX } from '../icons'
-import { Avatar, AvatarStack, BoardAvatar } from './Avatar'
+import { Avatar, AvatarStack, BoardAvatar, BoardInitial } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
 import { SubHeader } from './SubHeader'
 import { Button, Modal, ModalActions, ModalHeader } from '../ui'
@@ -66,6 +66,7 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
   return (
     <div className="rec-root">
       <SubHeader
+        className="subheader-board"
         memberFilter={memberFilter}
         onMemberFilterChange={onMemberFilterChange}
       >
@@ -327,7 +328,7 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
                   {b.icon ? (
                     <img className="cm-project-icon" src={b.icon} alt="" />
                   ) : (
-                    <span className="cm-project-ph" aria-hidden>{(b.name || 'Д').charAt(0).toUpperCase()}</span>
+                    <BoardInitial board={b} className="cm-project-ph" />
                   )}
                   <span className="cm-project-name">{b.name || 'Доска'}</span>
                 </button>

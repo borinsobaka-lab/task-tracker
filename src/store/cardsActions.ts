@@ -398,11 +398,17 @@ export function cardsActions(ctx: StoreCtx): CardActions {
         if (blocked.blockedBy.length === 0) delete blocked.blockedBy
         touch(blocked)
       }),
-    uploadAttachment: async (cardId, file) => {
-      const att = await engine.adapter.uploadAttachment(cardId, file, snap.identityId ?? undefined)
+    uploadAttachment: async (cardId, file, meta) => {
+      const att = { ...(await engine.adapter.uploadAttachment(cardId, file, snap.identityId ?? undefined, meta?.id)) }
+      if (meta?.thumb) att.thumb = meta.thumb
+      if (meta?.w && meta.h) {
+        att.w = meta.w
+        att.h = meta.h
+      }
       engine.update((d) => {
         const card = d.cards[cardId]
         if (!card || card.deleted) return
+        if (card.attachments.some((a) => a.id === att.id)) return
         card.attachments.push(att)
         touch(card)
       })

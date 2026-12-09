@@ -69,6 +69,9 @@ export function useFileDrop(enabled: boolean, onFiles: (files: File[]) => void) 
     },
     onDrop: (e) => {
       if (!hasFiles(e)) return
+      depth.current = 0
+      setDragActive(false)
+      if (e.defaultPrevented) return // файл уже вставлен в текст (фото в описании или комментарии)
       e.preventDefault()
       depth.current = 0
       setDragActive(false)

@@ -177,9 +177,12 @@ export function cardMatchesQuery(c: { title: string; description?: string }, que
 }
 
 /** Фильтр досок: пустой набор — «Все»; иначе задача/заметка должна быть на одной из выбранных досок. */
+/** Пункт фильтра «Без доски»: задачи и встречи, не привязанные ни к одной доске */
+export const NO_BOARD = '__none__'
+
 export function inBoardFilter(boardId: string | undefined, filter: ReadonlySet<string>): boolean {
   if (filter.size === 0) return true
-  return !!boardId && filter.has(boardId)
+  return boardId ? filter.has(boardId) : filter.has(NO_BOARD)
 }
 
 export function initials(name: string): string {

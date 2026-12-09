@@ -10,7 +10,7 @@ import { isLegacyHtml } from './markdownText'
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true }).use(taskLists, { enabled: false })
 // По умолчанию markdown-it пропускает не все схемы — упоминания нужны
 const defaultValidate = md.validateLink.bind(md)
-md.validateLink = (url) => url.startsWith('mention:') || defaultValidate(url)
+md.validateLink = (url) => url.startsWith('mention:') || url.startsWith('att:') || defaultValidate(url)
 
 /** Markdown (или старый HTML) → безопасный HTML */
 export function renderMarkdown(text: string): string {
