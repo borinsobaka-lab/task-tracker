@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T22:28:09.331Z",
+  "generatedAt": "2026-12-09T22:29:05.099Z",
   "items": [
     {
       "id": "022d32c7-58d7-40f3-a693-2a303bb6ceb1",
@@ -463,6 +463,14 @@
       "date": "2026-12-10",
       "start": "03:30",
       "durationMin": 30,
+      "members": []
+    },
+    {
+      "id": "2ff66f1b-3433-4c41-b7f2-ea6fa0b134af",
+      "title": "ТЕСТ срок",
+      "date": "2026-12-10",
+      "start": "15:00",
+      "durationMin": 60,
       "members": []
     },
     {
