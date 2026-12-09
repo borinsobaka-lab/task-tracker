@@ -330,7 +330,7 @@
   background: var(--border);
 }
 .app-header .view-tabs button.view-tabs-switch {
-  color: var(--text);
+  color: var(--text-soft); /* тёмно-серый, как подписи разделов */
 }
 /* ---------- Верхняя полоса: название, поиск по центру, «Создать» ---------- */
 .header-center {
