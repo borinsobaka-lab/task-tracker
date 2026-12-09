@@ -6,7 +6,7 @@ import { useBoard } from '../store'
 import type { Card, EisenhowerQuadrant, ID } from '../types'
 import { QUADRANT_COLOR, QUADRANTS } from '../eisenhower'
 import { fmtDayMonth, parseDateKey } from '../utils'
-import { IcoCheck } from '../icons'
+import { IcoCheck, IcoPlus } from '../icons'
 import { Avatar } from './Avatar'
 
 /** Простой текст → безопасный HTML для поля описания (переносы строк → <br>). */
@@ -127,7 +127,7 @@ export function QuickAddSheet({ onClose }: { onClose: () => void }) {
               <Avatar key={m.id} member={m} size="sm" />
             ))}
             <button type="button" className="qa-add-avatar" onClick={() => setPop(pop === 'who' ? null : 'who')} aria-label="Ответственный">
-              +
+              <IcoPlus size={18} />
             </button>
           </div>
           <span className="qa-spacer" />

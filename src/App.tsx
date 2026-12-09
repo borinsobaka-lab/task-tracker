@@ -1,4 +1,5 @@
 import { lazy, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { IcoAlert, IcoPlus } from './icons'
 import { BoardProvider, useMaybeBoard, useSyncMeta } from './store'
 import type { StorageAdapter } from './storage/adapter'
 import { GitHubAdapter } from './storage/github'
@@ -35,7 +36,6 @@ import './components/calendar.css'
 import './components/eisenhower.css'
 import './components/recurring.css'
 import './components/notes.css'
-import './components/crm.css'
 import './components/settings.css'
 import './app.css'
 
@@ -50,7 +50,6 @@ const chunks = {
   matrix: () => import('./components/EisenhowerView'),
   recurring: () => import('./components/RecurringView'),
   notes: () => import('./components/NotesView'),
-  crm: () => import('./components/CrmView'),
   card: () => import('./components/CardModal'),
   settings: () => import('./components/SettingsModal'),
 }
@@ -59,7 +58,6 @@ const CalendarView = lazy(() => chunks.calendar().then((m) => ({ default: m.Cale
 const EisenhowerView = lazy(() => chunks.matrix().then((m) => ({ default: m.EisenhowerView })))
 const RecurringView = lazy(() => chunks.recurring().then((m) => ({ default: m.RecurringView })))
 const NotesView = lazy(() => chunks.notes().then((m) => ({ default: m.NotesView })))
-const CrmView = lazy(() => chunks.crm().then((m) => ({ default: m.CrmView })))
 const CardModal = lazy(() => chunks.card().then((m) => ({ default: m.CardModal })))
 const SettingsModal = lazy(() => chunks.settings().then((m) => ({ default: m.SettingsModal })))
 const PasswordScreen = lazy(() => import('./components/PasswordScreen').then((m) => ({ default: m.PasswordScreen })))
@@ -170,7 +168,7 @@ function MainApp() {
     case 'error':
       return (
         <div className="fullscreen-note">
-          <div style={{ fontSize: 40 }}>😕</div>
+          <IcoAlert size={40} strokeWidth={1.6} />
           <div style={{ fontWeight: 600, fontSize: 16, color: 'var(--text)' }}>Не удалось открыть приложение</div>
           <div style={{ maxWidth: 440 }}>{phase.message}</div>
           <button className="btn btn-primary" onClick={() => void bootstrap()}>
@@ -257,7 +255,7 @@ function TimelinePublisher({ token }: { token: string }) {
   return null
 }
 
-export type ViewKind = 'board' | 'calendar' | 'matrix' | 'recurring' | 'notes' | 'crm'
+export type ViewKind = 'board' | 'calendar' | 'matrix' | 'recurring' | 'notes'
 
 function Shell({ onLogout }: { onLogout: () => void }) {
   const store = useMaybeBoard()
@@ -277,8 +275,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const [quickAddOpen, setQuickAddOpen] = useState(false)
   // «+» в нижнем меню в разделе «Заметки» создаёт заметку (функцию кладёт NotesView)
   const composeNoteRef = useRef<(() => void) | null>(null)
-  // …а в разделе «CRM» — сделку (функцию кладёт CrmView)
-  const composeCrmRef = useRef<(() => void) | null>(null)
   // Фильтры по участникам и проектам (пустой набор — «все»). Запоминаются за
   // выбранным участником в board.json и восстанавливаются при следующем входе.
   const [memberFilter, setMemberFilterState] = useState<ReadonlySet<ID>>(new Set())
@@ -336,7 +332,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     reportIdentityToNative(identityId, identityName)
   }, [boardReady, identityId, identityName])
 
-  // Заголовок вкладки браузера — по текущему разделу: «CRM — Задачи», «Календарь — Задачи»…
+  // Заголовок вкладки браузера — по текущему разделу: «Заметки — Задачи», «Календарь — Задачи»…
   useEffect(() => {
     document.title = `${viewLabel(view)} — Задачи`
   }, [view])
@@ -387,7 +383,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     if (status === 'error') {
       return (
         <div className="fullscreen-note">
-          <div style={{ fontSize: 40 }}>😕</div>
+          <IcoAlert size={40} strokeWidth={1.6} />
           <div style={{ fontWeight: 600, fontSize: 16, color: 'var(--text)' }}>Не удалось загрузить данные</div>
           <div style={{ maxWidth: 420 }}>{lastError}</div>
           <div style={{ display: 'flex', gap: 10 }}>
@@ -503,8 +499,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           if (view === 'calendar') return <CalendarView {...shared} />
           if (view === 'matrix') return <EisenhowerView {...shared} />
           if (view === 'notes') return <NotesView composeRef={composeNoteRef} projectFilter={projectFilter} />
-          if (view === 'crm')
-            return <CrmView composeRef={composeCrmRef} projectFilter={projectFilter} memberFilter={memberFilter} onMemberFilterChange={setMemberFilter} />
           return <RecurringView {...shared} />
         })()}
         </Lazy>
@@ -514,30 +508,24 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         onViewChange={changeView}
         onNewTask={() => {
           if (view === 'notes' && composeNoteRef.current) composeNoteRef.current()
-          else if (view === 'crm' && composeCrmRef.current) composeCrmRef.current()
           else setQuickAddOpen(true)
         }}
       />
       {/* Десктоп: плавающая кнопка быстрого создания — в «Заметках» жёлтая «Добавить заметку»,
-          в «CRM» фиолетовая «Добавить сделку», в остальных разделах «Добавить задачу» */}
-      {view === 'crm' ? (
-        <button className="fab fab-crm" onClick={() => composeCrmRef.current?.()} title="Добавить сделку" aria-label="Добавить сделку">
-          <span className="fab-plus" aria-hidden>+</span>
-          <span className="fab-text">Добавить сделку</span>
-        </button>
-      ) : view === 'notes' ? (
+          в остальных разделах «Добавить задачу» */}
+      {view === 'notes' ? (
         <button
           className="fab fab-note"
           onClick={() => composeNoteRef.current?.()}
           title="Добавить заметку"
           aria-label="Добавить заметку"
         >
-          <span className="fab-plus" aria-hidden>+</span>
+          <span className="fab-plus" aria-hidden><IcoPlus size={18} strokeWidth={2.4} /></span>
           <span className="fab-text">Добавить заметку</span>
         </button>
       ) : (
         <button className="fab" onClick={createTask} title="Добавить задачу" aria-label="Добавить задачу">
-          <span className="fab-plus" aria-hidden>+</span>
+          <span className="fab-plus" aria-hidden><IcoPlus size={18} strokeWidth={2.4} /></span>
           <span className="fab-text">Добавить задачу</span>
         </button>
       )}

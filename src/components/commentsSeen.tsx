@@ -35,9 +35,9 @@ export function CommentsSeenProvider({ children }: { children: ReactNode }) {
   return <CommentsSeenContext.Provider value={value}>{children}</CommentsSeenContext.Provider>
 }
 
-// ---------- Помощники для бейджа (задача на доске, сделка в воронке) ----------
+// ---------- Помощники для бейджа (задача на доске) ----------
 
-/** У чего есть комментарии: задача или сделка */
+/** У чего есть комментарии (задача) */
 type Commented = { comments?: Comment[] }
 
 export function liveComments(item: Commented): Comment[] {

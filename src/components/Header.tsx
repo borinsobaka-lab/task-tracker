@@ -5,10 +5,9 @@ import { useBoard } from '../store'
 import type { ID } from '../types'
 import { QUADRANT_COLOR, QUADRANT_LABEL } from '../eisenhower'
 import { cardMatchesQuery, NO_PROJECT } from '../utils'
-import { IcoBoard, IcoCalendar, IcoCrm, IcoMatrix, IcoNotes, IcoRecurring, IcoSearch, IcoSettings } from '../icons'
+import { IcoNavBoard, IcoNavCalendar, IcoNavMatrix, IcoNavNotes, IcoNavRecurring, IcoNone, IcoPlus, IcoSearch, IcoSettings } from '../icons'
 import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
-import { CRM_COLOR } from '../crm'
 import './header.css'
 
 const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
@@ -20,12 +19,11 @@ const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
 }
 
 const VIEWS: { key: ViewKind; label: string; Icon: ComponentType<IconProps>; color: string }[] = [
-  { key: 'board', label: 'Доска', Icon: IcoBoard, color: '#3b82f6' }, // синий
-  { key: 'calendar', label: 'Календарь', Icon: IcoCalendar, color: '#f97316' }, // оранжевый
-  { key: 'matrix', label: 'Матрица', Icon: IcoMatrix, color: '#ef4444' }, // красный
-  { key: 'recurring', label: 'Повтор', Icon: IcoRecurring, color: '#22c55e' }, // зелёный
-  { key: 'notes', label: 'Заметки', Icon: IcoNotes, color: NOTES_COLOR }, // жёлтый, как у Apple Notes
-  { key: 'crm', label: 'CRM', Icon: IcoCrm, color: CRM_COLOR }, // фиолетовый
+  { key: 'board', label: 'Доска', Icon: IcoNavBoard, color: '#3b82f6' }, // синий
+  { key: 'calendar', label: 'Календарь', Icon: IcoNavCalendar, color: '#f97316' }, // оранжевый
+  { key: 'matrix', label: 'Матрица', Icon: IcoNavMatrix, color: '#ef4444' }, // красный
+  { key: 'recurring', label: 'Повтор', Icon: IcoNavRecurring, color: '#22c55e' }, // зелёный
+  { key: 'notes', label: 'Заметки', Icon: IcoNavNotes, color: NOTES_COLOR }, // жёлтый, как у Apple Notes
 ]
 
 /** Название раздела — для шапки на телефоне и заголовка вкладки браузера */
@@ -77,8 +75,8 @@ export function Header({
       {/* В разделе «Доска» проект выбирается списком досок во втором хедере */}
       {view !== 'board' && <ProjectTabs projectFilter={projectFilter} onChange={onProjectFilterChange} />}
 
-      {/* Поиск задач к заметкам и CRM не относится — у них свой поиск */}
-      {view !== 'notes' && view !== 'crm' && <SearchBox onOpenCard={onOpenCard} />}
+      {/* Поиск задач к заметкам не относится — у них свой поиск */}
+      {view !== 'notes' && <SearchBox onOpenCard={onOpenCard} />}
 
       <div className="header-right">
         <span
@@ -107,7 +105,7 @@ export function BottomNav({
   onViewChange: (v: ViewKind) => void
   onNewTask: () => void
 }) {
-  const addLabel = view === 'notes' ? 'Новая заметка' : view === 'crm' ? 'Новая сделка' : 'Добавить задачу'
+  const addLabel = view === 'notes' ? 'Новая заметка' : 'Добавить задачу'
   return (
     <nav className="bottom-nav" aria-label="Разделы">
       {VIEWS.map((v) => {
@@ -130,12 +128,12 @@ export function BottomNav({
       })}
       <button
         type="button"
-        className={'bottom-nav-item bottom-nav-add' + (view === 'notes' ? ' notes' : view === 'crm' ? ' crm' : '')}
+        className={'bottom-nav-item bottom-nav-add' + (view === 'notes' ? ' notes' : '')}
         onClick={onNewTask}
         title={addLabel}
         aria-label={addLabel}
       >
-        <span className="bottom-nav-add-circle" aria-hidden>+</span>
+        <span className="bottom-nav-add-circle" aria-hidden><IcoPlus size={28} strokeWidth={2.4} /></span>
       </button>
     </nav>
   )
@@ -207,7 +205,7 @@ function ProjectTabs({ projectFilter, onChange }: { projectFilter: ReadonlySet<I
         {/* На телефоне — значок размером с логотип проекта (подпись не влезает
             рядом с «Все»), на широком экране — подпись */}
         <span className="project-tab-none-icon" aria-hidden>
-          ∅
+          <IcoNone size={16} />
         </span>
         <span className="project-tab-none-label">Без проекта</span>
       </button>

@@ -1,11 +1,11 @@
-// Комментарии к задаче и к сделке: панель со списком (автор, аватар, дата-время, текст с
+// Комментарии к задаче: панель со списком (автор, аватар, дата-время, текст с
 // форматированием), формой добавления и правкой/удалением своих. Контекст
 // «прочитанного» — в commentsSeen.tsx.
 
 import { useEffect, useMemo, useState } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { useBoard } from '../store'
-import type { Card, Comment, Deal, ID, Member } from '../types'
+import type { Card, Comment, ID, Member } from '../types'
 import { fmtDateTime, initials } from '../utils'
 import { sanitizeCommentHtml } from '../richText'
 import { Avatar } from './Avatar'
@@ -15,7 +15,7 @@ import { liveComments, useCommentsSeen } from './commentsSeen'
 
 // ---------- Панель комментариев ----------
 
-/** Что умеет делать с комментариями хозяин списка (задача или сделка) */
+/** Что умеет делать с комментариями хозяин списка (задача) */
 interface CommentsApi {
   add: (html: string) => void
   update: (commentId: ID, html: string) => void
@@ -32,22 +32,6 @@ export function CommentsPanel({ card }: { card: Card }) {
         add: (html) => store.addComment(card.id, html),
         update: (id, html) => store.updateComment(card.id, id, html),
         remove: (id) => store.removeComment(card.id, id),
-      }}
-    />
-  )
-}
-
-export function DealCommentsPanel({ deal }: { deal: Deal }) {
-  const store = useBoard()
-  return (
-    <CommentsThread
-      ownerId={deal.id}
-      comments={deal.comments}
-      placeholder="Пока нет комментариев. Обсудите сделку здесь."
-      api={{
-        add: (html) => store.addDealComment(deal.id, html),
-        update: (id, html) => store.updateDealComment(deal.id, id, html),
-        remove: (id) => store.removeDealComment(deal.id, id),
       }}
     />
   )

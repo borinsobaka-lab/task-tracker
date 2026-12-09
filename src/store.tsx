@@ -4,7 +4,7 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { produce } from 'immer'
-import type { Attachment, BoardData, Card, CardKind, ChecklistItem, Column, ColumnRole, Comment, Contact, CrmData, CrmRecord, CustomBoard, Deal, EisenhowerQuadrant, ID, Member, Note, Partner, Project, RecurrenceRule, Series } from './types'
+import type { Attachment, BoardData, Card, CardKind, ChecklistItem, Column, ColumnRole, Comment, CustomBoard, EisenhowerQuadrant, ID, Member, Note, Project, RecurrenceRule, Series } from './types'
 import type { RemoteState, StorageAdapter } from './storage/adapter'
 import { ConflictError } from './storage/adapter'
 import { emptyBoard, mergeBoards, normalizeBoard } from './merge'
@@ -12,7 +12,6 @@ import { dateMatchesRule, firstOccurrence, nextOccurrence } from './recurrence'
 import { getIdentity, setIdentityId } from './config'
 import { clamp, hasContent, nowISO, toDateKey, uid } from './utils'
 import { celebrate } from './confetti'
-import { STAGE_BY_KEY } from './crm'
 import { flushBoardCache, readBoardCache, writeBoardCache } from './boardCache'
 
 export interface SeriesInput {
@@ -268,18 +267,15 @@ export interface StoreSnapshot {
   fresh: boolean
 }
 
-// ---------- Страховка заметок и CRM от старых версий приложения ----------
-// Версии до раздела «Заметки» (и до «CRM», и до своих досок) при слиянии конфликтующих правок
-// собирали доску заново и теряли незнакомое поле — notes или crm — целиком.
+// ---------- Страховка заметок и своих досок от старых версий приложения ----------
+// Версии до раздела «Заметки» (и до своих досок) при слиянии конфликтующих правок
+// собирали доску заново и теряли незнакомое поле целиком.
 // Пока такие версии могут быть открыты (старый адрес, Android-оболочка), новая
-// версия держит копию заметок и CRM на устройстве и, увидев данные без этого
+// версия держит копию заметок и досок на устройстве и, увидев данные без этого
 // поля, возвращает его обратно.
 
 function notesCacheKey(adapter: StorageAdapter): string {
   return `tt.notesCache.${adapter.kind}`
-}
-function crmCacheKey(adapter: StorageAdapter): string {
-  return `tt.crmCache.${adapter.kind}`
 }
 function boardsCacheKey(adapter: StorageAdapter): string {
   return `tt.boardsCache.${adapter.kind}`
@@ -296,26 +292,21 @@ function readJson<T>(key: string): T | null {
 
 interface KnownFields {
   notes?: Record<ID, Note> | null
-  crm?: CrmData | null
   boards?: CustomBoard[] | null
 }
 
-/** Что известно о заметках и CRM: из текущих данных, а нет их — из копии на устройстве. */
+/** Что известно о заметках и досках: из текущих данных, а нет их — из копии на устройстве. */
 function knownFields(adapter: StorageAdapter, data?: BoardData | null): KnownFields {
   return {
     notes: data?.notes ?? readJson<Record<ID, Note>>(notesCacheKey(adapter)),
-    crm: data?.crm ?? readJson<CrmData>(crmCacheKey(adapter)),
     boards: data?.boards ?? readJson<CustomBoard[]>(boardsCacheKey(adapter)),
   }
 }
 
-/** Данные без поля notes/crm (их сохранила старая версия) + известное нам → доска с ними. Нечего чинить — null. */
+/** Данные без поля notes/boards (их сохранила старая версия) + известное нам → доска с ними. Нечего чинить — null. */
 function healLost(data: BoardData, known: KnownFields): BoardData | null {
   let out: BoardData | null = null
   if (data.notes === undefined && known.notes && Object.keys(known.notes).length > 0) out = { ...(out ?? data), notes: known.notes }
-  const crm = known.crm
-  if (data.crm === undefined && crm && Object.keys(crm.deals ?? {}).length + Object.keys(crm.records ?? {}).length + Object.keys(crm.partners ?? {}).length + Object.keys(crm.contacts ?? {}).length > 0)
-    out = { ...(out ?? data), crm }
   if (data.boards === undefined && known.boards && known.boards.length > 0) out = { ...(out ?? data), boards: known.boards }
   return out
 }
@@ -383,25 +374,15 @@ export class SyncEngine {
   }
 
   private cachedNotes: BoardData['notes'] = undefined
-  private cachedCrm: BoardData['crm'] = undefined
   private cachedBoards: BoardData['boards'] = undefined
 
   private emit(): void {
-    // Копия заметок и CRM на устройстве (см. healLost) — только когда они изменились
+    // Копия заметок и досок на устройстве (см. healLost) — только когда они изменились
     const notes = this.data?.notes
     if (notes && notes !== this.cachedNotes) {
       this.cachedNotes = notes
       try {
         localStorage.setItem(notesCacheKey(this.adapter), JSON.stringify(notes))
-      } catch {
-        /* нет места — не страшно, это страховка */
-      }
-    }
-    const crm = this.data?.crm
-    if (crm && crm !== this.cachedCrm) {
-      this.cachedCrm = crm
-      try {
-        localStorage.setItem(crmCacheKey(this.adapter), JSON.stringify(crm))
       } catch {
         /* нет места — не страшно, это страховка */
       }
@@ -463,7 +444,7 @@ export class SyncEngine {
           this.rev = remote.rev
           this.etag = remote.etag
         } else {
-          // Заметки или CRM потеряны старой версией приложения — возвращаем из копии на устройстве
+          // Заметки или доски потеряны старой версией приложения — возвращаем из копии на устройстве
           const healed = healLost(remote.data, knownFields(this.adapter, this.data))
           this.data = healed ?? remote.data
           this.rev = remote.rev
@@ -676,8 +657,8 @@ export class SyncEngine {
       let healed = false
       if (remote !== 'unchanged' && revChanged) {
         this.cacheRemote(remote.data, remote.rev, remote.etag)
-        // Старая версия приложения сохранила доску без заметок, CRM или своих досок — возвращаем наши
-        const fixed = healLost(remote.data, { notes: this.data.notes, crm: this.data.crm, boards: this.data.boards })
+        // Старая версия приложения сохранила доску без заметок или своих досок — возвращаем наши
+        const fixed = healLost(remote.data, { notes: this.data.notes, boards: this.data.boards })
         this.data = fixed ?? remote.data
         this.rev = remote.rev
         this.etag = remote.etag
@@ -840,50 +821,6 @@ export interface BoardStore {
   /** Уход из заметки: пустую удаляем, а вложения, убранные из текста, стираем вместе с файлами */
   cleanupNote(id: ID): void
 
-  // CRM. Сделки и партнёры с проектом видят те, кому виден проект; без проекта — все.
-  // Записи истории видны вместе со своей сделкой / партнёром.
-  /** Живые сделки, видимые участнику (в порядке создания) */
-  deals: Deal[]
-  deal(id: ID): Deal | undefined
-  addDeal(init: Partial<Omit<Deal, 'id' | 'createdAt' | 'updatedAt'>>): ID
-  /** Пустая строка / undefined в патче — поле очищается. Смена этапа сама пишет запись
-   *  «Смена этапа» в историю и заполняет пустые даты (КП, выигрыша / проигрыша). */
-  updateDeal(id: ID, patch: Partial<Omit<Deal, 'id' | 'createdAt' | 'updatedAt'>>): void
-  /** Удалить сделку (надгробие) вместе с её историей */
-  deleteDeal(id: ID): void
-  /** Комментарии к сделке — как у задач: писать может любой, править и удалять — только свои */
-  addDealComment(dealId: ID, html: string): void
-  updateDealComment(dealId: ID, commentId: ID, html: string): void
-  removeDealComment(dealId: ID, commentId: ID): void
-  /** Живые записи «Задачи и история», видимые участнику (новые выше) */
-  crmRecords: CrmRecord[]
-  addCrmRecord(init: Partial<Omit<CrmRecord, 'id' | 'createdAt' | 'updatedAt'>>): ID
-  updateCrmRecord(id: ID, patch: Partial<Omit<CrmRecord, 'id' | 'createdAt' | 'updatedAt'>>): void
-  deleteCrmRecord(id: ID): void
-  /** Живые компании (раздел «Компании», в данных — partners), видимые участнику */
-  partners: Partner[]
-  partner(id: ID): Partner | undefined
-  addPartner(init: Partial<Omit<Partner, 'id' | 'createdAt' | 'updatedAt'>>): ID
-  updatePartner(id: ID, patch: Partial<Omit<Partner, 'id' | 'createdAt' | 'updatedAt'>>): void
-  /** Удалить партнёра (надгробие); ссылки сделок на него снимаются */
-  deletePartner(id: ID): void
-  /** Живые контакты, видимые участнику */
-  contacts: Contact[]
-  contact(id: ID): Contact | undefined
-  addContact(init: Partial<Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>>): ID
-  /** Переименование контакта обновляет имя во всех его сделках */
-  updateContact(id: ID, patch: Partial<Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>>): void
-  /** Удалить контакт; в сделках остаётся только имя */
-  deleteContact(id: ID): void
-  /** Компания и контакт сделки, введённые текстом, — в справочники: находит такие же
-   *  по названию / имени или заводит новые и связывает со сделкой. */
-  ensureDealLinks(dealId: ID): void
-  /** Правка контакта прямо из карточки сделки: если контакт ещё не в справочнике
-   *  (имя только что ввели), он заводится тут же */
-  updateDealContact(dealId: ID, patch: Partial<Pick<Contact, 'role' | 'phone' | 'email'>>): void
-  /** То же для всех сделок — перенос данных, заведённых до справочников компаний и контактов */
-  migrateCrmLinks(): void
-
   flush(): Promise<void>
   refresh(): Promise<void>
 }
@@ -954,113 +891,7 @@ function touch(e: { updatedAt: string }): void {
   e.updatedAt = nowISO()
 }
 
-/** CRM в черновике immer (создаёт пустую, если её ещё нет) */
-function crmOf(d: BoardData): CrmData {
-  if (!d.crm) d.crm = { deals: {}, records: {}, partners: {} }
-  if (!d.crm.deals) d.crm.deals = {}
-  if (!d.crm.records) d.crm.records = {}
-  if (!d.crm.partners) d.crm.partners = {}
-  if (!d.crm.contacts) d.crm.contacts = {}
-  return d.crm
-}
-
-/** Постоянный id по тексту: одна и та же компания / контакт, заведённые при переносе
- *  на двух устройствах, получают один id и при синхронизации не двоятся. */
-function stableId(prefix: string, text: string): string {
-  let h = 0x811c9dc5
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  return `${prefix}-${(h >>> 0).toString(36)}`
-}
-
-const normName = (s: string): string => s.trim().replace(/\s+/g, ' ').toLowerCase()
-
-/** Телефон / email одной строкой (как в старых сделках) → отдельно телефон и email */
-function splitContactInfo(info: string): { phone?: string; email?: string } {
-  const emails = info.match(/[^\s,;]+@[^\s,;]+/g) ?? []
-  const phone = emails.reduce((t, e) => t.replace(e, ' '), info).replace(/[\s,;/]+$/g, '').replace(/^[\s,;/]+/g, '').replace(/\s{2,}/g, ' ').trim()
-  return { ...(phone ? { phone } : {}), ...(emails.length ? { email: emails.join(', ') } : {}) }
-}
-
-/**
- * Связать сделку с компанией и контактом из справочников по тексту в её полях.
- * touchDeal = false — при переносе старых данных: сделку не помечаем изменённой, чтобы
- * не перебить чужую правку при синхронизации (перенос на всех устройствах одинаков).
- */
-function linkDeal(crm: CrmData, deal: Deal, identity: Member | null, touchDeal: boolean): void {
-  const contacts = (crm.contacts ??= {})
-  const ts = nowISO()
-  let changed = false
-  const live = <T extends { deleted?: boolean }>(x: T | undefined): T | undefined => (x && !x.deleted ? x : undefined)
-
-  // Компания
-  const name = deal.company.trim()
-  const linked = live(deal.partnerId ? crm.partners[deal.partnerId] : undefined)
-  if (name && (!linked || normName(linked.name) !== normName(name))) {
-    // В старых версиях поле «Партнёр» было отдельным: запомним его в истории сделки
-    if (linked) {
-      const rid = stableId('rec', `partner|${deal.id}`)
-      if (!crm.records[rid])
-        crm.records[rid] = { id: rid, dealId: deal.id, date: deal.createdAt.slice(0, 10), type: 'other', result: `Партнёр сделки: ${linked.name}`, status: 'done', createdAt: ts, updatedAt: ts }
-    }
-    let company = Object.values(crm.partners).find((p) => !p.deleted && normName(p.name) === normName(name))
-    if (!company) {
-      const id = stableId('co', normName(name))
-      company = { id, name, kind: 'client', status: 'contact', createdAt: ts, updatedAt: ts }
-      if (identity) company.ownerId = identity.id
-      if (deal.projectId) company.projectId = deal.projectId
-      crm.partners[id] = company
-    }
-    deal.partnerId = company.id
-    changed = true
-  } else if (!name && linked) {
-    deal.company = linked.name
-    changed = true
-  } else if (deal.partnerId && !linked) {
-    delete deal.partnerId
-    changed = true
-  }
-
-  // Контактное лицо
-  const contactName = deal.contactName?.trim() || (deal.contactInfo?.trim() ? 'Без имени' : '')
-  const linkedContact = live(deal.contactId ? contacts[deal.contactId] : undefined)
-  if (contactName && !linkedContact) {
-    const same = Object.values(contacts).filter((c) => !c.deleted && normName(c.name) === normName(contactName))
-    let contact = same.find((c) => c.companyId === deal.partnerId) ?? same.find((c) => !c.companyId)
-    if (!contact) {
-      const id = stableId('ct', `${deal.partnerId ?? ''}|${normName(contactName)}`)
-      contact = { id, name: contactName, ...splitContactInfo(deal.contactInfo ?? ''), createdAt: ts, updatedAt: ts }
-      if (deal.partnerId) contact.companyId = deal.partnerId
-      if (deal.projectId) contact.projectId = deal.projectId
-      if (identity) contact.createdBy = identity.id
-      contacts[id] = contact
-    }
-    deal.contactId = contact.id
-    deal.contactName = contact.name
-    changed = true
-  } else if (deal.contactId && !linkedContact) {
-    delete deal.contactId
-    changed = true
-  }
-  if (changed && touchDeal) touch(deal)
-}
-
-/** Нужно ли связывать сделку со справочниками (есть текст без ссылки или ссылка битая) */
-function dealNeedsLinks(crm: CrmData, d: Deal): boolean {
-  const p = d.partnerId ? crm.partners[d.partnerId] : undefined
-  const c = d.contactId ? crm.contacts?.[d.contactId] : undefined
-  if (d.partnerId && (!p || p.deleted)) return true
-  if (d.contactId && (!c || c.deleted)) return true
-  if (d.company.trim() && (!p || normName(p.name) !== normName(d.company))) return true
-  return !d.contactId && !!(d.contactName?.trim() || d.contactInfo?.trim())
-}
-
-/** Обязательные текстовые поля сущностей CRM: их не удаляем, а держим пустой строкой */
-const CRM_REQUIRED = new Set(['company', 'name'])
-
-/** Комментарий от текущего участника — в конец списка (задачи или сделки). */
+/** Комментарий от текущего участника — в конец списка (задачи). */
 function pushComment(target: { comments?: Comment[] }, html: string, identity: Member | null): void {
   const ts = nowISO()
   const comment: Comment = {
@@ -1100,31 +931,6 @@ function dropComment(target: { comments?: Comment[] }, commentId: ID, identity: 
   return true
 }
 
-/** Применить патч к сущности CRM: пустое значение удаляет поле (JSON не раздувается).
- *  Возвращает, изменилось ли что-нибудь. */
-function applyCrmPatch(target: object, patch: object): boolean {
-  const t = target as Record<string, unknown>
-  let changed = false
-  for (const [k, v] of Object.entries(patch)) {
-    const empty = v === undefined || v === null || v === ''
-    if (empty && CRM_REQUIRED.has(k)) {
-      if (t[k] !== '') {
-        t[k] = ''
-        changed = true
-      }
-    } else if (empty) {
-      if (k in t) {
-        delete t[k]
-        changed = true
-      }
-    } else if (t[k] !== v) {
-      t[k] = v
-      changed = true
-    }
-  }
-  return changed
-}
-
 function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
   const data = snap.data!
   const liveColumns = data.columns.filter((c) => !c.deleted)
@@ -1162,20 +968,6 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
   // только автор (у старых заметок без автора владельца не определить — видят все)
   const noteVisible = (n: Note): boolean =>
     n.projectId ? !hiddenProjectIds.has(n.projectId) : !n.authorId || (identity !== null && n.authorId === identity.id)
-
-  // CRM: с проектом — кому виден проект; без проекта — всем (общая база продаж)
-  const crmVisible = (x: { projectId?: ID }): boolean => !x.projectId || !hiddenProjectIds.has(x.projectId)
-  const crm = data.crm
-  const dealOk = (id: ID | undefined): boolean => {
-    if (!id) return true
-    const dl = crm?.deals?.[id]
-    return !!dl && !dl.deleted && crmVisible(dl)
-  }
-  const partnerOk = (id: ID | undefined): boolean => {
-    if (!id) return true
-    const p = crm?.partners?.[id]
-    return !!p && !p.deleted && crmVisible(p)
-  }
 
   const getCard = (id: ID): Card | undefined => {
     const c = data.cards[id]
@@ -1286,12 +1078,6 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
           if (n.projectId === id) {
             delete n.projectId
             touch(n)
-          }
-        }
-        for (const x of [...Object.values(d.crm?.deals ?? {}), ...Object.values(d.crm?.partners ?? {}), ...Object.values(d.crm?.contacts ?? {})]) {
-          if (x.projectId === id) {
-            delete x.projectId
-            touch(x)
           }
         }
       }),
@@ -2029,248 +1815,6 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
         if (n.attachments.some((a) => a.id === att.id)) return
         n.attachments.push(att)
         touch(n)
-      })
-    },
-
-    deals: Object.values(crm?.deals ?? {})
-      .filter((x) => !x.deleted && crmVisible(x))
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)),
-    deal: (id) => {
-      const x = crm?.deals?.[id]
-      return x && !x.deleted && crmVisible(x) ? x : undefined
-    },
-    addDeal: (init) => {
-      const id = uid()
-      const ts = nowISO()
-      engine.update((d) => {
-        const deal: Deal = { id, company: '', stage: 'new', createdAt: ts, updatedAt: ts }
-        applyCrmPatch(deal, { ...(identity ? { createdBy: identity.id, ownerId: identity.id } : {}), ...init })
-        crmOf(d).deals[id] = deal
-      })
-      return id
-    },
-    updateDeal: (id, patch) =>
-      engine.update((d) => {
-        const deal = d.crm?.deals?.[id]
-        if (!deal || deal.deleted) return
-        const from = deal.stage
-        const p: Partial<Deal> = { ...patch }
-        const stageChanged = !!p.stage && p.stage !== from
-        if (stageChanged) {
-          const today = toDateKey(new Date())
-          // Даты, которые подтверждают переход, — если их ещё не заполнили
-          if (p.stage === 'proposal' && !deal.proposalDate && !p.proposalDate) p.proposalDate = today
-          if ((p.stage === 'won' || p.stage === 'lost') && !deal.closedDate && !p.closedDate) p.closedDate = today
-          if (p.stage === 'won' && deal.orderAmount === undefined && p.orderAmount === undefined && deal.amount !== undefined) p.orderAmount = deal.amount
-        }
-        if (!applyCrmPatch(deal, p)) return
-        touch(deal)
-        if (stageChanged) {
-          const today = toDateKey(new Date())
-          const rid = uid()
-          const ts = nowISO()
-          const label = (k: Deal['stage']) => STAGE_BY_KEY[k]?.label ?? k
-          const rec: CrmRecord = {
-            id: rid,
-            dealId: id,
-            date: today,
-            type: 'stage',
-            result: `${label(from)} → ${label(deal.stage)}`,
-            status: 'done',
-            doneDate: today,
-            createdAt: ts,
-            updatedAt: ts,
-          }
-          if (identity) {
-            rec.ownerId = identity.id
-            rec.createdBy = identity.id
-          }
-          crmOf(d).records[rid] = rec
-        }
-      }),
-    deleteDeal: (id) =>
-      engine.update((d) => {
-        const deal = d.crm?.deals?.[id]
-        if (!deal || deal.deleted) return
-        d.crm!.deals[id] = { id, company: '', stage: deal.stage, deleted: true, createdAt: deal.createdAt, updatedAt: nowISO() }
-        for (const r of Object.values(d.crm!.records ?? {})) {
-          if (r.dealId === id && !r.deleted) {
-            r.deleted = true
-            touch(r)
-          }
-        }
-      }),
-    addDealComment: (dealId, html) =>
-      engine.update((d) => {
-        const deal = d.crm?.deals?.[dealId]
-        if (!deal || deal.deleted) return
-        pushComment(deal, html, identity)
-        touch(deal)
-      }),
-    updateDealComment: (dealId, commentId, html) =>
-      engine.update((d) => {
-        const deal = d.crm?.deals?.[dealId]
-        if (deal && !deal.deleted && editComment(deal, commentId, html, identity)) touch(deal)
-      }),
-    removeDealComment: (dealId, commentId) =>
-      engine.update((d) => {
-        const deal = d.crm?.deals?.[dealId]
-        if (deal && !deal.deleted && dropComment(deal, commentId, identity)) touch(deal)
-      }),
-
-    crmRecords: Object.values(crm?.records ?? {})
-      .filter((r) => !r.deleted && dealOk(r.dealId) && partnerOk(r.partnerId))
-      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id)),
-    addCrmRecord: (init) => {
-      const id = uid()
-      const ts = nowISO()
-      engine.update((d) => {
-        const rec: CrmRecord = { id, date: toDateKey(new Date()), type: 'call', status: 'done', createdAt: ts, updatedAt: ts }
-        applyCrmPatch(rec, { ...(identity ? { createdBy: identity.id, ownerId: identity.id } : {}), ...init })
-        crmOf(d).records[id] = rec
-      })
-      return id
-    },
-    updateCrmRecord: (id, patch) =>
-      engine.update((d) => {
-        const r = d.crm?.records?.[id]
-        if (!r || r.deleted) return
-        const p = { ...patch }
-        // Отметили выполненной — дата выполнения сегодня, если не указана
-        if (p.status === 'done' && r.status !== 'done' && !r.doneDate && !p.doneDate) p.doneDate = toDateKey(new Date())
-        if (applyCrmPatch(r, p)) touch(r)
-      }),
-    deleteCrmRecord: (id) =>
-      engine.update((d) => {
-        const r = d.crm?.records?.[id]
-        if (!r || r.deleted) return
-        r.deleted = true
-        touch(r)
-      }),
-
-    partners: Object.values(crm?.partners ?? {})
-      .filter((x) => !x.deleted && crmVisible(x))
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)),
-    partner: (id) => {
-      const x = crm?.partners?.[id]
-      return x && !x.deleted && crmVisible(x) ? x : undefined
-    },
-    addPartner: (init) => {
-      const id = uid()
-      const ts = nowISO()
-      engine.update((d) => {
-        const p: Partner = { id, name: '', status: 'contact', createdAt: ts, updatedAt: ts }
-        applyCrmPatch(p, { ...(identity ? { ownerId: identity.id } : {}), ...init })
-        crmOf(d).partners[id] = p
-      })
-      return id
-    },
-    updatePartner: (id, patch) =>
-      engine.update((d) => {
-        const p = d.crm?.partners?.[id]
-        if (!p || p.deleted) return
-        if (!applyCrmPatch(p, patch)) return
-        touch(p)
-        // Название компании в сделках — копия: обновляем вслед за переименованием
-        if (patch.name !== undefined && p.name.trim())
-          for (const dl of Object.values(d.crm!.deals ?? {})) {
-            if (dl.partnerId === id && !dl.deleted && dl.company !== p.name) {
-              dl.company = p.name
-              touch(dl)
-            }
-          }
-      }),
-    deletePartner: (id) =>
-      engine.update((d) => {
-        const p = d.crm?.partners?.[id]
-        if (!p || p.deleted) return
-        p.deleted = true
-        touch(p)
-        for (const dl of Object.values(d.crm!.deals ?? {})) {
-          if (dl.partnerId === id) {
-            delete dl.partnerId
-            touch(dl)
-          }
-        }
-        for (const r of Object.values(d.crm!.records ?? {})) {
-          if (r.partnerId === id && !r.deleted) {
-            r.deleted = true
-            touch(r)
-          }
-        }
-        for (const c of Object.values(d.crm!.contacts ?? {})) {
-          if (c.companyId === id) {
-            delete c.companyId
-            touch(c)
-          }
-        }
-      }),
-
-    contacts: Object.values(crm?.contacts ?? {})
-      .filter((x) => !x.deleted && crmVisible(x))
-      .sort((a, b) => a.name.localeCompare(b.name, 'ru') || a.id.localeCompare(b.id)),
-    contact: (id) => {
-      const x = crm?.contacts?.[id]
-      return x && !x.deleted && crmVisible(x) ? x : undefined
-    },
-    addContact: (init) => {
-      const id = uid()
-      const ts = nowISO()
-      engine.update((d) => {
-        const c: Contact = { id, name: '', createdAt: ts, updatedAt: ts }
-        applyCrmPatch(c, { ...(identity ? { createdBy: identity.id } : {}), ...init })
-        crmOf(d).contacts![id] = c
-      })
-      return id
-    },
-    updateContact: (id, patch) =>
-      engine.update((d) => {
-        const c = d.crm?.contacts?.[id]
-        if (!c || c.deleted) return
-        if (!applyCrmPatch(c, patch)) return
-        touch(c)
-        if (patch.name !== undefined && c.name.trim())
-          for (const dl of Object.values(d.crm!.deals ?? {})) {
-            if (dl.contactId === id && !dl.deleted && dl.contactName !== c.name) {
-              dl.contactName = c.name
-              touch(dl)
-            }
-          }
-      }),
-    deleteContact: (id) =>
-      engine.update((d) => {
-        const c = d.crm?.contacts?.[id]
-        if (!c || c.deleted) return
-        d.crm!.contacts![id] = { id, name: '', deleted: true, createdAt: c.createdAt, updatedAt: nowISO() }
-        for (const dl of Object.values(d.crm!.deals ?? {})) {
-          if (dl.contactId === id) {
-            delete dl.contactId
-            touch(dl)
-          }
-        }
-      }),
-    ensureDealLinks: (dealId) => {
-      const dl = crm?.deals?.[dealId]
-      if (!crm || !dl || dl.deleted || !dealNeedsLinks(crm, dl)) return
-      engine.update((d) => {
-        const deal = d.crm?.deals?.[dealId]
-        if (deal && !deal.deleted) linkDeal(crmOf(d), deal, identity, true)
-      })
-    },
-    updateDealContact: (dealId, patch) =>
-      engine.update((d) => {
-        const deal = d.crm?.deals?.[dealId]
-        if (!deal || deal.deleted || !deal.contactName?.trim()) return
-        const c = crmOf(d)
-        if (dealNeedsLinks(c, deal)) linkDeal(c, deal, identity, true)
-        const contact = deal.contactId ? c.contacts![deal.contactId] : undefined
-        if (contact && !contact.deleted && applyCrmPatch(contact, patch)) touch(contact)
-      }),
-    migrateCrmLinks: () => {
-      if (!crm || !Object.values(crm.deals ?? {}).some((x) => !x.deleted && dealNeedsLinks(crm, x))) return
-      engine.update((d) => {
-        const c = crmOf(d)
-        for (const deal of Object.values(c.deals)) if (!deal.deleted && dealNeedsLinks(c, deal)) linkDeal(c, deal, identity, false)
       })
     },
 

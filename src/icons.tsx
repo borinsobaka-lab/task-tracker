@@ -1,14 +1,76 @@
-// Единый набор иконок приложения — залитые двутональные (BoldDuotone) из @solar-icons/react.
-// Эмодзи остаются только у статусов колонок (ROLE_META) — те же приходят в Telegram-отчётах.
+// Иконки приложения.
+// - Разделы (шапка на десктопе и нижнее меню на телефоне) — залитые двутональные
+//   (BoldDuotone) из набора Solar: IcoNav*. Больше нигде их не используем.
+// - Все остальные иконки — линейные из Lucide (https://lucide.dev/icons/).
 import type { ComponentType } from 'react'
+import {
+  AlignLeft,
+  ArrowUpDown,
+  ArrowUpRight,
+  Ban,
+  Bell,
+  Bold,
+  Calendar,
+  Camera,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  CircleX,
+  ClipboardList,
+  Ellipsis,
+  Eye,
+  FileText,
+  Heading2,
+  Hourglass,
+  Image,
+  Inbox,
+  Info,
+  Italic,
+  Link,
+  List,
+  ListChecks,
+  ListOrdered,
+  Lock,
+  MessageSquare,
+  NotebookPen,
+  Paperclip,
+  Pin,
+  Plus,
+  Quote,
+  RemoveFormatting,
+  Repeat,
+  Rocket,
+  Search,
+  Settings,
+  Square,
+  SquarePen,
+  Star,
+  Strikethrough,
+  Trash2,
+  TriangleAlert,
+  Underline,
+  Users,
+  Wrench,
+  X,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import type { ColumnRole } from './types'
 import { SOLAR } from './solarIcons'
 
 export interface IconProps {
   size?: number | string
   color?: string
+  strokeWidth?: number
+  className?: string
+  'aria-hidden'?: boolean | 'true' | 'false'
 }
 
-/** Иконка Solar: залитая двутональная (BoldDuotone), размер 18, цвет наследуется (currentColor).
+// ---------- Разделы: Solar BoldDuotone ----------
+
+/** Иконка Solar: залитая двутональная (BoldDuotone), цвет наследуется (currentColor).
  *  Разметка путей — из src/solarIcons.ts (генерируется scripts/gen-icons.mjs). */
 function duotone(name: keyof typeof SOLAR): ComponentType<IconProps> {
   const html = { __html: SOLAR[name] }
@@ -19,73 +81,78 @@ function duotone(name: keyof typeof SOLAR): ComponentType<IconProps> {
   }
 }
 
-export const IcoBrand = duotone('ClipboardList')
-export const IcoBoard = duotone('SliderVertical')
-export const IcoCalendar = duotone('Calendar')
-export const IcoMatrix = duotone('Widget')
-export const IcoRecurring = duotone('RepeatOneMinimalistic')
-export const IcoMeeting = duotone('UsersGroupRounded')
-export const IcoTimeBlock = duotone('Hourglass')
-export const IcoCamera = duotone('Camera')
-export const IcoClose = duotone('CloseCircle')
-export const IcoCheck = duotone('CheckCircle')
-export const IcoMenu = duotone('MenuDots')
-export const IcoChevronDown = duotone('AltArrowDown')
-export const IcoChevronLeft = duotone('AltArrowLeft')
-export const IcoChevronRight = duotone('AltArrowRight')
-export const IcoOpen = duotone('ArrowRightUp')
-export const IcoTrash = duotone('TrashBinMinimalistic')
-export const IcoSort = duotone('SortVertical')
-export const IcoSettings = duotone('Settings')
-export const IcoPaperclip = duotone('Paperclip')
-export const IcoDescription = duotone('Notes')
-export const IcoNone = duotone('MinusCircle')
-export const IcoSearch = duotone('Magnifer')
-export const IcoLaunch = duotone('Rocket')
-export const IcoLink = duotone('Link')
-export const IcoComment = duotone('ChatRoundLine')
-export const IcoNotes = duotone('Notebook')
-export const IcoCompose = duotone('PenNewSquare')
-export const IcoPin = duotone('Pin')
-export const IcoChecklist = duotone('ListCheck')
-export const IcoGallery = duotone('Gallery')
-export const IcoFile = duotone('DocumentText')
-export const IcoCrm = duotone('CaseMinimalistic')
-export const IcoChart = duotone('ChartSquare')
-export const IcoHandshake = duotone('HandShake')
+export const IcoNavBoard = duotone('SliderVertical')
+export const IcoNavCalendar = duotone('Calendar')
+export const IcoNavMatrix = duotone('Widget')
+export const IcoNavRecurring = duotone('RepeatOneMinimalistic')
+export const IcoNavNotes = duotone('Notebook')
 
-/** Чистый тонкий крестик закрытия (аккуратнее и крупнее, чем залитый кружок). */
-export function IcoX({ size = 22, color = 'currentColor' }: { size?: number; color?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" stroke={color} strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  )
+// ---------- Всё остальное: Lucide ----------
+
+/** Иконка Lucide с нашим размером по умолчанию; цвет наследуется (currentColor). */
+function lucide(Icon: LucideIcon, defaultSize = 18, defaultStroke = 2): ComponentType<IconProps> {
+  return function LucideIco({ size = defaultSize, color = 'currentColor', strokeWidth = defaultStroke, className }: IconProps) {
+    return <Icon size={size} color={color} strokeWidth={strokeWidth} className={className} aria-hidden="true" />
+  }
 }
 
-/** «i» в кружке — подсказка с правилами */
-export function IcoInfo({ size = 16, color = 'currentColor' }: { size?: number; color?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="9.25" stroke={color} strokeWidth="1.8" />
-      <path d="M12 11v5.5" stroke={color} strokeWidth="2" strokeLinecap="round" />
-      <circle cx="12" cy="7.75" r="1.25" fill={color} />
-    </svg>
-  )
-}
+export const IcoBrand = lucide(ClipboardList)
+export const IcoCalendar = lucide(Calendar)
+export const IcoRecurring = lucide(Repeat)
+export const IcoMeeting = lucide(Users)
+export const IcoTimeBlock = lucide(Hourglass)
+export const IcoCamera = lucide(Camera)
+export const IcoClose = lucide(CircleX)
+export const IcoCheck = lucide(Check)
+export const IcoCheckCircle = lucide(CircleCheck)
+export const IcoMenu = lucide(Ellipsis)
+export const IcoChevronDown = lucide(ChevronDown)
+export const IcoChevronLeft = lucide(ChevronLeft)
+export const IcoChevronRight = lucide(ChevronRight)
+export const IcoOpen = lucide(ArrowUpRight)
+export const IcoTrash = lucide(Trash2)
+export const IcoSort = lucide(ArrowUpDown)
+export const IcoSettings = lucide(Settings)
+export const IcoPaperclip = lucide(Paperclip)
+export const IcoDescription = lucide(AlignLeft)
+export const IcoNone = lucide(Ban)
+export const IcoSearch = lucide(Search)
+export const IcoLaunch = lucide(Rocket)
+export const IcoLink = lucide(Link)
+export const IcoComment = lucide(MessageSquare)
+export const IcoNotes = lucide(NotebookPen)
+export const IcoCompose = lucide(SquarePen)
+export const IcoPin = lucide(Pin)
+export const IcoChecklist = lucide(ListChecks)
+export const IcoGallery = lucide(Image)
+export const IcoFile = lucide(FileText)
+export const IcoPlus = lucide(Plus)
+export const IcoStar = lucide(Star)
+export const IcoLock = lucide(Lock)
+export const IcoBell = lucide(Bell)
+export const IcoWarning = lucide(TriangleAlert)
+export const IcoAlert = lucide(CircleAlert)
+export const IcoX = lucide(X, 22)
+export const IcoInfo = lucide(Info, 16)
+export const IcoArrowLeft = lucide(ChevronLeft, 22, 2.5)
+export const IcoArrowRight = lucide(ChevronRight, 22, 2.5)
 
-/** Простые понятные стрелки-«шевроны» (крупнее и жирнее набора Solar). */
-export function IcoArrowLeft({ size = 22, color = 'currentColor' }: { size?: number; color?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M15 4.5 7.5 12 15 19.5" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-export function IcoArrowRight({ size = 22, color = 'currentColor' }: { size?: number; color?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M9 4.5 16.5 12 9 19.5" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
+// Панель форматирования текста
+export const IcoBold = lucide(Bold, 16)
+export const IcoItalic = lucide(Italic, 16)
+export const IcoUnderline = lucide(Underline, 16)
+export const IcoStrike = lucide(Strikethrough, 16)
+export const IcoHeading = lucide(Heading2, 16)
+export const IcoBullets = lucide(List, 16)
+export const IcoNumbers = lucide(ListOrdered, 16)
+export const IcoQuote = lucide(Quote, 16)
+export const IcoClearFormat = lucide(RemoveFormatting, 16)
+
+/** Иконки статусов колонок в интерфейсе (в отчётах Telegram — эмодзи из ROLE_META) */
+export const ROLE_ICON: Record<ColumnRole, ComponentType<IconProps>> = {
+  inbox: lucide(Inbox),
+  todo: lucide(Square),
+  doing: lucide(Wrench),
+  review: lucide(Eye),
+  done: lucide(CircleCheck),
 }
