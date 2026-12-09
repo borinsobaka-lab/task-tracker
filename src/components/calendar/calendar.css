@@ -739,8 +739,9 @@
   margin-top: 0;
 }
 
+/* В одну строку всё место — названию: время видно в подсказке и по сетке */
 .cal-event.compact .cal-event-time {
-  order: 2;
+  display: none;
 }
 
 .cal-event.compact .cal-event-title {
@@ -1236,4 +1237,9 @@
 .cal-chip.projected:hover,
 .cal-event.projected:hover {
   opacity: 0.85;
+}
+
+/* Колонка «Без даты» — серая (как панель комментариев), задачи — белые карточки */
+.cal-sidebar {
+  background: var(--surface-2);
 }

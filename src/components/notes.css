@@ -893,3 +893,29 @@
     transform: translateX(100%);
   }
 }
+
+/* ---------- Список заметок: серая колонка, заметки — белыми карточками ---------- */
+.notes-list-pane {
+  background: var(--surface-2);
+}
+.notes-search input {
+  background: var(--surface);
+}
+.notes-list {
+  padding: 0 10px 20px;
+}
+.note-row {
+  margin-bottom: 6px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.note-row + .note-row::before {
+  display: none;
+}
+.note-row-main {
+  background: var(--surface);
+}
+.note-row.active .note-row-main {
+  background: var(--notes-soft);
+  box-shadow: inset 0 0 0 2px var(--notes-color);
+}

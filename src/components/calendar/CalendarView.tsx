@@ -239,6 +239,7 @@ export function CalendarView({
       style={{ ['--cal-days' as string]: String(nDays), ['--cal-gutter-w' as string]: `${gutterW}px` }}
     >
       <SubHeader
+        className="subheader-board"
         memberFilter={memberFilter}
         onMemberFilterChange={onMemberFilterChange}
       >

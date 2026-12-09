@@ -633,7 +633,7 @@ test('вложения задачи: несколько файлов сразу,
   await page.getByText('С файлами').click()
   await page.locator('.cm-att-list').waitFor()
   // Три файла одним выбором — все загружаются
-  await page.locator('input[type="file"][multiple]').setInputFiles([
+  await page.locator('input[type="file"][multiple]:not([accept])').setInputFiles([
     { name: 'photo.png', mimeType: 'image/png', buffer: PNG_1PX },
     { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('a') },
     { name: 'b.txt', mimeType: 'text/plain', buffer: Buffer.from('b') },
@@ -966,7 +966,7 @@ test('календарь: клик по времени создаёт «Блок
   await expect(ev.locator('.cal-event-check')).toHaveCount(0)
 
   // На доске блока нет
-  await page.getByRole('button', { name: 'Доска' }).click()
+  await page.locator('.app-header .view-tabs button', { hasText: 'Доска' }).click()
   await expect(page.getByText('Нужно сделать')).toBeVisible()
   await expect(page.getByText('Сон')).toHaveCount(0)
 })
@@ -1790,4 +1790,49 @@ test('окно задачи: пустые участники, метки и ср
   page.once('dialog', (d) => d.accept())
   await page.getByRole('menuitem', { name: 'Удалить карточку' }).click()
   await expect(page.locator('.board-card', { hasText: 'Чистая задача' })).toHaveCount(0)
+})
+
+test('фото прямо в тексте: описание и комментарий', async ({ page }) => {
+  await createIdentity(page)
+  await page.getByText('Добавить карточку').first().click()
+  await page.locator('textarea').first().fill('Задача с фото')
+  await page.keyboard.press('Enter')
+  await page.getByText('Задача с фото').click()
+  const photo = new URL('./fixtures-photo.png', import.meta.url).pathname
+
+  // Описание: кнопка «Фото» → выбор файла → картинка в тексте
+  await page.locator('.cm-main .ProseMirror').click()
+  await page.locator('.cm-main .rte').locator('input[type=file][accept="image/*"]').setInputFiles(photo)
+  await expect(page.locator('.cm-main .ProseMirror .natt-img-box img')).toBeVisible()
+
+  // Комментарий с фото
+  await page.locator('.comment-placeholder').click()
+  await page.locator('.comment-composer .ProseMirror').pressSequentially('Смотри фото')
+  await page.locator('.comment-composer input[type=file][accept="image/*"]').setInputFiles(photo)
+  await expect(page.locator('.comment-composer .natt-img-box img')).toBeVisible()
+  await page.locator('.comment-new').getByRole('button', { name: 'Отправить' }).click()
+  await expect(page.locator('.comment-content img.inline-att')).toHaveAttribute('src', /blob:/)
+
+  await page.waitForTimeout(1500)
+  const card = await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('tt.local.data')!)
+    return (Object.values(d.cards) as { title: string; description: string; attachments: unknown[]; comments: { md: string }[] }[]).find((c) => c.title === 'Задача с фото')!
+  })
+  expect(card.description).toMatch(/!\[.*\]\(att:/)
+  expect(card.comments[0].md).toMatch(/!\[.*\]\(att:/)
+  expect(card.attachments).toHaveLength(2)
+})
+
+test('фильтр «Без доски» в календаре и цвет квадратика доски', async ({ page }) => {
+  await createIdentity(page)
+  await page.locator('.app-header .view-tabs button', { hasText: 'Календарь' }).click()
+  const none = page.getByRole('button', { name: 'Без доски' })
+  await none.click()
+  await expect(none).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Все' })).toHaveAttribute('aria-pressed', 'false')
+  // Квадратик доски без картинки закрашен цветом доски
+  const ph = page.locator('.app-header .project-tab-ph:not(.project-tab-none)').first()
+  expect(await ph.evaluate((el) => el.style.background)).not.toBe('')
+  await none.click()
+  await expect(page.getByRole('button', { name: 'Все' })).toHaveAttribute('aria-pressed', 'true')
 })

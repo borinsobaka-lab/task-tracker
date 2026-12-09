@@ -32,6 +32,17 @@ function sanitizeInto(src: Node, dest: Node, doc: Document): void {
     const el = child as Element
     const tag = el.tagName
     if (tag === 'SCRIPT' || tag === 'STYLE') return // содержимое отбрасываем целиком
+    // Фото в тексте: ![имя](att:<id>) — только ссылка на вложение, адрес подставит интерфейс
+    if (tag === 'IMG') {
+      const src = el.getAttribute('src') ?? ''
+      if (!src.startsWith('att:')) return
+      const img = doc.createElement('img')
+      img.setAttribute('data-att', src.slice(4))
+      img.setAttribute('alt', el.getAttribute('alt') ?? '')
+      img.setAttribute('class', 'inline-att')
+      dest.appendChild(img)
+      return
+    }
     if (!ALLOWED_TAGS.has(tag)) {
       // неизвестный тег «разворачиваем» — оставляем безопасное содержимое
       sanitizeInto(el, dest, doc)
