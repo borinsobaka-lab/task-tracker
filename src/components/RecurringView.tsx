@@ -11,7 +11,7 @@ import { Avatar, AvatarStack, BoardAvatar } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
 import { SubHeader } from './SubHeader'
 import { matchesPriority } from '../priorityFilter'
-import { Modal, ModalActions, ModalHeader } from '../ui'
+import { Button, Modal, ModalActions, ModalHeader } from '../ui'
 import './recurring.css'
 
 // Редактор описания (TipTap) — отдельным чанком, только когда открыта форма серии
@@ -73,9 +73,9 @@ export function RecurringView({ memberFilter, onMemberFilterChange, priorityFilt
         priorityFilter={priorityFilter}
         onPriorityFilterChange={onPriorityFilterChange}
       >
-        <button className="btn btn-primary btn-sm" onClick={() => setEditing('new')}>
+        <Button variant="primary" size="sm" onClick={() => setEditing('new')}>
           + Регулярная задача
-        </button>
+        </Button>
         <select
           className="cal-view-select"
           value={freqFilter}

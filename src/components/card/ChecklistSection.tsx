@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useBoard } from '../../store'
 import type { Card, ChecklistItem } from '../../types'
 import { IcoCheck, IcoClose } from '../../icons'
-import { FieldLabel } from '../../ui'
+import { FieldLabel, IconButton } from '../../ui'
 
 /** Поле нового пункта — по нему кнопка «Чек-лист» в шапке ставит курсор */
 export const CHECKLIST_INPUT_CLASS = 'cm-check-add'
@@ -123,9 +123,7 @@ function ChecklistRow({
           }
         }}
       />
-      <button type="button" className="icon-btn cm-check-del" title="Удалить пункт" aria-label="Удалить пункт" onClick={onRemove}>
-        <IcoClose size={16} />
-      </button>
+      <IconButton icon={IcoClose} size={16} label="Удалить пункт" className="cm-check-del" onClick={onRemove} />
     </div>
   )
 }

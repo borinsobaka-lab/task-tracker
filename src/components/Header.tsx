@@ -9,6 +9,7 @@ import { IcoBoards, IcoBrand, IcoNavBoard, IcoNavCalendar, IcoNavMatrix, IcoNavN
 import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
 import './header.css'
+import { Button, IconButton } from '../ui'
 
 const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
   synced: { text: 'Сохранено', cls: 'ok' },
@@ -96,9 +97,7 @@ export function Header({
           <span className="sync-dot" />
           {status.text}
         </span>
-        <button className="icon-btn" onClick={onOpenSettings} title="Настройки" aria-label="Настройки">
-          <IcoSettings size={20} />
-        </button>
+        <IconButton icon={IcoSettings} size={20} label="Настройки" onClick={onOpenSettings} />
       </div>
 
       {/* Плавающая панель разделов снизу по центру (как в Trello) */}
@@ -328,9 +327,7 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
       </div>
 
       {/* Мобильный: квадратная кнопка → полноэкранный поиск */}
-      <button className="icon-btn header-search-btn" onClick={() => setMobileOpen(true)} title="Поиск" aria-label="Поиск">
-        <IcoSearch size={20} />
-      </button>
+      <IconButton icon={IcoSearch} size={20} label="Поиск" className="header-search-btn" onClick={() => setMobileOpen(true)} />
       {mobileOpen && (
         <div className="search-overlay" role="dialog" aria-modal="true">
           <div className="search-overlay-bar">
@@ -346,9 +343,9 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Поиск задач"
             />
-            <button className="btn btn-ghost btn-sm" onClick={closeMobile}>
+            <Button variant="ghost" size="sm" onClick={closeMobile}>
               Отмена
-            </button>
+            </Button>
           </div>
           <div className="search-overlay-results">{list}</div>
         </div>

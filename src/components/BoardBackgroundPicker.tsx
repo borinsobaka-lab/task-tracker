@@ -5,7 +5,7 @@ import { useBoard } from '../store'
 import { BOARD_COLORS, BOARD_GRADIENTS, boardBgKey, findBoardBackground, legacyBgKey } from '../boardBackgrounds'
 import type { BoardBackground } from '../boardBackgrounds'
 import { IcoCheck, IcoX } from '../icons'
-import { Modal, ModalHeader } from '../ui'
+import { Button, Modal, ModalHeader } from '../ui'
 
 export function BoardBackgroundButton({ boardId }: { boardId: string }) {
   const store = useBoard()
@@ -15,10 +15,10 @@ export function BoardBackgroundButton({ boardId }: { boardId: string }) {
 
   return (
     <>
-      <button type="button" className="btn board-bg-btn" onClick={() => setOpen(true)} title="Фон доски">
+      <Button className="board-bg-btn" onClick={() => setOpen(true)} title="Фон доски">
         <span className="board-bg-btn-swatch" style={{ background: current.css }} aria-hidden />
         <span className="board-bg-btn-label">Фон</span>
-      </button>
+      </Button>
       {open && (
         <BoardBackgroundDialog
           currentId={current.id}

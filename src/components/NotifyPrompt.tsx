@@ -6,6 +6,7 @@ import { IcoBell } from '../icons'
 import { useState } from 'react'
 import { getNotifyOn, getNotifyPromptDismissed, setNotifyOn, setNotifyPromptDismissed } from '../config'
 import { notifyPermission, notifyTest, requestNotifyPermission } from '../notify'
+import { Button } from '../ui'
 
 export function NotifyPrompt() {
   const [visible, setVisible] = useState(
@@ -33,12 +34,12 @@ export function NotifyPrompt() {
         <span className="inline-ico" aria-hidden><IcoBell size={16} /></span> Показывать уведомления в начале задач и встреч?
       </span>
       <span className="notify-prompt-actions">
-        <button className="btn btn-primary btn-sm" onClick={enable}>
+        <Button variant="primary" size="sm" onClick={enable}>
           Включить
-        </button>
-        <button className="btn btn-ghost btn-sm" onClick={dismiss}>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={dismiss}>
           Не сейчас
-        </button>
+        </Button>
       </span>
     </div>
   )

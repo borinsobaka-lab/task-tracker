@@ -22,6 +22,7 @@ import { boardForNewTask, resolveBoardSel } from './boardSelection'
 import { FullscreenError } from './FullscreenError'
 import { useCardDrafts } from './useCardDrafts'
 import { useViewFilters } from './useViewFilters'
+import { Button } from '../ui'
 
 /** Значение, которое запоминается на устройстве */
 function useSaved<T>(get: () => T, set: (v: T) => void): [T, (v: T) => void] {
@@ -114,12 +115,12 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
     if (status !== 'error') return <BootScreen text="Загружаем задачи…" />
     return (
       <FullscreenError title="Не удалось загрузить данные" message={lastError}>
-        <button className="btn btn-primary" onClick={() => location.reload()}>
+        <Button variant="primary" onClick={() => location.reload()}>
           Повторить
-        </button>
-        <button className="btn" onClick={onLogout}>
+        </Button>
+        <Button onClick={onLogout}>
           Выйти
-        </button>
+        </Button>
       </FullscreenError>
     )
   }

@@ -6,6 +6,7 @@ import type { Card, Column, CustomBoard } from '../../types'
 import { IcoArrowLeft, IcoArrowRight } from '../../icons'
 import { CalSideCard } from './CalendarItems'
 import type { CalItemCtx } from './CalendarItems'
+import { IconButton } from '../../ui'
 
 interface Props {
   open: boolean
@@ -25,14 +26,7 @@ export const UnscheduledPanel = forwardRef<HTMLElement, Props>(function Unschedu
   if (!open) {
     return (
       <aside className="cal-sidebar collapsed">
-        <button
-          className="icon-btn cal-collapse"
-          title="Развернуть панель «Без даты»"
-          aria-label="Развернуть панель «Без даты»"
-          onClick={() => onToggle(true)}
-        >
-          <IcoArrowRight size={18} />
-        </button>
+        <IconButton icon={IcoArrowRight} label="Развернуть панель «Без даты»" className="cal-collapse" onClick={() => onToggle(true)} />
         <span className="cal-sidebar-vlabel">Без даты{cards.length > 0 ? ` · ${cards.length}` : ''}</span>
       </aside>
     )
@@ -50,14 +44,7 @@ export const UnscheduledPanel = forwardRef<HTMLElement, Props>(function Unschedu
       <div className="cal-sidebar-head">
         <span className="cal-sidebar-title">Без даты</span>
         {cards.length > 0 && <span className="cal-count">{cards.length}</span>}
-        <button
-          className="icon-btn cal-collapse"
-          title="Свернуть панель"
-          aria-label="Свернуть панель"
-          onClick={() => onToggle(false)}
-        >
-          <IcoArrowLeft size={18} />
-        </button>
+        <IconButton icon={IcoArrowLeft} label="Свернуть панель" className="cal-collapse" onClick={() => onToggle(false)} />
       </div>
       <div className="cal-sidebar-list" ref={listRef}>
         {cards.length === 0 && <div className="cal-sidebar-empty muted">Все задачи запланированы</div>}

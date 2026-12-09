@@ -4,6 +4,7 @@ import { GitHubAdapter, validateAccess } from '../storage/github'
 import { saveEncryptedToken } from '../auth'
 import { emptyBoard } from '../merge'
 import { IcoBrand } from '../icons'
+import { Button } from '../ui'
 
 const TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=repo&description=Task%20Tracker'
 const MIN_PASSWORD = 8
@@ -112,9 +113,9 @@ export function OwnerSetupScreen({ onDone }: { onDone: (token: string) => void }
           </div>
         </div>
 
-        <button className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={() => setShowAdvanced((v) => !v)}>
+        <Button variant="ghost" size="sm" style={{ marginTop: 10 }} onClick={() => setShowAdvanced((v) => !v)}>
           {showAdvanced ? 'Скрыть' : 'Репозиторий данных (по умолчанию подходит)'}
-        </button>
+        </Button>
         {showAdvanced && (
           <div className="setup-advanced">
             <input className="input" placeholder="owner" value={repo.owner} onChange={(e) => setRepo({ ...repo, owner: e.target.value.trim() })} />
@@ -123,9 +124,9 @@ export function OwnerSetupScreen({ onDone }: { onDone: (token: string) => void }
           </div>
         )}
 
-        <button className="btn btn-primary" style={{ marginTop: 16, width: '100%' }} onClick={() => void submit()} disabled={busy}>
+        <Button variant="primary" style={{ marginTop: 16, width: '100%' }} onClick={() => void submit()} disabled={busy}>
           {busy ? step || 'Настраиваем…' : 'Сохранить и войти'}
-        </button>
+        </Button>
 
         {error && <div className="login-error">{error}</div>}
 

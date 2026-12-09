@@ -7,6 +7,7 @@ import { EmailLoginScreen, OwnerSetupScreen, PasswordScreen } from './lazyChunks
 import { AppWithSession } from './AppWithSession'
 import { FullscreenError } from './FullscreenError'
 import { useAuthPhase } from './useAuthPhase'
+import { Button } from '../ui'
 
 export function AuthGate() {
   const { phase, setPhase, bootstrap, onAuthenticated, onLogout } = useAuthPhase()
@@ -17,9 +18,9 @@ export function AuthGate() {
     case 'error':
       return (
         <FullscreenError title="Не удалось открыть приложение" message={phase.message}>
-          <button className="btn btn-primary" onClick={() => void bootstrap()}>
+          <Button variant="primary" onClick={() => void bootstrap()}>
             Повторить
-          </button>
+          </Button>
         </FullscreenError>
       )
     case 'demo':

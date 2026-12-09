@@ -9,7 +9,7 @@ import { imageFileToAvatar, imageFileToIcon, MEMBER_COLORS } from '../utils'
 import { IcoCamera, IcoChevronRight, IcoClose, IcoPlus, IcoX } from '../icons'
 import type { CustomBoard, Member } from '../types'
 import { Avatar, BoardAvatar } from './Avatar'
-import { CloseButton, Modal } from '../ui'
+import { Button, CloseButton, Modal } from '../ui'
 import './settings.css'
 
 /** Модальное окно настроек: участники, идентификация, хранилище данных, аккаунт */
@@ -153,9 +153,9 @@ function MemberRow({ member }: { member: Member }) {
             title="Сменить цвет"
             aria-label={`Сменить цвет участника ${member.name}`}
           />
-          <button className="btn btn-ghost btn-sm settings-member-archive" onClick={archive}>
+          <Button variant="ghost" size="sm" className="settings-member-archive" onClick={archive}>
             Архивировать
-          </button>
+          </Button>
         </div>
         <MemberEmail member={member} />
         <MemberBoards member={member} />
@@ -324,9 +324,9 @@ function AddMemberForm() {
           }}
           aria-label="Почта нового участника"
         />
-        <button className="btn btn-primary" onClick={add} disabled={!name.trim()}>
+        <Button variant="primary" onClick={add} disabled={!name.trim()}>
           Добавить
-        </button>
+        </Button>
       </div>
       {err && <p className="settings-hint" style={{ color: 'var(--danger)' }}>{err}</p>}
       <div className="color-row settings-add-colors">
@@ -474,10 +474,10 @@ function DataSection() {
           , ветка <span className="settings-mono">{cfg.branch}</span>
         </span>
       </div>
-      <button className="btn btn-sm" onClick={() => void refresh()} disabled={refreshing}>
+      <Button size="sm" onClick={() => void refresh()} disabled={refreshing}>
         {refreshing && <span className="spinner settings-btn-spinner" />}
         {refreshing ? 'Обновляем…' : 'Обновить с сервера'}
-      </button>
+      </Button>
 
       <div>
         <button
@@ -534,12 +534,12 @@ function DataSection() {
               </div>
             </div>
             <div className="settings-actions">
-              <button className="btn btn-primary btn-sm" onClick={() => void saveAndReload()} disabled={!canSave}>
+              <Button variant="primary" size="sm" onClick={() => void saveAndReload()} disabled={!canSave}>
                 Сохранить и перезагрузить
-              </button>
-              <button className="btn btn-sm" onClick={() => void resetAndReload()}>
+              </Button>
+              <Button size="sm" onClick={() => void resetAndReload()}>
                 Вернуть по умолчанию
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -600,10 +600,10 @@ function AccountSection({ onLogout }: { onLogout: () => void }) {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <input className="input" style={{ flex: 1, minWidth: 140 }} type="password" placeholder="новый пароль" value={p1} onChange={(e) => setP1(e.target.value)} />
             <input className="input" style={{ flex: 1, minWidth: 140 }} type="password" placeholder="повторите" value={p2} onChange={(e) => setP2(e.target.value)} />
-            <button className="btn" onClick={() => void changePassword()} disabled={busy || !p1 || !p2}>
+            <Button onClick={() => void changePassword()} disabled={busy || !p1 || !p2}>
               {busy && <span className="spinner settings-btn-spinner" />}
               {busy ? 'Сохраняем…' : 'Сменить пароль'}
-            </button>
+            </Button>
           </div>
           {msg && <p className="settings-hint" style={{ color: 'var(--ok)' }}>{msg}</p>}
           {err && <p className="settings-hint" style={{ color: 'var(--danger)' }}>{err}</p>}
@@ -611,9 +611,9 @@ function AccountSection({ onLogout }: { onLogout: () => void }) {
       ) : (
         <p className="settings-hint" style={{ marginTop: 0 }}>Смена пароля недоступна в этом режиме.</p>
       )}
-      <button className="btn btn-danger" style={{ marginTop: 12 }} onClick={logout}>
+      <Button variant="danger" style={{ marginTop: 12 }} onClick={logout}>
         Выйти с этого устройства
-      </button>
+      </Button>
     </section>
   )
 }

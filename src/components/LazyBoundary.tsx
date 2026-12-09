@@ -5,6 +5,7 @@
 
 import { Component, Suspense } from 'react'
 import type { ReactNode } from 'react'
+import { Button } from '../ui'
 
 interface Props {
   children: ReactNode
@@ -24,9 +25,9 @@ export class LazyBoundary extends Component<Props, { failed: boolean }> {
         <div className="fullscreen-note lazy-failed">
           <div style={{ fontWeight: 600, fontSize: 16, color: 'var(--text)' }}>Не удалось загрузить раздел</div>
           <div>Проверьте интернет и обновите приложение.</div>
-          <button className="btn btn-primary" onClick={() => location.reload()}>
+          <Button variant="primary" onClick={() => location.reload()}>
             Обновить
-          </button>
+          </Button>
         </div>
       )
     }

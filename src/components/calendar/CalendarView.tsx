@@ -21,6 +21,7 @@ import { CalChip, CalEvent, CalGhost } from './CalendarItems'
 import type { CalItemCtx } from './CalendarItems'
 import { UnscheduledPanel } from './UnscheduledPanel'
 import './calendar.css'
+import { Button, IconButton } from '../../ui'
 
 const TAP_SLOP = 8 // px: больший сдвиг между нажатием и отпусканием — прокрутка, не тап
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
@@ -244,9 +245,9 @@ export function CalendarView({
         priorityFilter={priorityFilter}
         onPriorityFilterChange={onPriorityFilterChange}
       >
-        <button className="btn btn-sm" onClick={() => (gantt ? ganttRef.current?.scrollToToday() : setAnchor(new Date()))}>
+        <Button size="sm" onClick={() => (gantt ? ganttRef.current?.scrollToToday() : setAnchor(new Date()))}>
           Сегодня
-        </button>
+        </Button>
         <select
           className="cal-view-select"
           value={gantt ? 'gantt' : String(nDays)}
@@ -268,25 +269,25 @@ export function CalendarView({
         </select>
         {!gantt && (
           <div className="cal-nav">
-            <button
-              className="icon-btn cal-arrow"
+            <IconButton
+              icon={IcoArrowLeft}
+              size={20}
+              label="Показать предыдущие дни"
               title="Назад"
-              aria-label="Показать предыдущие дни"
+              className="cal-arrow"
               onClick={() => setAnchor((a) => addDays(a, -nDays))}
-            >
-              <IcoArrowLeft size={20} />
-            </button>
+            />
             <h2 className="cal-title">
               {days.length === 1 ? fmtDayMonth(rangeStart) : rangeTitle(rangeStart, days[days.length - 1])}
             </h2>
-            <button
-              className="icon-btn cal-arrow"
+            <IconButton
+              icon={IcoArrowRight}
+              size={20}
+              label="Показать следующие дни"
               title="Вперёд"
-              aria-label="Показать следующие дни"
+              className="cal-arrow"
               onClick={() => setAnchor((a) => addDays(a, nDays))}
-            >
-              <IcoArrowRight size={20} />
-            </button>
+            />
           </div>
         )}
       </SubHeader>

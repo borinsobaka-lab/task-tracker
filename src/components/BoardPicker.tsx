@@ -8,7 +8,7 @@ import type { CustomBoard, ID } from '../types'
 import { imageFileToIcon } from '../utils'
 import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoNone, IcoPlus, IcoSettings, IcoX } from '../icons'
 import { Avatar, BoardAvatar } from './Avatar'
-import { IconButton, Modal, ModalActions, ModalHeader, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../ui'
+import { Button, IconButton, Modal, ModalActions, ModalHeader, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../ui'
 import { PICK_BOARD_EVENT } from './Header'
 
 /** value — id открытой доски */
@@ -35,11 +35,11 @@ export function BoardPicker({ value, onChange }: { value: string; onChange: (sel
 
   return (
     <>
-      <button ref={pop.anchorRef} type="button" className="btn board-pick-btn" onClick={pop.toggle} aria-haspopup="menu" aria-expanded={pop.isOpen} title="Выбрать доску">
+      <Button ref={pop.anchorRef} className="board-pick-btn" onClick={pop.toggle} aria-haspopup="menu" aria-expanded={pop.isOpen} title="Выбрать доску">
         {board && <BoardAvatar board={board} size="sm" />}
         <span className="board-pick-label">{board?.name || 'Доски'}</span>
         <IcoChevronDown size={14} />
-      </button>
+      </Button>
       {board && <IconButton icon={IcoSettings} label="Настроить доску" className="board-pick-settings" onClick={() => setEditor({ board })} />}
       {pop.pos && (
         <Popover ref={pop.panelRef} pos={pop.pos} className="board-pick-pop">
