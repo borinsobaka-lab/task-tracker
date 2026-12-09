@@ -3,7 +3,9 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import { preloadBoardCache } from './boardCache'
 import { reloadOnStaleChunks, setupServiceWorker } from './pwa'
-import './styles.css'
+import './ui/tokens.css'
+import './ui/base.css'
+import './ui/components.css'
 
 // Копию доски с устройства начинаем читать сразу — параллельно с запуском React
 preloadBoardCache()

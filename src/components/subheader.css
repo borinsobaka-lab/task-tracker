@@ -57,15 +57,6 @@
 .subheader-right .btn {
   height: 32px;
 }
-.subheader-right .btn-ico {
-  display: inline-flex;
-  align-items: center;
-}
-.subheader-right .btn-ok {
-  background: var(--ok, #16a34a);
-  border-color: var(--ok, #16a34a);
-  color: #fff;
-}
 
 @media (max-width: 720px) {
   .subheader {
@@ -177,13 +168,13 @@
 }
 .subheader-board .subheader-controls .btn,
 .subheader-board .subheader-controls .icon-btn {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--fill-on-dark);
   border-color: transparent;
   color: #ffffff;
 }
 .subheader-board .subheader-controls .btn:hover,
 .subheader-board .subheader-controls .icon-btn:hover {
-  background: rgba(255, 255, 255, 0.32);
+  background: var(--fill-on-dark-hover);
 }
 .subheader-board .board-pick-btn {
   font-size: 16px;
@@ -248,7 +239,7 @@
 }
 .subheader-board .subheader-controls .btn:hover,
 .subheader-board .subheader-controls .icon-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--fill-on-dark);
 }
 .subheader-board .member-filter-btn {
   margin-left: -4px;
@@ -262,7 +253,7 @@
   background: transparent;
 }
 .subheader-board .subheader-controls .btn.board-pick-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--fill-on-dark);
 }
 @media (max-width: 720px) {
   .subheader-board .subheader-members {
