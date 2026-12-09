@@ -4,9 +4,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { useBoard } from '../store'
-import type { CustomBoard, ID } from '../types'
+import type { AutomationRule, CustomBoard, ID } from '../types'
+import { AutomationEditor } from './AutomationEditor'
 import { imageFileToIcon } from '../utils'
-import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoNone, IcoPlus, IcoSettings, IcoX } from '../icons'
+import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoMirror, IcoNone, IcoPlus, IcoSettings, IcoX, IcoZap } from '../icons'
 import { Avatar, BoardAvatar } from './Avatar'
 import { Button, IconButton, Modal, ModalActions, ModalHeader, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../ui'
 import { PICK_BOARD_EVENT } from './Header'
@@ -92,6 +93,8 @@ function BoardEditor({
   // Новая доска — по умолчанию доступна создателю (остальных отмечают сами)
   const [memberIds, setMemberIds] = useState<ID[]>(board ? board.memberIds ?? [] : me ? [me.id] : [])
   const [error, setError] = useState<string | null>(null)
+  const [automations, setAutomations] = useState<AutomationRule[]>(board?.automations ?? [])
+  const [tab, setTab] = useState<'main' | 'auto'>('main')
   const fileRef = useRef<HTMLInputElement>(null)
 
   const pickIcon = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -114,16 +117,26 @@ function BoardEditor({
     // Себя оставляем в доступе, иначе доска пропадёт из списка сразу после сохранения
     const access = memberIds.length && me && !memberIds.includes(me.id) ? [...memberIds, me.id] : memberIds
     if (board) {
-      store.updateBoard(board.id, { name: nm, icon, memberIds: access })
+      // Соответствия без этапа ни на что не влияют — не храним их
+      const rules = automations.map((r) => ({ ...r, stages: r.stages.filter((x) => x.from && x.to) }))
+      store.updateBoard(board.id, { name: nm, icon, memberIds: access, automations: rules })
     } else {
       onCreated(store.addBoard({ name: nm, icon, memberIds: access }))
     }
     onClose()
   }
 
+  const duplicate = () => {
+    if (!board) return
+    const id = store.duplicateBoard(board.id)
+    if (id) onCreated(id)
+    onClose()
+  }
+
   const remove = () => {
     if (!board) return
-    if (confirm(`Удалить доску «${board.name}»?\n\nВместе с ней удалятся все её задачи. Это действие нельзя отменить.`)) {
+    const count = store.columnsOf(board.id).reduce((n, c) => n + store.cardsInColumn(c.id).length, 0)
+    if (confirm(`Точно удалить доску «${board.name}»?\n\nВместе с ней удалятся все её задачи (${count}). Это действие нельзя отменить.`)) {
       store.deleteBoard(board.id)
       onDeleted()
       onClose()
@@ -133,6 +146,20 @@ function BoardEditor({
   return (
     <Modal onClose={onClose} className="dialog board-editor" label={board ? 'Настройки доски' : 'Новая доска'}>
         <ModalHeader title={board ? 'Настройки доски' : 'Новая доска'} onClose={onClose} />
+        {board && (
+          <div className="board-editor-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === 'main'} className={'board-editor-tab' + (tab === 'main' ? ' on' : '')} onClick={() => setTab('main')}>
+              Основное
+            </button>
+            <button type="button" role="tab" aria-selected={tab === 'auto'} className={'board-editor-tab' + (tab === 'auto' ? ' on' : '')} onClick={() => setTab('auto')}>
+              <IcoZap size={15} /> Автоматизация{automations.length ? ` · ${automations.length}` : ''}
+            </button>
+          </div>
+        )}
+        {tab === 'auto' && board ? (
+          <AutomationEditor board={board} rules={automations} onChange={setAutomations} />
+        ) : (
+        <>
         <p className="muted board-editor-hint">
           Доска под отдельное направление задач: у неё свои этапы и участники. Задачи доски
           видны и в календаре, и в матрице.
@@ -211,6 +238,14 @@ function BoardEditor({
             </span>
           )}
         </div>
+
+        {board && (
+          <Button variant="ghost" size="sm" icon={IcoMirror} className="board-editor-dup" onClick={duplicate}>
+            Дублировать доску
+          </Button>
+        )}
+        </>
+        )}
 
         {error && <div className="login-error" style={{ marginTop: 12 }}>{error}</div>}
 

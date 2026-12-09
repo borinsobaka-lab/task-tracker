@@ -196,6 +196,50 @@ export interface CustomBoard {
   memberIds?: ID[]
   /** Кто создал доску */
   createdBy?: ID
+  /** Правила автоматизации: какие задачи других досок показывать здесь зеркалами */
+  automations?: AutomationRule[]
+  deleted?: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+/** Особый «этап» источника в правиле: задача отмечена выполненной (галочка) */
+export const DONE_STAGE = '__done__'
+
+/**
+ * Правило автоматизации доски: задачи других досок, где исполнитель — assigneeId,
+ * появляются на этой доске зеркалами. Этап зеркала задают соответствия этапов:
+ * задача попала в этап источника `from` (по названию, без учёта регистра; DONE_STAGE —
+ * отмечена выполненной) → зеркало переносится в этап этой доски `to`.
+ */
+export interface AutomationRule {
+  id: ID
+  /** Выключенное правило ничего не делает (уже созданные зеркала остаются) */
+  enabled: boolean
+  /** Доски-источники. Пусто — все доски, кроме этой. */
+  sourceBoardIds: ID[]
+  /** Чьи задачи: исполнитель */
+  assigneeId: ID
+  stages: { from: string; to: ID }[]
+  /** Условие перестало выполняться (сняли исполнителя или этап без соответствия):
+   *  'remove' — убрать зеркало, 'keep' — оставить, где лежит */
+  onUnmatch: 'remove' | 'keep'
+}
+
+/**
+ * Зеркало задачи на другой доске (как в Trello): та же карточка, но лежит ещё и в
+ * этапе этой доски. Положение зеркала в этапе — его id в Column.cardIds.
+ * id детерминирован: `m:<доска>:<задача>` — у одной задачи на доске одно зеркало.
+ */
+export interface Mirror {
+  id: ID
+  cardId: ID
+  boardId: ID
+  columnId: ID
+  /** Правило, создавшее зеркало */
+  ruleId?: ID
+  /** Ключ этапа источника при последней проверке — чтобы ловить переходы */
+  srcKey?: string
   deleted?: boolean
   createdAt: string
   updatedAt: string
@@ -239,5 +283,7 @@ export interface BoardData {
   boardBackgrounds?: Record<string, { bg: string; updatedAt: string }>
   /** Заметки (может отсутствовать в старых данных) */
   notes?: Record<ID, Note>
+  /** Зеркала задач на других досках (автоматизация) */
+  mirrors?: Record<ID, Mirror>
   updatedAt: string
 }

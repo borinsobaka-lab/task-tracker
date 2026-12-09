@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { createPortal } from 'react-dom'
 import type { HTMLAttributes, ReactNode } from 'react'
 import { SheetGrabber } from './SheetGrabber'
 import { Button, CloseButton } from './Button'
@@ -31,7 +32,8 @@ export function Modal({
 }) {
   const overlayDown = useRef(false)
   useEscape(onClose, closeOnEscape)
-  return (
+  // В портале: стили места, где окно открыли (например, светлые кнопки шапки доски), на него не влияют
+  return createPortal(
     <div
       className="modal-overlay"
       onPointerDown={(e) => {
@@ -46,7 +48,8 @@ export function Modal({
         <SheetGrabber onClose={onClose} />
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

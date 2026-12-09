@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from 'react'
 import { closestCorners, MouseSensor, pointerWithin, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import type { CollisionDetection, DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core'
 import { useBoard } from '../../store'
+import type { BoardItem } from '../../store'
 import type { Card, Column, ID } from '../../types'
 
 type CardsByCol = Record<ID, ID[]>
@@ -34,14 +35,20 @@ export function useBoardDnd(columns: Column[], matchesFilter: (card: Card) => bo
 
   const isColumnId = useCallback((id: string) => columns.some((c) => c.id === id), [columns])
 
-  const visibleIdsFromStore = useCallback(
-    (columnId: ID): ID[] => store.cardsInColumn(columnId).filter(matchesFilter).map((c) => c.id),
-    [store, matchesFilter],
-  )
+  // Элементы этапов (задачи и зеркала) открытой доски, видимые по фильтру
+  const visibleItems = (columnId: ID): BoardItem[] => store.boardItems(columnId).filter((i) => matchesFilter(i.card))
+  const visibleIdsFromStore = (columnId: ID): ID[] => visibleItems(columnId).map((i) => i.id)
+  const itemById = (id: ID): BoardItem | undefined => {
+    for (const col of columns) {
+      const it = store.boardItems(col.id).find((i) => i.id === id)
+      if (it) return it
+    }
+    return undefined
+  }
 
-  const cardsFor = (col: Column): Card[] => {
-    const ids = localCards ? localCards[col.id] ?? [] : visibleIdsFromStore(col.id)
-    return ids.map((id) => store.card(id)).filter((c): c is Card => !!c)
+  const itemsFor = (col: Column): BoardItem[] => {
+    if (!localCards) return visibleItems(col.id)
+    return (localCards[col.id] ?? []).map(itemById).filter((i): i is BoardItem => !!i)
   }
 
   // Карточки: сначала точное попадание указателем в карточку, потом в колонку,
@@ -114,8 +121,9 @@ export function useBoardDnd(columns: Column[], matchesFilter: (card: Card) => bo
     const destColId = isColumnId(overId) ? overId : findColumnOf(local, overId)
     if (!destColId) return
     const destCol = columns.find((c) => c.id === destColId)
-    const card = store.card(activeId)
-    if (!destCol || !card) return
+    const item = itemById(activeId)
+    if (!destCol || !item) return
+    const fromColId = item.mirror ? item.mirror.columnId : item.card.columnId
 
     // Целевая позиция среди ВИДИМЫХ карточек (семантика arrayMove)
     const list = local[destColId] ?? []
@@ -140,7 +148,7 @@ export function useBoardDnd(columns: Column[], matchesFilter: (card: Card) => bo
     if (toIndex < 0) toIndex = fullWithout.length
 
     // Ничего не изменилось — не трогаем store
-    if (card.columnId === destColId) {
+    if (fromColId === destColId) {
       const after = [...fullWithout]
       after.splice(toIndex, 0, activeId)
       const before = destCol.cardIds
@@ -158,8 +166,9 @@ export function useBoardDnd(columns: Column[], matchesFilter: (card: Card) => bo
 
   return {
     activeCardId,
+    activeItem: activeCardId ? itemById(activeCardId) : undefined,
     suppressClickRef,
-    cardsFor,
+    itemsFor,
     dndProps: {
       sensors,
       collisionDetection,

@@ -9,6 +9,7 @@ import { emptyBoard, mergeBoards, normalizeBoard } from '../merge'
 import { getIdentity, setIdentityId } from '../config'
 import { nowISO } from '../utils'
 import { celebrate } from '../confetti'
+import { applyAutomations } from '../automation'
 import { flushBoardCache, readBoardCache, writeBoardCache } from '../boardCache'
 import type { RemoteState, StorageAdapter } from '../storage/adapter'
 
@@ -293,6 +294,7 @@ export class SyncEngine {
     const prev = this.data
     const next = produce(prev, (draft) => {
       mutator(draft)
+      applyAutomations(draft) // зеркала задач по правилам досок
     })
     // Мутатор ничего не изменил (immer вернул тот же объект) — не помечаем dirty,
     // не бампаем updatedAt и не сохраняем. Иначе автодействия вроде topUpMeetings()

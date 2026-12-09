@@ -2,6 +2,7 @@
 
 import { defaultColumns } from '../merge'
 import { nowISO, uid } from '../utils'
+import { boardBgKey, legacyBgKey } from '../boardBackgrounds'
 import { touch } from './helpers'
 import type { StoreCtx } from './context'
 import type { BoardActions } from './types'
@@ -40,12 +41,48 @@ export function boardsActions(ctx: StoreCtx): BoardActions {
           if (patch.icon) b.icon = patch.icon
           else delete b.icon
         }
+        if (patch.automations !== undefined) {
+          if (patch.automations.length) b.automations = patch.automations
+          else delete b.automations
+        }
         if (patch.memberIds !== undefined) {
           if (patch.memberIds.length) b.memberIds = [...patch.memberIds]
           else delete b.memberIds // пустой список = доску видят все
         }
         touch(b)
       }),
+    duplicateBoard: (id) => {
+      const src = data.boards?.find((b) => b.id === id && !b.deleted)
+      if (!src) return undefined
+      const ts = nowISO()
+      const copyId = uid()
+      engine.update((d) => {
+        if (!d.boards) d.boards = []
+        d.boards.push({
+          id: copyId,
+          name: `${src.name} (копия)`,
+          ...(src.icon ? { icon: src.icon } : {}),
+          ...(src.memberIds?.length ? { memberIds: [...src.memberIds] } : {}),
+          ...(identity ? { createdBy: identity.id } : {}),
+          createdAt: ts,
+          updatedAt: ts,
+        })
+        for (const col of d.columns.filter((c) => c.boardId === id && !c.deleted)) {
+          d.columns.push({
+            id: uid(),
+            title: col.title,
+            ...(col.color ? { color: col.color } : {}),
+            boardId: copyId,
+            cardIds: [],
+            createdAt: ts,
+            updatedAt: ts,
+          })
+        }
+        const bg = d.boardBackgrounds?.[boardBgKey(id)] ?? d.boardBackgrounds?.[legacyBgKey(id)]
+        if (bg) d.boardBackgrounds![boardBgKey(copyId)] = { bg: bg.bg, updatedAt: ts }
+      })
+      return copyId
+    },
     boardBackground: (key) => data.boardBackgrounds?.[key]?.bg,
     setBoardBackground: (key, bg) =>
       engine.update((d) => {

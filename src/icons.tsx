@@ -28,6 +28,8 @@ import {
   Image,
   SquareKanban,
   Clock,
+  Copy,
+  Zap,
   UserPlus,
   Palette,
   Inbox,
@@ -123,6 +125,8 @@ export const IcoNone = lucide(Ban)
 export const IcoSearch = lucide(Search)
 export const IcoLaunch = lucide(Rocket)
 export const IcoLink = lucide(Link)
+export const IcoMirror = lucide(Copy)
+export const IcoZap = lucide(Zap)
 export const IcoComment = lucide(MessageSquare)
 export const IcoNotes = lucide(NotebookPen)
 export const IcoCompose = lucide(SquarePen)
