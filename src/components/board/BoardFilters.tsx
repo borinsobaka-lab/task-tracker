@@ -7,9 +7,11 @@ import { Avatar } from '../Avatar'
 import { Button, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../../ui'
 
 export function BoardFilters({
+  boardId,
   memberFilter,
   onMemberFilterChange,
 }: {
+  boardId: ID | undefined
   memberFilter: ReadonlySet<ID>
   onMemberFilterChange: (f: ReadonlySet<ID>) => void
 }) {
@@ -39,7 +41,7 @@ export function BoardFilters({
       {pop.pos && (
         <Popover ref={pop.panelRef} pos={pop.pos} className="board-filters-pop">
           <PopoverLabel>Ответственные</PopoverLabel>
-          {store.members.map((m) => (
+          {store.membersOfBoard(boardId).map((m) => (
             <PopoverRow
               key={m.id}
               role="menuitemcheckbox"

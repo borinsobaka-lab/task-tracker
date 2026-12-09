@@ -3,6 +3,7 @@
 
 import { useRef, useState } from 'react'
 import { useBoard } from '../../store'
+import type { BoardStore } from '../../store'
 import type { Card, ID, Member } from '../../types'
 import { fmtDayMonth, parseDateKey, toDateKey } from '../../utils'
 import { IcoCalendar, IcoCheck, IcoPlus } from '../../icons'
@@ -43,6 +44,14 @@ export function MembersField({ card, open, setOpen }: { card: Card } & PopState)
   )
 }
 
+/** Кого можно поставить ответственным: участники доски задачи. Уже назначенные
+ *  без доступа к доске тоже в списке — чтобы их можно было снять. */
+export function assignableMembers(store: BoardStore, card: Card): Member[] {
+  const people = store.membersOfBoard(card.boardId)
+  const extra = store.members.filter((m) => card.assigneeIds.includes(m.id) && !people.includes(m))
+  return extra.length ? [...people, ...extra] : people
+}
+
 /** Список участников с галочками — назначить/снять ответственного */
 export function MemberPicker({ card }: { card: Card }) {
   const store = useBoard()
@@ -50,10 +59,11 @@ export function MemberPicker({ card }: { card: Card }) {
     const has = card.assigneeIds.includes(memberId)
     store.updateCard(card.id, { assigneeIds: has ? card.assigneeIds.filter((x) => x !== memberId) : [...card.assigneeIds, memberId] })
   }
-  if (store.members.length === 0) return <div className="muted cm-pop-empty">Участников пока нет — добавьте их в настройках</div>
+  const pickable = assignableMembers(store, card)
+  if (pickable.length === 0) return <div className="muted cm-pop-empty">Участников пока нет — добавьте их в настройках</div>
   return (
     <>
-      {store.members.map((m) => (
+      {pickable.map((m) => (
         <button type="button" key={m.id} className="cm-member-row" onClick={() => toggle(m.id)}>
           <Avatar member={m} size="sm" />
           <span className="cm-member-name">{m.name}</span>

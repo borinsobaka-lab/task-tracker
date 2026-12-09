@@ -34,6 +34,10 @@ export interface StoreCore {
   lastSyncAt: number | null
   lastError: string | null
   members: Member[] // без архивных
+  /** Участники с доступом к доске (у открытой доски — все); только их можно ставить ответственными */
+  membersOfBoard(boardId: ID | undefined): Member[]
+  /** Участники видимых текущему участнику досок */
+  visibleMembers: Member[]
   /** Колонки всех видимых досок (без удалённых) */
   columns: Column[]
   /** Карточка по id; карточки закрытых для текущего участника досок не возвращаются */

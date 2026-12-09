@@ -2,7 +2,7 @@
 // комментарии на белых плашках (ответить на чужой, изменить/удалить свой) и
 // компактная история действий. Контекст «прочитанного» — в commentsSeen.tsx.
 
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Editor } from '@tiptap/core'
 import { NoteAttachment, NoteAttContext, TrailingParagraph } from './NoteAttachmentNode'
 import { ImageButton, imagePasteDrop, InlineImagesProvider } from './inlineImages'
@@ -31,6 +31,9 @@ interface CommentsApi {
 }
 
 const DETAILS_KEY = 'tt.cardDetails'
+
+/** Кого можно упомянуть в комментариях задачи (участники её доски) */
+const MentionableContext = createContext<Member[] | null>(null)
 
 export function CommentsPanel({ card, images }: { card: Card; images?: ImageHost }) {
   const store = useBoard()
@@ -113,7 +116,8 @@ export function CommentsPanel({ card, images }: { card: Card; images?: ImageHost
       </div>
     </aside>
   )
-  return images ? <InlineImagesProvider host={images}>{panel}</InlineImagesProvider> : panel
+  const wrapped = images ? <InlineImagesProvider host={images}>{panel}</InlineImagesProvider> : panel
+  return <MentionableContext.Provider value={store.membersOfBoard(card.boardId)}>{wrapped}</MentionableContext.Provider>
 }
 
 type FeedItem = { type: 'comment'; at: string; comment: Comment } | { type: 'event'; at: string; event: CardEvent }
@@ -377,8 +381,10 @@ function CommentComposer({
   onCancel?: () => void
 }) {
   const store = useBoard()
-  const membersRef = useRef(store.members)
-  membersRef.current = store.members
+  // Упоминать можно только участников доски задачи
+  const mentionable = useContext(MentionableContext) ?? store.members
+  const membersRef = useRef(mentionable)
+  membersRef.current = mentionable
   const imagesRef = useRef(images)
   imagesRef.current = images
   const editorRef = useRef<Editor | null>(null)

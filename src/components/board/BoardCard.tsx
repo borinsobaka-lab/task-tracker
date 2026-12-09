@@ -14,6 +14,7 @@ import { IcoBell, IcoCalendar, IcoCheck, IcoComment, IcoDescription, IcoMeeting,
 import { Avatar, AvatarStack, BoardAvatar } from '../Avatar'
 import { CardLabels } from '../card/Labels'
 import { QuickCardMenu } from './QuickCardMenu'
+import { assignableMembers } from '../card/CardMeta'
 import { hasUnseenComments, liveComments, useCommentsSeen } from '../commentsSeen'
 
 export function cardClassName({ card, mirror }: BoardItem): string {
@@ -99,6 +100,8 @@ function QuickAssign({ card, members, assignees }: { card: Card; members: Member
     }
   }, [pos])
 
+  const pickable = assignableMembers(store, card)
+
   const openPop = () => {
     if (pos) {
       setPos(null)
@@ -129,8 +132,8 @@ function QuickAssign({ card, members, assignees }: { card: Card; members: Member
       </button>
       {pos && (
         <div className="card-assign-pop" role="menu" ref={popRef} style={{ right: pos.right, bottom: pos.bottom }}>
-          {store.members.length === 0 && <div className="muted card-assign-empty">Добавьте участников в настройках</div>}
-          {store.members.map((m) => {
+          {pickable.length === 0 && <div className="muted card-assign-empty">Добавьте участников в настройках</div>}
+          {pickable.map((m) => {
             const on = card.assigneeIds.includes(m.id)
             return (
               <button key={m.id} type="button" className="card-assign-row" onClick={() => toggle(m.id)}>

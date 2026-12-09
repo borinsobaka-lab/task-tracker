@@ -33,7 +33,7 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
   const store = useBoard()
   const columns = store.columnsOf(boardId)
   const todoCol = columns[0]
-  const members = store.members
+  const members = store.membersOfBoard(boardId)
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')

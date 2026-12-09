@@ -51,6 +51,7 @@ export function BoardView({
         compact
         right={
           <BoardFilters
+            boardId={boardId}
             memberFilter={memberFilter}
             onMemberFilterChange={onMemberFilterChange}
           />
