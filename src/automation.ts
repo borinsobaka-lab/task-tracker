@@ -107,7 +107,10 @@ export function applyAutomations(d: BoardData): void {
     const board = boardById.get(m.boardId)
     const rule = board?.automations?.find((r) => r.id === m.ruleId)
     const gone = !card || !mirrorable(card) || !board || card.boardId === m.boardId || !rule || !boardById.has(card.boardId)
-    if (gone || (rule.enabled && rule.onUnmatch === 'remove')) {
+    // Выполненная задача, чьё зеркало лежит в «Готово» этой доски, не исчезает,
+    // даже если для её этапа нет соответствия
+    const doneHere = !gone && card.done && card.assigneeIds.includes(rule.assigneeId) && isLastColumn(d, m.columnId, m.boardId)
+    if (gone || (rule.enabled && rule.onUnmatch === 'remove' && !doneHere)) {
       detach(m)
       m.deleted = true
       touch(m)
@@ -129,4 +132,10 @@ function stageMap(rule: AutomationRule, board: CustomBoard, liveCols: Map<ID, Co
     if (!map.has(key)) map.set(key, s.to)
   }
   return map
+}
+
+/** Крайний правый этап доски — «Готово» */
+function isLastColumn(d: BoardData, columnId: ID, boardId: ID): boolean {
+  const cols = d.columns.filter((c) => c.boardId === boardId && !c.deleted)
+  return cols.length > 1 && cols[cols.length - 1].id === columnId
 }

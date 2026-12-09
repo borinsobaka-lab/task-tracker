@@ -20,6 +20,8 @@ export function MembersField({ card, open, setOpen }: { card: Card } & PopState)
   useDismiss(open, [ref], () => setOpen(false))
 
   const assignees = card.assigneeIds.map((id) => store.members.find((m) => m.id === id)).filter((m): m is Member => !!m)
+  // Блок появляется, только когда участники есть или их выбирают
+  if (!assignees.length && !open) return null
 
   return (
     <div className="cm-meta-block" ref={ref}>
@@ -74,10 +76,11 @@ function dateChipLabel(card: Card): string {
   return from + (card.start ? `, ${card.start} · ${durLabel(card.durationMin ?? 60)}` : ' · весь день')
 }
 
-export function DateField({ card, open, setOpen }: { card: Card } & PopState) {
+export function DateField({ card, open, setOpen, always }: { card: Card; always?: boolean } & PopState) {
   const ref = useRef<HTMLDivElement>(null)
   useDismiss(open, [ref], () => setOpen(false))
   const isBlock = card.kind === 'block'
+  if (!card.date && !open && !always) return null
   return (
     <div className="cm-meta-block" ref={ref}>
       <FieldLabel>{isBlock ? 'Время' : 'Срок'}</FieldLabel>
@@ -199,6 +202,7 @@ export function LabelsField({ card, open, setOpen }: { card: Card } & PopState) 
   const ref = useRef<HTMLDivElement>(null)
   useDismiss(open, [ref], () => setOpen(false))
   const labels = cardLabels(card, store.allBoards.find((b) => b.id === card.boardId))
+  if (!labels.length && !open) return null
   return (
     <div className="cm-meta-block" ref={ref}>
       <FieldLabel>Метки</FieldLabel>

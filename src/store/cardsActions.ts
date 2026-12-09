@@ -144,12 +144,20 @@ export function cardsActions(ctx: StoreCtx): CardActions {
           mirror.columnId = to.id
           touch(mirror)
           touch(to)
-          // Зеркало в «Готово» своей доски — задача выполнена
+          // Зеркало в «Готово» своей доски — задача выполнена и на исходной доске
+          // переезжает в её последний этап; зеркало из «Готово» обратно — отметка снимается
           const task = d.cards[mirror.cardId]
-          if (task && !task.deleted && !task.done && isDoneColumn(d, to)) {
-            task.done = true
-            touch(task)
-            engine.requestCelebrate()
+          if (task && !task.deleted) {
+            if (!task.done && isDoneColumn(d, to)) {
+              task.done = true
+              moveToDone(d, task)
+              touch(task)
+              engine.requestCelebrate()
+            } else if (task.done && !isDoneColumn(d, to)) {
+              task.done = false
+              moveOutOfDone(d, task)
+              touch(task)
+            }
           }
           return
         }
