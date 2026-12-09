@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import { Button, Modal, ModalHeader } from '../../ui'
 import { IcoMail, IcoMapPin, IcoOpen, IcoPhone, IcoVideo } from '../../icons'
 import { sanitizeCommentHtml } from '../../richText'
-import { PROVIDER_COLOR, PROVIDER_NAME, extWhen, respondToEvent } from '../../externalCalendar'
+import { PROVIDER_NAME, extWhen, respondToEvent } from '../../externalCalendar'
 import type { ExtAttendee, ExtEvent, ExtStatus } from '../../externalCalendar'
 
 const STATUS_LABEL: Record<ExtStatus, string> = {
@@ -104,7 +104,7 @@ export function ExternalEventModal({ event: ev, onClose }: { event: ExtEvent; on
       <ModalHeader title={ev.title || '(без названия)'} onClose={onClose} />
       <div className="extev-when">{extWhen(ev)}{ev.recurring ? ' · повторяется' : ''}</div>
       <div className="extev-source">
-        <span className="extev-source-dot" style={{ background: ev.color || PROVIDER_COLOR[ev.provider] }} />
+        <span className="extev-source-dot" style={{ background: 'var(--meeting)' }} />
         {PROVIDER_NAME[ev.provider]}
         {ev.calendarName ? ` · ${ev.calendarName}` : ''}
       </div>

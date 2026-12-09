@@ -577,13 +577,13 @@
   opacity: 0.35;
 }
 
-/* Встречи — чёрные с белым текстом (задачи — белые карточки) */
+/* Встречи — синие с белым текстом (задачи — белые карточки) */
 .cal-event.meeting {
-  background: #111111;
+  background: var(--meeting);
   box-shadow: var(--shadow-card);
 }
 .cal-event.meeting:hover {
-  background: #2a2a2a;
+  background: var(--meeting-hover);
   box-shadow: var(--shadow-md);
 }
 .cal-event.meeting .cal-event-title {
@@ -593,16 +593,16 @@
   color: rgba(255, 255, 255, 0.72);
 }
 .cal-chip.meeting {
-  background: #111111;
+  background: var(--meeting);
   border: none;
   color: #ffffff;
 }
 .cal-chip.meeting:hover {
-  background: #2a2a2a;
+  background: var(--meeting-hover);
 }
 .cal-side-card.meeting {
-  background: #111111;
-  border-color: #111111;
+  background: var(--meeting);
+  border-color: var(--meeting);
   color: #ffffff;
 }
 .cal-side-card.meeting .cal-side-title,

@@ -8,7 +8,7 @@ import { AvatarStack, BoardAvatar } from '../Avatar'
 import { HOUR_H, timeRange, yToMin } from './calendarLayout'
 import type { LaidEvent } from './calendarLayout'
 import type { CalendarDrag } from './useCalendarDrag'
-import { PROVIDER_COLOR, PROVIDER_NAME } from '../../externalCalendar'
+import { PROVIDER_NAME } from '../../externalCalendar'
 import type { ExtEvent } from '../../externalCalendar'
 
 export interface CalItemCtx {
@@ -37,10 +37,10 @@ const isTask = (c: Card): boolean => !isMeeting(c) && !isBlock(c)
 /** Классы типа карточки: встреча — чёрная, блок — штрихованный */
 const kindClass = (c: Card): string => (isMeeting(c) ? ' meeting' : isBlock(c) ? ' timeblock' : '')
 
-/** Цвета карточки: встречи — чёрные, задачи — акцентные; полоса — цвет исходной доски */
+/** Цвета карточки: встречи — синие, задачи — акцентные; полоса — цвет исходной доски */
 const colorVars = (c: Card, ctx: CalItemCtx): React.CSSProperties =>
   ({
-    '--ev-color': isMeeting(c) ? '#111111' : 'var(--accent-strong)',
+    '--ev-color': isMeeting(c) ? 'var(--meeting)' : 'var(--accent-strong)',
     '--prio-color': ctx.boardColorOf(c),
   }) as React.CSSProperties
 
@@ -102,7 +102,7 @@ const extClass = (ev: ExtEvent): string =>
 
 const extProps = (ev: ExtEvent, ctx: CalItemCtx, title: string) => ({
   'data-testid': 'cal-external',
-  style: { '--ext-color': ev.color || PROVIDER_COLOR[ev.provider] } as React.CSSProperties,
+  style: { '--ext-color': 'var(--meeting)' } as React.CSSProperties,
   title: `${title}\n${PROVIDER_NAME[ev.provider]}${ev.myStatus === 'needsAction' ? ' · ждёт ответа' : ''}`,
   onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
   onClick: (e: React.MouseEvent) => {

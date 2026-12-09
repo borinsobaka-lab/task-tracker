@@ -55,7 +55,7 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
     const isMeeting = (c: Card) => c.kind === 'meeting'
     // Задачи — белые (как карточки во всех разделах), встречи — чёрные,
     // готовые — тёмно-зелёные со штриховкой
-    const colorOf = (c: Card): string => (c.done ? '#16a34a' : isMeeting(c) ? '#111111' : 'var(--surface)')
+    const colorOf = (c: Card): string => (c.done ? '#16a34a' : isMeeting(c) ? 'var(--meeting)' : 'var(--surface)')
     // Прошедшая по времени встреча (у встреч нет отметки «выполнено» — гасим по времени)
     const nowMs = Date.now()
     const isPastMeeting = (c: Card): boolean => {
