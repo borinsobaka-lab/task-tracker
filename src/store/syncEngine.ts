@@ -10,6 +10,7 @@ import { getIdentity, setIdentityId } from '../config'
 import { nowISO } from '../utils'
 import { celebrate } from '../confetti'
 import { recordNotifications } from '../notifications'
+import { recordHistory } from '../cardHistory'
 import { applyAutomations } from '../automation'
 import { flushBoardCache, readBoardCache, writeBoardCache } from '../boardCache'
 import type { RemoteState, StorageAdapter } from '../storage/adapter'
@@ -309,7 +310,10 @@ export class SyncEngine {
     const ts = nowISO()
     this.data = produce(next, (draft) => {
       draft.updatedAt = ts
-      if (!opts.quiet) recordNotifications(prev, next, draft, this.identityId, ts) // уведомления участникам
+      if (!opts.quiet) {
+        recordNotifications(prev, next, draft, this.identityId, ts) // уведомления участникам
+        recordHistory(prev, next, draft, this.identityId, ts) // история задач
+      }
     })
     this.dirty = true
     this.conflictRetries = 0

@@ -269,7 +269,7 @@
   align-items: flex-start;
   gap: 6px;
   font-size: 14px;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 20px;
   color: var(--text);
 }
@@ -815,4 +815,166 @@
 }
 .bg-picker .bg-tile-emoji {
   font-size: 13px;
+}
+
+/* Метки над названием карточки (как в Trello) */
+.card-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+/* ---------- Быстрое меню карточки (правый клик) ---------- */
+.quick-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(3, 4, 4, 0.64);
+  color: var(--text);
+}
+.quick-menu {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.quick-menu.side-left {
+  flex-direction: row-reverse;
+}
+.quick-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.quick-card .card-labels {
+  margin: 0;
+  padding: 8px 12px 0;
+  background: var(--surface);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.quick-card .card-labels + .quick-title {
+  margin-top: -8px;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.quick-title {
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--text);
+  resize: none;
+  outline: none;
+}
+.quick-save {
+  align-self: flex-start;
+}
+.quick-actions {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.quick-menu.side-left .quick-actions {
+  align-items: flex-end;
+}
+.quick-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-btn);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.08s;
+}
+.quick-action:hover,
+.quick-action.active {
+  background: rgba(0, 0, 0, 0.85);
+  transform: translateX(4px);
+}
+.quick-menu.side-left .quick-action:hover,
+.quick-menu.side-left .quick-action.active {
+  transform: translateX(-4px);
+}
+.quick-action.danger:hover {
+  background: var(--danger);
+}
+.quick-panel.cm-pop {
+  position: absolute;
+  left: calc(100% + 8px);
+  width: 300px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.quick-menu.side-left .quick-panel.cm-pop {
+  left: auto;
+  right: calc(100% + 8px);
+}
+
+/* Отметка «выполнено» на карточке: кружок появляется при наведении, название
+   сдвигается вправо (как в Trello); у выполненной — зелёный кружок с галочкой всегда */
+.card-done-toggle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  height: 16px;
+  margin-top: 2px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0 solid var(--text-soft);
+  border-radius: 50%;
+  background: transparent;
+  color: transparent;
+  opacity: 0;
+  overflow: hidden;
+  cursor: pointer;
+  transition: width 0.12s, margin-right 0.12s, opacity 0.12s;
+}
+.board-card:hover .card-done-toggle,
+.card-done-toggle.on,
+.card-done-toggle:focus-visible {
+  width: 16px;
+  margin-right: 0;
+  border-width: 1.5px;
+  opacity: 1;
+}
+.card-done-toggle:hover {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.card-done-toggle.on {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: #fff;
+}
+.card-done-toggle svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3;
+}
+@media (pointer: coarse) {
+  /* На телефоне наведения нет — кружок виден всегда */
+  .card-done-toggle {
+    width: 16px;
+    margin-right: 0;
+    border-width: 1.5px;
+    opacity: 1;
+  }
 }

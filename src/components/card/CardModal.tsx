@@ -1,5 +1,5 @@
 // Окно задачи (встречи, блока времени). Собирается из блоков этой папки:
-// шапка, участники и срок, доска, поля встречи, блокировки, описание, чек-лист,
+// шапка (доска, этап, тип), название, участники, метки и срок, поля встречи, блокировки, описание, чек-лист,
 // вложения, низ с удалением и панель комментариев справа.
 // Все изменения данных — только через методы store (useBoard()).
 
@@ -10,9 +10,8 @@ import { IcoDescription } from '../../icons'
 import { FieldLabel, Modal } from '../../ui'
 import { RichTextEditor } from '../RichTextEditor'
 import { CommentsPanel } from '../Comments'
-import { CardHeader } from './CardHeader'
-import { DateField, MembersField } from './CardMeta'
-import { BoardSection } from './BoardSection'
+import { CardTitleBlock, CardTopBar } from './CardHeader'
+import { DateField, LabelsField, MembersField } from './CardMeta'
 import { MeetingRecurrence, MeetingUrlSection } from './MeetingSections'
 import { BlockersSection } from './BlockersSection'
 import { CHECKLIST_INPUT_CLASS, ChecklistSection } from './ChecklistSection'
@@ -40,6 +39,7 @@ function CardModalInner({ card, onClose, onOpenCard }: { card: Card; onClose: ()
 
   const [membersOpen, setMembersOpen] = useState(false)
   const [dateOpen, setDateOpen] = useState(false)
+  const [labelsOpen, setLabelsOpen] = useState(false)
   const bodyRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -57,26 +57,29 @@ function CardModalInner({ card, onClose, onOpenCard }: { card: Card; onClose: ()
     <Modal onClose={onClose} className={'cm' + (isTask ? ' cm-wide' : '') + (dragActive ? ' dragging' : '')} dialogProps={dropProps}>
       {dragActive && <div className="cm-drop-hint">Отпустите, чтобы прикрепить файлы</div>}
 
-      <CardHeader
-        card={card}
-        onClose={onClose}
-        actions={{
-          onMembers: () => setMembersOpen(true),
-          onDates: () => setDateOpen(true),
-          onChecklist: () => bodyRef.current?.querySelector<HTMLInputElement>('.' + CHECKLIST_INPUT_CLASS)?.focus(),
-          onAttach: () => fileInputRef.current?.click(),
-        }}
-      />
+      {/* Шапка закреплена: доска, этап, тип, крестик */}
+      <CardTopBar card={card} onClose={onClose} />
 
+      {/* Слева — название и всё содержимое задачи, справа — комментарии и история */}
       <div className="cm-body">
         <div className="cm-main" ref={bodyRef}>
+          <CardTitleBlock
+            card={card}
+            actions={{
+              onMembers: () => setMembersOpen(true),
+              onLabels: () => setLabelsOpen(true),
+              onDates: () => setDateOpen(true),
+              onChecklist: () => bodyRef.current?.querySelector<HTMLInputElement>('.' + CHECKLIST_INPUT_CLASS)?.focus(),
+              onAttach: () => fileInputRef.current?.click(),
+            }}
+          />
           <div className="cm-meta">
             {/* У блока участников нет — он личный */}
             {!isBlock && <MembersField card={card} open={membersOpen} setOpen={setMembersOpen} />}
+            {isTask && <LabelsField card={card} open={labelsOpen} setOpen={setLabelsOpen} />}
             <DateField card={card} open={dateOpen} setOpen={setDateOpen} />
           </div>
 
-          {!isBlock && <BoardSection card={card} />}
           {isMeeting && <MeetingUrlSection card={card} />}
           {isMeeting && <MeetingRecurrence card={card} />}
           {!isBlock && <BlockersSection card={card} onOpenCard={onOpenCard} />}

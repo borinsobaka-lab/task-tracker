@@ -214,7 +214,7 @@ test('конфетти: отметка «выполнено» в модалке 
   await page.locator('textarea').first().fill('Сделать сегодня')
   await page.keyboard.press('Enter')
   await page.getByText('Сделать сегодня').click()
-  await page.getByRole('button', { name: 'Отметить выполненной' }).click()
+  await page.locator('.cm-done').click()
   await expect(page.locator('.confetti-canvas')).toHaveAttribute('data-active', '1')
 })
 
@@ -258,6 +258,7 @@ test('комментарии: добавление, бейдж, правка и 
 
   // Пишем и отправляем комментарий
   const composer = page.locator('.comment-composer .ProseMirror')
+  await page.locator('.comment-placeholder').click() // поле комментария раскрывается по клику
   await composer.click()
   await composer.pressSequentially('Первый комментарий')
   await page.locator('.comment-composer').getByRole('button', { name: 'Отправить' }).click()
@@ -1191,7 +1192,8 @@ test('доска: настройка участников и удаление в
 test('задачу можно перенести на другую доску из карточки', async ({ page }) => {
   await seedBoards(page, ['Альфа', 'Бета'], [['c0', 'Переезжающая', 0, 'boris']])
   await page.locator('.board-card', { hasText: 'Переезжающая' }).click()
-  await page.locator('.cm-project', { hasText: 'Бета' }).click()
+  await page.locator('.cm-board-chip').click()
+  await page.locator('.cm-board-pop').getByRole('menuitemradio', { name: 'Бета' }).click()
   await page.keyboard.press('Escape')
   await expect(page.locator('.board-card', { hasText: 'Переезжающая' })).toHaveCount(0)
   await page.locator('.board-pick-btn').click()
@@ -1480,6 +1482,7 @@ test('уведомления: события задачи и @-упоминан�
   await page.reload()
   await page.locator('.board-card', { hasText: 'Задача Бориса' }).click()
   const composer = page.locator('.comment-composer .ProseMirror')
+  await page.locator('.comment-placeholder').click() // поле комментария раскрывается по клику
   await composer.click()
   await page.keyboard.type('Посмотри, @Бо')
   await expect(page.locator('.mention-pop')).toContainText('Борис')
@@ -1596,12 +1599,12 @@ test('крайний правый этап — «Готово»: задача о
   await card.click()
   await page.getByLabel('Этап', { exact: true }).selectOption({ label: 'Готово' })
   await page.getByRole('dialog').locator('.modal-close').click()
-  await expect(page.locator('.board-col', { hasText: 'Готово' }).locator('.board-card .card-done-check')).toBeVisible()
+  await expect(page.locator('.board-col', { hasText: 'Готово' }).locator('.board-card .card-done-toggle.on')).toBeVisible()
   // Обратно в «В работе» — отметка снимается
   await card.click()
   await page.getByLabel('Этап', { exact: true }).selectOption({ label: 'В работе' })
   await page.getByRole('dialog').locator('.modal-close').click()
-  await expect(page.locator('.card-done-check')).toHaveCount(0)
+  await expect(page.locator('.card-done-toggle.on')).toHaveCount(0)
   // Новый этап добавляется перед «Готово»
   await page.getByText('Добавить этап').click()
   await page.keyboard.type('Проверка')
@@ -1630,6 +1633,7 @@ test('Markdown: вставленное описание и комментари�
 
   // Комментарий с форматированием через панель инструментов
   const composer = page.locator('.comment-composer .ProseMirror')
+  await page.locator('.comment-placeholder').click() // поле комментария раскрывается по клику
   await composer.click()
   await composer.pressSequentially('Текст **важно** ')
   await page.locator('.comment-composer').getByRole('button', { name: 'Отправить' }).click()
@@ -1644,4 +1648,86 @@ test('Markdown: вставленное описание и комментари�
   expect(card.description).toContain('- **жирный** пункт')
   expect(card.comments![0].md).toContain('**важно**')
   expect(card.comments![0].html).toBeUndefined()
+})
+
+test('метки, история и ответ на комментарий в окне задачи', async ({ page }) => {
+  await seedBoards(page, ['Альфа'], [['c0', 'Задача с метками', 0, 'boris']])
+  await page.locator('.board-card', { hasText: 'Задача с метками' }).click()
+
+  // Шапка: доска слева, этап и тип; название — в левой колонке
+  await expect(page.locator('.cm-header .cm-board-chip')).toContainText('Альфа')
+  await expect(page.locator('.cm-main .cm-title')).toHaveValue('Задача с метками')
+
+  // Метка: создаём «Срочно» и ставим задаче — видна на карточке доски
+  await page.locator('.cm-action', { hasText: 'Метки' }).click()
+  await page.getByRole('button', { name: 'Создать новую метку' }).click()
+  await page.locator('.label-picker-field input').fill('Срочно')
+  await page.getByRole('button', { name: 'Создать', exact: true }).click()
+  await expect(page.locator('.cm-labels .label-chip')).toHaveText('Срочно')
+
+  // История: запись о метках
+  await expect(page.locator('.card-event', { hasText: 'изменил(а) метки карточки' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.board-card .card-labels .label-chip')).toHaveText('Срочно')
+
+  // Ответ на чужой комментарий: Аня не участник задачи, но получит уведомление
+  await page.waitForTimeout(1500) // дождаться сохранения меток
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('tt.local.data')!)
+    const ts = new Date().toISOString()
+    d.cards.c0.comments = [{ id: 'k1', authorId: 'anya', authorName: 'Аня', md: 'Вопрос от Ани', createdAt: ts, updatedAt: ts }]
+    localStorage.setItem('tt.local.data', JSON.stringify(d))
+  })
+  await page.reload()
+  await page.locator('.board-card', { hasText: 'Задача с метками' }).click()
+  const anyaComment = page.locator('.comment', { hasText: 'Вопрос от Ани' })
+  await expect(anyaComment.locator('.comment-bubble')).toBeVisible()
+  await anyaComment.getByRole('button', { name: 'Ответить' }).click()
+  await expect(page.locator('.comment-reply-to')).toContainText('Аня')
+  await page.locator('.comment-new .ProseMirror').pressSequentially('Отвечаю')
+  await page.locator('.comment-new').getByRole('button', { name: 'Отправить' }).click()
+  const answer = page.locator('.comment', { hasText: 'Отвечаю' })
+  await expect(answer.locator('.comment-quote')).toContainText('Вопрос от Ани')
+  // Ответ — сверху, как новый комментарий
+  await expect(page.locator('.comment').first()).toContainText('Отвечаю')
+  await page.waitForTimeout(1500)
+  const notif = await page.evaluate(() =>
+    Object.values(JSON.parse(localStorage.getItem('tt.local.data')!).notifications ?? {}).find((n) => (n as { kind: string }).kind === 'reply'),
+  )
+  expect((notif as { recipientIds: string[] }).recipientIds).toEqual(['anya'])
+})
+
+test('быстрое меню карточки по правому клику', async ({ page }) => {
+  await seedBoards(page, ['Альфа'], [['c0', 'Быстрая', 0, 'boris']])
+  const card = page.locator('.board-card', { hasText: 'Быстрая' })
+  await card.click({ button: 'right' })
+  await page.locator('.quick-title').fill('Переименованная')
+  await page.locator('.quick-save').click()
+  await expect(page.locator('.board-card', { hasText: 'Переименованная' })).toBeVisible()
+
+  await page.locator('.board-card', { hasText: 'Переименованная' }).click({ button: 'right' })
+  await page.locator('.quick-action', { hasText: 'Копировать карточку' }).click()
+  await expect(page.locator('.board-card', { hasText: 'Переименованная' })).toHaveCount(2)
+
+  await page.locator('.board-card', { hasText: 'Переименованная' }).first().click({ button: 'right' })
+  page.once('dialog', (d) => d.accept())
+  await page.locator('.quick-action', { hasText: 'Удалить' }).click()
+  await expect(page.locator('.board-card', { hasText: 'Переименованная' })).toHaveCount(1)
+})
+
+test('отметка «выполнено» на карточке переносит задачу в последний этап и обратно', async ({ page }) => {
+  await seedBoards(page, ['Альфа'], [['c0', 'Отмечаемая', 0, 'boris']])
+  const card = page.locator('.board-card', { hasText: 'Отмечаемая' })
+  await card.hover()
+  await card.locator('.card-done-toggle').click()
+  const done = page.locator('.board-col', { hasText: 'Готово' }).locator('.board-card', { hasText: 'Отмечаемая' })
+  await expect(done).toBeVisible()
+  await expect(done.locator('.card-done-toggle')).toHaveClass(/on/)
+
+  // Сняли отметку изнутри задачи — вернулась в этап, откуда пришла
+  await done.click()
+  await page.locator('.cm-done').click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.board-col', { hasText: 'Нужно сделать' }).locator('.board-card', { hasText: 'Отмечаемая' })).toBeVisible()
 })

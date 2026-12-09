@@ -1,6 +1,6 @@
 // Карточки: поля, чек-лист, комментарии, календарь, зависимости, вложения.
 
-import type { BoardData, Column, ID } from '../types'
+import type { BoardData, Card, Column, ID } from '../types'
 import { produce } from 'immer'
 import { nextOccurrence } from '../recurrence'
 import { clamp, nowISO, toDateKey, uid } from '../utils'
@@ -35,6 +35,41 @@ export function cardsActions(ctx: StoreCtx): CardActions {
         touch(col)
       })
       return id
+    },
+    copyCard: (id) => {
+      const src = data.cards[id]
+      if (!src || src.deleted) return undefined
+      const copyId = uid()
+      engine.update((d) => {
+        const col = d.columns.find((c) => c.id === src.columnId && !c.deleted)
+        const ts = nowISO()
+        d.cards[copyId] = {
+          id: copyId,
+          title: src.title,
+          ...(src.kind ? { kind: src.kind } : {}),
+          ...(src.meetingUrl ? { meetingUrl: src.meetingUrl } : {}),
+          boardId: src.boardId,
+          description: src.description,
+          columnId: col ? col.id : src.columnId,
+          assigneeIds: [...src.assigneeIds],
+          ...(src.labelIds?.length ? { labelIds: [...src.labelIds] } : {}),
+          checklist: src.checklist.map((i) => ({ ...i, id: uid() })),
+          attachments: [],
+          ...(src.date ? { date: src.date } : {}),
+          ...(src.endDate ? { endDate: src.endDate } : {}),
+          ...(src.start ? { start: src.start } : {}),
+          ...(src.durationMin ? { durationMin: src.durationMin } : {}),
+          ...(identity ? { createdBy: identity.id } : {}),
+          createdAt: ts,
+          updatedAt: ts,
+        }
+        if (col) {
+          const at = col.cardIds.indexOf(id)
+          col.cardIds.splice(at >= 0 ? at + 1 : col.cardIds.length, 0, copyId)
+          touch(col)
+        }
+      })
+      return copyId
     },
     updateCard: (id, patch) =>
       engine.update((d) => {
@@ -152,6 +187,7 @@ export function cardsActions(ctx: StoreCtx): CardActions {
         if (targetCols.length === 0) return
         const from = d.columns.find((c) => c.id === card.columnId)
         card.boardId = boardId
+        delete card.labelIds // метки у каждой доски свои
         if (from && from.cardIds.includes(id)) {
           // Задача лежит на доске — перекладываем в этап новой доски
           const title = from.title.trim().toLowerCase()
@@ -198,8 +234,12 @@ export function cardsActions(ctx: StoreCtx): CardActions {
               }
             }
           }
+          // Сняли отметку с задачи в «Готово» — возвращаем в этап, откуда она пришла
+          else if (wasDone) moveOutOfDone(d, card)
           return
         }
+        // Выполненная задача переезжает в последний этап своей доски («Готово»)
+        if (!card.seriesId) moveToDone(d, card)
 
         // Экземпляр повторяющейся задачи: не переносим на доску, а порождаем
         // следующий экземпляр и подчищаем старые выполненные.
@@ -258,11 +298,11 @@ export function cardsActions(ctx: StoreCtx): CardActions {
         touch(card)
         if (card.seriesId) syncTaskSeriesFromCard(d, card)
       }),
-    addComment: (cardId, html) =>
+    addComment: (cardId, html, replyToId) =>
       engine.update((d) => {
         const card = d.cards[cardId]
         if (!card || card.deleted) return
-        pushComment(card, html, identity)
+        pushComment(card, html, identity, replyToId)
         touch(card)
       }),
     updateComment: (cardId, commentId, html) =>
@@ -392,6 +432,39 @@ export function cardsActions(ctx: StoreCtx): CardActions {
       setTimeout(() => URL.revokeObjectURL(url), 30_000)
     },
   }
+}
+
+/** Этапы доски задачи, если задача лежит на доске */
+function boardColumnsOf(d: BoardData, card: Card): { cols: Column[]; from: Column } | null {
+  const from = d.columns.find((c) => c.id === card.columnId && !c.deleted && c.cardIds.includes(card.id))
+  if (!from) return null
+  const cols = d.columns.filter((c) => c.boardId === from.boardId && !c.deleted)
+  return cols.length > 1 ? { cols, from } : null
+}
+
+function moveBetween(card: Card, from: Column, to: Column): void {
+  from.cardIds = from.cardIds.filter((x) => x !== card.id)
+  to.cardIds.push(card.id)
+  card.columnId = to.id
+  touch(from)
+  touch(to)
+}
+
+function moveToDone(d: BoardData, card: Card): void {
+  const b = boardColumnsOf(d, card)
+  if (!b) return
+  const last = b.cols[b.cols.length - 1]
+  if (last.id !== b.from.id) moveBetween(card, b.from, last)
+}
+
+/** Из «Готово» — в этап, откуда задачу туда перенесли (по истории), иначе в первый */
+function moveOutOfDone(d: BoardData, card: Card): void {
+  const b = boardColumnsOf(d, card)
+  if (!b || b.from.id !== b.cols[b.cols.length - 1].id) return
+  const lastMove = [...(card.history ?? [])].reverse().find((e) => e.kind === 'stage' && e.text?.endsWith(' → ' + b.from.title))
+  const prevTitle = lastMove?.text?.split(' → ')[0]?.trim().toLowerCase()
+  const to = b.cols.find((c) => c.id !== b.from.id && c.title.trim().toLowerCase() === prevTitle) ?? b.cols[0]
+  moveBetween(card, b.from, to)
 }
 
 /** Крайний правый этап доски — «Готово» */

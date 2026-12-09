@@ -140,6 +140,7 @@ public class NotifyJobService extends JobService {
             case "done": what = "изменил(а) отметку «выполнено»"; break;
             case "comment": what = "написал(а) комментарий"; break;
             case "mention": what = "упомянул(а) вас в комментарии"; break;
+            case "reply": what = "ответил(а) на ваш комментарий"; break;
             case "description": what = "изменил(а) описание"; break;
             case "title": what = "переименовал(а) задачу"; break;
             case "date": what = meeting ? "перенёс(ла) встречу" : "изменил(а) срок"; break;

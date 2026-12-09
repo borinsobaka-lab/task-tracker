@@ -12,6 +12,8 @@ import { boardAccentOf } from '../../boardBackgrounds'
 import { fmtDayMonth, hasContent, parseDateKey, toDateKey } from '../../utils'
 import { IcoBell, IcoCalendar, IcoCheck, IcoComment, IcoDescription, IcoMeeting, IcoMirror, IcoPaperclip, IcoPlus } from '../../icons'
 import { Avatar, AvatarStack, BoardAvatar } from '../Avatar'
+import { CardLabels } from '../card/Labels'
+import { QuickCardMenu } from './QuickCardMenu'
 import { hasUnseenComments, liveComments, useCommentsSeen } from '../commentsSeen'
 
 export function cardClassName({ card, mirror }: BoardItem): string {
@@ -43,8 +45,10 @@ export function BoardCard({
     data: { type: 'card' },
   })
   const src = useMirrorSource(item)
+  const [quick, setQuick] = useState<DOMRect | null>(null)
 
   return (
+    <>
     <div
       ref={setNodeRef}
       style={{
@@ -56,11 +60,19 @@ export function BoardCard({
       onClick={() => {
         if (!suppressClickRef.current) onOpen()
       }}
+      // Правый клик — быстрое меню карточки (как в Trello)
+      onContextMenu={(e) => {
+        if (matchMedia('(pointer: coarse)').matches) return // на телефоне долгое нажатие — перетаскивание
+        e.preventDefault()
+        setQuick(e.currentTarget.getBoundingClientRect())
+      }}
       {...attributes}
       {...listeners}
     >
       <CardContent item={item} members={members} interactive />
     </div>
+    {quick && <QuickCardMenu card={item.card} rect={quick} onOpen={onOpen} onClose={() => setQuick(null)} />}
+    </>
   )
 }
 
@@ -164,11 +176,29 @@ export function CardContent({ item, members, interactive }: { item: BoardItem; m
 
   return (
     <>
+      <CardLabels card={card} />
       <div className="board-card-title">
-        {card.done && (
-          <span className="card-done-check" title="Выполнено" aria-label="Выполнено">
+        {interactive && card.kind !== 'meeting' && card.kind !== 'block' ? (
+          // Как в Trello: кружок появляется при наведении, название сдвигается
+          <button
+            type="button"
+            className={'card-done-toggle' + (card.done ? ' on' : '')}
+            title={card.done ? 'Отметить невыполненной' : 'Отметить выполненной'}
+            aria-label={card.done ? 'Отметить невыполненной' : 'Отметить выполненной'}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation()
+              store.setCardDone(card.id, !card.done)
+            }}
+          >
             <CheckIcon />
-          </span>
+          </button>
+        ) : (
+          card.done && (
+            <span className="card-done-check" title="Выполнено" aria-label="Выполнено">
+              <CheckIcon />
+            </span>
+          )
         )}
         {card.kind === 'meeting' && (
           <span className="card-meeting-ico" aria-hidden>

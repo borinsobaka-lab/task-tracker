@@ -4,6 +4,8 @@ import { defaultColumns } from '../merge'
 import { nowISO, uid } from '../utils'
 import { boardBgKey, legacyBgKey } from '../boardBackgrounds'
 import { touch } from './helpers'
+import { defaultLabels } from '../labels'
+import type { BoardData, BoardLabel, ID } from '../types'
 import type { StoreCtx } from './context'
 import type { BoardActions } from './types'
 
@@ -12,6 +14,40 @@ export function boardsActions(ctx: StoreCtx): BoardActions {
   return {
     boards: visibleBoards,
     allBoards: (data.boards ?? []).filter((b) => !b.deleted),
+    saveBoardLabel: (boardId, label) =>
+      engine.update((d) => {
+        const b = d.boards?.find((x) => x.id === boardId && !x.deleted)
+        if (!b) return
+        const list = b.labels ?? defaultLabels(boardId)
+        const i = list.findIndex((l) => l.id === label.id)
+        b.labels = i >= 0 ? list.map((l, k) => (k === i ? { ...label } : l)) : [...list, { ...label }]
+        touch(b)
+      }),
+    removeBoardLabel: (boardId, labelId) =>
+      engine.update((d) => {
+        const b = d.boards?.find((x) => x.id === boardId && !x.deleted)
+        if (!b) return
+        b.labels = (b.labels ?? defaultLabels(boardId)).filter((l) => l.id !== labelId)
+        touch(b)
+        for (const c of Object.values(d.cards)) {
+          if (c.boardId === boardId && c.labelIds?.includes(labelId)) {
+            c.labelIds = c.labelIds.filter((x) => x !== labelId)
+            if (!c.labelIds.length) delete c.labelIds
+            touch(c)
+          }
+        }
+      }),
+    toggleCardLabel: (cardId, labelId) =>
+      engine.update((d) => {
+        const c = d.cards[cardId]
+        if (!c || c.deleted) return
+        ensureLabels(d, c.boardId)
+        const has = c.labelIds?.includes(labelId)
+        const next = has ? c.labelIds!.filter((x) => x !== labelId) : [...(c.labelIds ?? []), labelId]
+        if (next.length) c.labelIds = next
+        else delete c.labelIds
+        touch(c)
+      }),
     addBoard: (init) => {
       const ts = nowISO()
       const id = uid()
@@ -41,6 +77,7 @@ export function boardsActions(ctx: StoreCtx): BoardActions {
           if (patch.icon) b.icon = patch.icon
           else delete b.icon
         }
+        if (patch.labels !== undefined) b.labels = patch.labels
         if (patch.automations !== undefined) {
           if (patch.automations.length) b.automations = patch.automations
           else delete b.automations
@@ -63,6 +100,7 @@ export function boardsActions(ctx: StoreCtx): BoardActions {
           name: `${src.name} (копия)`,
           ...(src.icon ? { icon: src.icon } : {}),
           ...(src.memberIds?.length ? { memberIds: [...src.memberIds] } : {}),
+          ...(src.labels?.length ? { labels: src.labels.map((l) => ({ ...l })) } : {}),
           ...(identity ? { createdBy: identity.id } : {}),
           createdAt: ts,
           updatedAt: ts,
@@ -128,4 +166,15 @@ export function boardsActions(ctx: StoreCtx): BoardActions {
       }),
     tagOf: (card) => visibleBoards.find((b) => b.id === card.boardId),
   }
+}
+
+/** Стандартные метки доски сохраняются в данные при первом использовании */
+function ensureLabels(d: BoardData, boardId: ID): BoardLabel[] | undefined {
+  const b = d.boards?.find((x) => x.id === boardId && !x.deleted)
+  if (!b) return undefined
+  if (!b.labels) {
+    b.labels = defaultLabels(boardId)
+    touch(b)
+  }
+  return b.labels
 }

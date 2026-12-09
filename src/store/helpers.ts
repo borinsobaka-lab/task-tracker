@@ -2,6 +2,7 @@
 
 import type { Attachment, Comment, ID, Member } from '../types'
 import { nowISO, uid } from '../utils'
+import { mdToPlain } from '../markdownText'
 import { SyncEngine } from './syncEngine'
 
 /** Удаление файлов вложений в хранилище (в фоне; ошибки — только в консоль). */
@@ -16,13 +17,17 @@ export function touch(e: { updatedAt: string }): void {
 }
 
 /** Комментарий от текущего участника — в конец списка (задачи). */
-export function pushComment(target: { comments?: Comment[] }, html: string, identity: Member | null): void {
+export function pushComment(target: { comments?: Comment[] }, html: string, identity: Member | null, replyToId?: ID): void {
   const ts = nowISO()
+  const orig = replyToId ? target.comments?.find((x) => x.id === replyToId && !x.deleted) : undefined
   const comment: Comment = {
     id: uid(),
     ...(identity ? { authorId: identity.id } : {}),
     authorName: identity?.name ?? 'Аноним',
     md: html,
+    ...(orig
+      ? { replyTo: { id: orig.id, ...(orig.authorId ? { authorId: orig.authorId } : {}), authorName: orig.authorName, excerpt: mdToPlain(orig.md ?? orig.html ?? '', 120) } }
+      : {}),
     createdAt: ts,
     updatedAt: ts,
   }

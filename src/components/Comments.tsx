@@ -1,92 +1,256 @@
-// Комментарии к задаче: панель со списком (автор, аватар, дата-время, текст с
-// форматированием), формой добавления и правкой/удалением своих. Контекст
-// «прочитанного» — в commentsSeen.tsx.
+// Комментарии и события задачи (как в Trello): одна лента, новые сверху —
+// комментарии на белых плашках (ответить на чужой, изменить/удалить свой) и
+// компактная история действий. Контекст «прочитанного» — в commentsSeen.tsx.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { useBoard } from '../store'
-import type { Card, Comment, ID, Member } from '../types'
+import type { Card, CardEvent, Comment, ID, Member } from '../types'
 import { fmtDateTime, initials } from '../utils'
 import { renderMarkdown } from '../markdownRender'
 import { Avatar } from './Avatar'
-import { IcoComment } from '../icons'
+import { IcoComment, IcoReply } from '../icons'
 import { EditorToolbar, richTextExtensions } from './RichTextEditor'
 import { liveComments, useCommentsSeen } from './commentsSeen'
 import { Button } from '../ui'
 import { mentionExtension } from './mention'
 import { editorMarkdown, markdownExtension, taskListExtensions, toMarkdownValue } from './markdownKit'
 
-// ---------- Панель комментариев ----------
+// ---------- Панель «Комментарии и события» ----------
 
 /** Что умеет делать с комментариями хозяин списка (задача) */
 interface CommentsApi {
-  add: (html: string) => void
-  update: (commentId: ID, html: string) => void
+  add: (md: string, replyToId?: ID) => void
+  update: (commentId: ID, md: string) => void
   remove: (commentId: ID) => void
 }
 
-export function CommentsPanel({ card }: { card: Card }) {
-  const store = useBoard()
-  return (
-    <CommentsThread
-      ownerId={card.id}
-      comments={card.comments}
-      api={{
-        add: (html) => store.addComment(card.id, html),
-        update: (id, html) => store.updateComment(card.id, id, html),
-        remove: (id) => store.removeComment(card.id, id),
-      }}
-    />
-  )
-}
+const DETAILS_KEY = 'tt.cardDetails'
 
-function CommentsThread({
-  ownerId,
-  comments: all,
-  api,
-  placeholder = 'Пока нет комментариев. Напишите первый.',
-}: {
-  ownerId: ID
-  comments: Comment[] | undefined
-  api: CommentsApi
-  placeholder?: string
-}) {
+export function CommentsPanel({ card }: { card: Card }) {
   const store = useBoard()
   const { markSeen } = useCommentsSeen()
   const myId = store.identity?.id ?? null
+  const [details, setDetails] = useState(() => localStorage.getItem(DETAILS_KEY) !== '0')
+  const [replyTo, setReplyTo] = useState<Comment | null>(null)
+  const composerRef = useRef<HTMLDivElement>(null)
 
-  const comments = useMemo(
-    () => liveComments({ comments: all }).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [all],
-  )
+  const api: CommentsApi = {
+    add: (md, replyToId) => store.addComment(card.id, md, replyToId),
+    update: (id, md) => store.updateComment(card.id, id, md),
+    remove: (id) => store.removeComment(card.id, id),
+  }
+
+  // Комментарии и (если включено) история — одной лентой, новые сверху
+  const feed = useMemo(() => {
+    const items: FeedItem[] = liveComments(card).map((c) => ({ type: 'comment', at: c.createdAt, comment: c }))
+    if (details) for (const e of card.history ?? []) items.push({ type: 'event', at: e.at, event: e })
+    return items.sort((x, y) => y.at.localeCompare(x.at))
+  }, [card, details])
 
   // Открыли панель / появились новые комментарии — считаем прочитанными здесь
   useEffect(() => {
-    markSeen(ownerId)
-  }, [ownerId, all, markSeen])
+    markSeen(card.id)
+  }, [card.id, card.comments, markSeen])
+
+  const toggleDetails = () => {
+    localStorage.setItem(DETAILS_KEY, details ? '0' : '1')
+    setDetails(!details)
+  }
+
+  const reply = (c: Comment) => {
+    setReplyTo(c)
+    composerRef.current?.scrollIntoView({ block: 'nearest' })
+  }
 
   return (
     <aside className="cm-comments">
       <div className="cm-comments-head">
-        <span className="field-label"><span className="inline-ico" aria-hidden><IcoComment size={14} /></span>Комментарии{comments.length ? ` · ${comments.length}` : ''}</span>
+        <span className="field-label">
+          <span className="inline-ico" aria-hidden><IcoComment size={16} /></span>Комментарии и события
+        </span>
+        <Button size="sm" onClick={toggleDetails}>
+          {details ? 'Скрыть подробности' : 'Показать подробности'}
+        </Button>
       </div>
-      <CommentComposer onSubmit={api.add} />
+      <div ref={composerRef}>
+        <NewComment
+          replyTo={replyTo}
+          members={store.members}
+          onCancelReply={() => setReplyTo(null)}
+          onSubmit={(md) => {
+            api.add(md, replyTo?.id)
+            setReplyTo(null)
+          }}
+        />
+      </div>
       <div className="comment-list">
-        {comments.length === 0 ? (
-          <div className="muted comment-empty">{placeholder}</div>
+        {feed.length === 0 ? (
+          <div className="muted comment-empty">Пока нет комментариев. Напишите первый.</div>
         ) : (
-          comments.map((c) => (
-            <CommentItem
-              key={c.id}
-              comment={c}
-              api={api}
-              members={store.members}
-              isMine={!!myId && c.authorId === myId}
-            />
-          ))
+          feed.map((it) =>
+            it.type === 'comment' ? (
+              <CommentItem
+                key={it.comment.id}
+                comment={it.comment}
+                api={api}
+                members={store.members}
+                isMine={!!myId && it.comment.authorId === myId}
+                onReply={() => reply(it.comment)}
+              />
+            ) : (
+              <EventItem key={it.event.id} event={it.event} card={card} members={store.members} />
+            ),
+          )
         )}
       </div>
     </aside>
+  )
+}
+
+type FeedItem = { type: 'comment'; at: string; comment: Comment } | { type: 'event'; at: string; event: CardEvent }
+
+/** «только что», «5 минут назад», «2 часа назад», дальше — дата и время */
+export function relTime(iso: string, now = Date.now()): string {
+  const diff = Math.max(0, now - Date.parse(iso))
+  const min = Math.floor(diff / 60000)
+  if (min < 1) return 'только что'
+  if (min < 60) return `${min} ${plural(min, 'минуту', 'минуты', 'минут')} назад`
+  const h = Math.floor(min / 60)
+  if (h < 6) return `${h} ${plural(h, 'час', 'часа', 'часов')} назад`
+  return fmtDateTime(new Date(iso))
+}
+
+function plural(n: number, one: string, few: string, many: string): string {
+  const m10 = n % 10
+  const m100 = n % 100
+  if (m10 === 1 && m100 !== 11) return one
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few
+  return many
+}
+
+function PersonAvatar({ member, name, size }: { member?: Member; name: string; size?: 'sm' }) {
+  return member ? (
+    <Avatar member={member} size={size} />
+  ) : (
+    <span className={'avatar' + (size ? ' ' + size : '')} style={{ background: 'var(--text-faint)' }}>
+      {initials(name)}
+    </span>
+  )
+}
+
+// ---------- Запись истории ----------
+
+function EventItem({ event, card, members }: { event: CardEvent; card: Card; members: Member[] }) {
+  const actor = event.actorId ? members.find((m) => m.id === event.actorId) : undefined
+  const who = event.memberId ? members.find((m) => m.id === event.memberId) : undefined
+  return (
+    <div className="card-event">
+      <div className="card-event-avatar">
+        <PersonAvatar member={actor} name={actor?.name ?? '?'} size="sm" />
+      </div>
+      <div className="card-event-body">
+        <div className="card-event-text">
+          <b>{actor?.name ?? 'Кто-то'}</b> {eventText(event, card, who?.name)}
+        </div>
+        <time className="card-event-time" dateTime={event.at} title={fmtDateTime(new Date(event.at))}>
+          {relTime(event.at)}
+        </time>
+      </div>
+    </div>
+  )
+}
+
+function eventText(e: CardEvent, card: Card, memberName?: string): string {
+  const meeting = card.kind === 'meeting'
+  const t = e.text
+  switch (e.kind) {
+    case 'created':
+      return meeting ? 'создал(а) встречу' : t ? `добавил(а) эту карточку в список «${t}»` : 'создал(а) эту карточку'
+    case 'stage': {
+      const [from, to] = (t ?? '').split(' → ')
+      return `переместил(а) эту карточку из списка «${from}» в список «${to}»`
+    }
+    case 'board': {
+      const [from, to] = (t ?? '').split(' → ')
+      return `перенёс(ла) эту карточку с доски «${from}» на доску «${to}»`
+    }
+    case 'done':
+      return 'отметил(а) эту карточку как выполненную'
+    case 'undone':
+      return 'снял(а) с карточки отметку «выполнено»'
+    case 'joined':
+      return 'присоединился(-лась) к этой карточке'
+    case 'left':
+      return 'покинул(а) эту карточку'
+    case 'assigned':
+      return `добавил(а) участника ${memberName ?? ''} к этой карточке`
+    case 'unassigned':
+      return `удалил(а) участника ${memberName ?? ''} из этой карточки`
+    case 'date':
+      return t ? `установил(а) этой карточке срок ${t}` : 'убрал(а) срок карточки'
+    case 'title':
+      return `переименовал(а) карточку в «${t ?? ''}»`
+    case 'description':
+      return 'изменил(а) описание карточки'
+    case 'labels':
+      return 'изменил(а) метки карточки'
+    case 'attachment':
+      return `прикрепил(а) к этой карточке вложение ${t ?? ''}`
+    case 'kind':
+      return t === 'meeting' ? 'сделал(а) карточку встречей' : t === 'block' ? 'сделал(а) карточку блоком времени' : 'сделал(а) карточку задачей'
+  }
+}
+
+// ---------- Новый комментарий: свёрнутое поле, по клику — редактор ----------
+
+function NewComment({
+  replyTo,
+  members,
+  onSubmit,
+  onCancelReply,
+}: {
+  replyTo: Comment | null
+  members: Member[]
+  onSubmit: (md: string) => void
+  onCancelReply: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const expanded = open || !!replyTo
+  if (!expanded) {
+    return (
+      <button type="button" className="comment-placeholder" onClick={() => setOpen(true)}>
+        Напишите комментарий…
+      </button>
+    )
+  }
+  const replyAuthor = replyTo?.authorId ? members.find((m) => m.id === replyTo.authorId)?.name : undefined
+  return (
+    <div className="comment-new">
+      {replyTo && (
+        <div className="comment-reply-to">
+          <IcoReply size={14} />
+          <span>
+            Ответ для <b>{replyAuthor ?? replyTo.authorName}</b>
+          </span>
+          <button type="button" className="comment-action" onClick={onCancelReply}>
+            Отмена
+          </button>
+        </div>
+      )}
+      <CommentComposer
+        key={replyTo?.id ?? 'new'}
+        autoFocus
+        onSubmit={(md) => {
+          onSubmit(md)
+          setOpen(false)
+        }}
+        onCancel={() => {
+          setOpen(false)
+          onCancelReply()
+        }}
+      />
+    </div>
   )
 }
 
@@ -97,17 +261,19 @@ function CommentItem({
   api,
   members,
   isMine,
+  onReply,
 }: {
   comment: Comment
   api: CommentsApi
   members: Member[]
   isMine: boolean
+  onReply: () => void
 }) {
   const [editing, setEditing] = useState(false)
   const author = comment.authorId ? members.find((m) => m.id === comment.authorId) : undefined
   const text = commentText(comment)
   const html = useMemo(() => renderMarkdown(text), [text])
-  const when = fmtDateTime(new Date(comment.createdAt))
+  const replyAuthor = comment.replyTo?.authorId ? members.find((m) => m.id === comment.replyTo!.authorId)?.name : undefined
 
   const remove = () => {
     if (confirm('Удалить комментарий?')) api.remove(comment.id)
@@ -116,21 +282,15 @@ function CommentItem({
   return (
     <div className="comment">
       <div className="comment-avatar">
-        {author ? (
-          <Avatar member={author} size="sm" />
-        ) : (
-          <span className="avatar sm" style={{ background: 'var(--text-faint)' }}>
-            {initials(comment.authorName)}
-          </span>
-        )}
+        <PersonAvatar member={author} name={comment.authorName} />
       </div>
       <div className="comment-body">
         <div className="comment-head">
           <span className="comment-author">{author?.name ?? comment.authorName}</span>
-          <span className="comment-time">
-            {when}
-            {comment.editedAt ? ' · изменён' : ''}
-          </span>
+          <time className="comment-time" dateTime={comment.createdAt} title={fmtDateTime(new Date(comment.createdAt))}>
+            {relTime(comment.createdAt)}
+            {comment.editedAt ? ' (изменён)' : ''}
+          </time>
         </div>
         {editing ? (
           <CommentComposer
@@ -145,17 +305,34 @@ function CommentItem({
           />
         ) : (
           <>
-            <div className="comment-content rte-content" dangerouslySetInnerHTML={{ __html: html }} />
-            {isMine && (
-              <div className="comment-actions">
-                <button type="button" className="comment-action" onClick={() => setEditing(true)}>
-                  Изменить
+            <div className="comment-bubble">
+              {comment.replyTo && (
+                <div className="comment-quote">
+                  <span className="comment-quote-author">
+                    <IcoReply size={12} /> {replyAuthor ?? comment.replyTo.authorName}
+                  </span>
+                  <span className="comment-quote-text">{comment.replyTo.excerpt}</span>
+                </div>
+              )}
+              <div className="comment-content rte-content" dangerouslySetInnerHTML={{ __html: html }} />
+            </div>
+            <div className="comment-actions">
+              {!isMine && (
+                <button type="button" className="comment-action" onClick={onReply}>
+                  Ответить
                 </button>
-                <button type="button" className="comment-action danger" onClick={remove}>
-                  Удалить
-                </button>
-              </div>
-            )}
+              )}
+              {isMine && (
+                <>
+                  <button type="button" className="comment-action" onClick={() => setEditing(true)}>
+                    Изменить
+                  </button>
+                  <button type="button" className="comment-action danger" onClick={remove}>
+                    Удалить
+                  </button>
+                </>
+              )}
+            </div>
           </>
         )}
       </div>

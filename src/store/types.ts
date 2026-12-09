@@ -1,6 +1,6 @@
 // Публичный интерфейс хранилища, разбитый по сущностям.
 
-import type { AppNotification, Attachment, AutomationRule, BoardData, Card, CardKind, ChecklistItem, Column, CustomBoard, ID, Member, Mirror, Note, RecurrenceRule, Series } from '../types'
+import type { AppNotification, Attachment, AutomationRule, BoardData, BoardLabel, Card, CardKind, ChecklistItem, Column, CustomBoard, ID, Member, Mirror, Note, RecurrenceRule, Series } from '../types'
 import type { SyncStatus } from './syncEngine'
 
 export interface SeriesInput {
@@ -64,9 +64,15 @@ export interface BoardActions {
   boards: CustomBoard[]
   /** Все доски без фильтра доступа — для настроек владельца */
   allBoards: CustomBoard[]
+  /** Создать или изменить метку доски */
+  saveBoardLabel(boardId: ID, label: BoardLabel): void
+  /** Удалить метку доски (и снять её с задач) */
+  removeBoardLabel(boardId: ID, labelId: ID): void
+  /** Поставить/снять метку задаче */
+  toggleCardLabel(cardId: ID, labelId: ID): void
   /** Создать доску с этапами по умолчанию (создатель — текущий участник); возвращает её id */
   addBoard(init: { name: string; icon?: string; memberIds: ID[] }): ID
-  updateBoard(id: ID, patch: { name?: string; icon?: string | undefined; memberIds?: ID[]; automations?: AutomationRule[] }): void
+  updateBoard(id: ID, patch: { name?: string; icon?: string | undefined; memberIds?: ID[]; automations?: AutomationRule[]; labels?: BoardLabel[] }): void
   /** Копия доски: этапы, фон, иконка и участники; название с припиской «копия»; без задач. Возвращает id */
   duplicateBoard(id: ID): ID | undefined
   /** Удалить доску вместе с её колонками и задачами */
@@ -98,6 +104,8 @@ export interface ColumnActions {
 export interface CardActions {
   /** Новая карточка в колонке (доска — доска колонки) */
   addCard(columnId: ID, title: string): ID
+  /** Копия задачи рядом с исходной (без комментариев, вложений и истории). Возвращает id копии. */
+  copyCard(id: ID): ID | undefined
   updateCard(id: ID, patch: Partial<Omit<Card, 'id' | 'createdAt' | 'updatedAt' | 'attachments'>>): void
   deleteCard(id: ID): void
   moveCard(id: ID, toColumnId: ID, toIndex: number): void
@@ -108,7 +116,8 @@ export interface CardActions {
   addChecklistItem(cardId: ID, text: string): void
   updateChecklistItem(cardId: ID, itemId: ID, patch: Partial<ChecklistItem>): void
   removeChecklistItem(cardId: ID, itemId: ID): void
-  addComment(cardId: ID, html: string): void
+  /** replyToId — ответ на комментарий: автору придёт уведомление */
+  addComment(cardId: ID, html: string, replyToId?: ID): void
   updateComment(cardId: ID, commentId: ID, html: string): void
   removeComment(cardId: ID, commentId: ID): void
   scheduleCard(id: ID, date: string | null, start?: string | null, durationMin?: number): void

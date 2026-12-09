@@ -1,25 +1,27 @@
-// Шапка окна задачи: этап, тип (задача/встреча/блок), крестик,
-// отметка «выполнено», название и ряд кнопок «Участники / Даты / Чек-лист / Вложение»
+// Окно задачи: закреплённая шапка (доска, этап, тип, крестик) и начало левой
+// колонки — отметка «выполнено», название и ряд кнопок «Участники / Метки / Даты / …»
 
 import { useEffect, useRef, useState } from 'react'
 import type { ComponentType } from 'react'
 import { useBoard } from '../../store'
 import type { Card, CardKind } from '../../types'
 import type { IconProps } from '../../icons'
-import { IcoCheck, IcoChecklist, IcoClock, IcoMeeting, IcoPaperclip, IcoRecurring, IcoTimeBlock, IcoUserPlus } from '../../icons'
-import { CloseButton } from '../../ui'
+import { IcoCheck, IcoChecklist, IcoChevronDown, IcoClock, IcoLabel, IcoMeeting, IcoPaperclip, IcoRecurring, IcoTimeBlock, IcoUserPlus } from '../../icons'
+import { CloseButton, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../../ui'
+import { BoardAvatar } from '../Avatar'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { shownTitle, TITLE_DEBOUNCE_MS } from './cardUtils'
 
 export type CardActions = {
   onMembers: () => void
+  onLabels: () => void
   onDates: () => void
   onChecklist: () => void
   onAttach: () => void
 }
 
-export function CardHeader({ card, onClose, actions }: { card: Card; onClose: () => void; actions: CardActions }) {
-  const store = useBoard()
+/** Закреплённая шапка окна: доска (как в Trello — слева), этап, тип и крестик */
+export function CardTopBar({ card, onClose }: { card: Card; onClose: () => void }) {
   const isMeeting = card.kind === 'meeting'
   const isBlock = card.kind === 'block'
   const isTask = !isMeeting && !isBlock
@@ -29,6 +31,7 @@ export function CardHeader({ card, onClose, actions }: { card: Card; onClose: ()
     <header className="cm-header">
       <div className="cm-header-top">
         <div className="cm-header-top-left">
+          {!isBlock && <BoardChip card={card} />}
           {isTask && !isRecurring && <StageSelect card={card} />}
           {isRecurring ? (
             <span className="cm-recur-label">
@@ -40,6 +43,19 @@ export function CardHeader({ card, onClose, actions }: { card: Card; onClose: ()
         </div>
         <CloseButton onClick={onClose} />
       </div>
+    </header>
+  )
+}
+
+/** Начало левой колонки: отметка «выполнено», название и кнопки «Участники / Метки / Даты / …» */
+export function CardTitleBlock({ card, actions }: { card: Card; actions: CardActions }) {
+  const store = useBoard()
+  const isMeeting = card.kind === 'meeting'
+  const isBlock = card.kind === 'block'
+  const isTask = !isMeeting && !isBlock
+
+  return (
+    <div className="cm-title-block">
       <div className="cm-header-title-row">
         {/* Встречи и блоки не отмечают выполненными — они просто проходят по времени */}
         {isTask && (
@@ -61,12 +77,56 @@ export function CardHeader({ card, onClose, actions }: { card: Card; onClose: ()
       {!isBlock && (
         <div className="cm-actions">
           <ActionButton icon={IcoUserPlus} onClick={actions.onMembers}>Участники</ActionButton>
+          {isTask && <ActionButton icon={IcoLabel} onClick={actions.onLabels}>Метки</ActionButton>}
           <ActionButton icon={IcoClock} onClick={actions.onDates}>Даты</ActionButton>
           {isTask && <ActionButton icon={IcoChecklist} onClick={actions.onChecklist}>Чек-лист</ActionButton>}
           {isTask && <ActionButton icon={IcoPaperclip} onClick={actions.onAttach}>Вложение</ActionButton>}
         </div>
       )}
-    </header>
+    </div>
+  )
+}
+
+/** Доска задачи — кнопка в левом верхнем углу; в меню можно перенести задачу на другую доску */
+function BoardChip({ card }: { card: Card }) {
+  const store = useBoard()
+  const pop = useAnchoredPopover(260)
+  const board = store.allBoards.find((b) => b.id === card.boardId)
+  const canMove = store.boards.length > 1
+  return (
+    <>
+      <button
+        ref={pop.anchorRef}
+        type="button"
+        className="cm-board-chip"
+        title={canMove ? 'Перенести на другую доску' : 'Доска'}
+        onClick={canMove ? pop.toggle : undefined}
+        aria-haspopup={canMove ? 'menu' : undefined}
+      >
+        {board && <BoardAvatar board={board} size="xs" />}
+        <span className="cm-board-chip-name">{board?.name || 'Доска'}</span>
+        {canMove && <IcoChevronDown size={14} />}
+      </button>
+      {pop.pos && (
+        <Popover ref={pop.panelRef} pos={pop.pos} className="cm-board-pop">
+          <PopoverLabel>Перенести на доску</PopoverLabel>
+          {store.boards.map((b) => (
+            <PopoverRow
+              key={b.id}
+              role="menuitemradio"
+              active={b.id === card.boardId}
+              leading={<BoardAvatar board={b} size="xs" />}
+              onClick={() => {
+                store.moveCardToBoard(card.id, b.id)
+                pop.close()
+              }}
+            >
+              {b.name || 'Доска'}
+            </PopoverRow>
+          ))}
+        </Popover>
+      )}
+    </>
   )
 }
 
