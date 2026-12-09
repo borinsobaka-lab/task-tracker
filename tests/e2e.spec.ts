@@ -31,9 +31,9 @@ test('создание карточки и открытие модалки', asy
 
   await page.getByText('Позвонить клиенту').click()
   // Модалка открылась: есть заголовок карточки и кнопка удаления
-  await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeHidden()
 })
 
 test('чек-лист в карточке', async ({ page }) => {
@@ -66,7 +66,7 @@ test('назначение даты и отображение в календа�
   await page.getByText('Встреча с командой').click()
 
   // Назначаем сегодняшнюю дату со временем 14:00
-  await page.getByRole('button', { name: /Добавить дату/ }).click()
+  await page.locator('.cm-action', { hasText: 'Даты' }).click()
   const today = new Date()
   const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   await page.locator('input[type="date"]').fill(key)
@@ -159,7 +159,7 @@ test('глобальный поиск в шапке находит задачу 
 
   // Клик открывает карточку
   await result.click()
-  await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeVisible()
 })
 
 test('таймлайн календаря: хронология с закреплением просроченных', async ({ page }) => {
@@ -169,7 +169,7 @@ test('таймлайн календаря: хронология с закреп�
   await page.locator('textarea').first().fill('Задача таймлайна')
   await page.keyboard.press('Enter')
   await page.getByText('Задача таймлайна').click()
-  await page.getByRole('button', { name: /Добавить дату/ }).click()
+  await page.locator('.cm-action', { hasText: 'Даты' }).click()
   const today = new Date()
   const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   await page.locator('input[type="date"]').fill(key)
@@ -195,7 +195,7 @@ test('крупная кнопка закрытия модалки работае
 
   await expect(page.locator('.modal-close')).toBeVisible()
   await page.locator('.modal-close').click()
-  await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeHidden()
 })
 
 test('конфетти: кнопка «Готово» в модалке запускает анимацию', async ({ page }) => {
@@ -224,7 +224,7 @@ test('конфетти: чекбокс в календаре запускает 
   await page.locator('textarea').first().fill('Задача на сегодня')
   await page.keyboard.press('Enter')
   await page.getByText('Задача на сегодня').click()
-  await page.getByRole('button', { name: /Добавить дату/ }).click()
+  await page.locator('.cm-action', { hasText: 'Даты' }).click()
   const today = new Date()
   const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   await page.locator('input[type="date"]').fill(key)
@@ -331,7 +331,7 @@ test('десктоп: кнопка «Создать» в шапке открыв
   await expect(fab).toHaveAttribute('aria-label', 'Создать задачу')
   await fab.click()
   // Открылась модалка создания задачи
-  await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeVisible()
 })
 
 test('Trello-вид: панель разделов снизу не меняет ширину, цвет этапа', async ({ page }) => {
@@ -365,9 +365,9 @@ test('пустой черновик от «+» не сохраняется, а �
   await createIdentity(page)
   // Открываем новую задачу и закрываем, ничего не введя — пустышка не остаётся
   await page.locator('.fab').click()
-  await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeVisible()
   await page.locator('.modal-close').click()
-  await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeHidden()
   await page.waitForTimeout(200) // отложенная проверка пустоты черновика
   await expect(page.locator('.board-card')).toHaveCount(0)
 
@@ -402,7 +402,7 @@ test('мобильная карточка задачи — на весь экр�
   await page.locator('textarea').first().fill('Задача-экран')
   await page.keyboard.press('Enter')
   await page.getByText('Задача-экран').click()
-  await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeVisible()
   // Как в Trello: окно задачи занимает весь экран, полоски-грабера нет
   const rect = async () => {
     const b = await page.locator('.modal.cm').boundingBox()
@@ -413,7 +413,7 @@ test('мобильная карточка задачи — на весь экр�
   // Смысловые блоки разделены серыми полосами
   expect(await page.locator('.cm-main > .cm-section').first().evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('8px')
   await page.locator('.modal-close').click()
-  await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeHidden()
 })
 
 test('мобильный календарь запоминает свёрнутую панель «Без даты»', async ({ page }) => {
@@ -649,7 +649,7 @@ test('вложения задачи: несколько файлов сразу,
   expect((await download).suggestedFilename()).toBe('photo.png')
   await page.keyboard.press('Escape')
   await expect(page.locator('.note-viewer')).toBeHidden()
-  await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeVisible()
 
   // Удаляем два файла подряд — они не возвращаются ни сразу, ни после перезагрузки
   page.on('dialog', (d) => d.accept())
@@ -1277,7 +1277,7 @@ test('календарь: будущие повторения регулярно
   await expect(projected).toHaveCount(7)
   // Клик открывает текущий экземпляр задачи
   await projected.first().click()
-  await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeVisible()
 })
 
 test('повтор: правка времени не стирает описание и чек-лист, заполненные в календаре', async ({ page }) => {
@@ -1515,7 +1515,7 @@ test('уведомления: события задачи и @-упоминан�
 
   // Клик по превью открывает задачу и отмечает уведомления задачи прочитанными
   await group.locator('.notif-card').click()
-  await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeVisible()
   await expect(page.locator('.notif-badge')).toHaveCount(0)
   await page.getByRole('dialog').locator('.modal-close').click()
   await expect(page.locator('.card-badge.notif')).toHaveCount(0)
@@ -1730,4 +1730,64 @@ test('отметка «выполнено» на карточке перенос
   await page.locator('.cm-done').click()
   await page.keyboard.press('Escape')
   await expect(page.locator('.board-col', { hasText: 'Нужно сделать' }).locator('.board-card', { hasText: 'Отмечаемая' })).toBeVisible()
+})
+
+test('автоматизация: выполнил зеркало — задача в «Готово» на своей доске; вернули в работу — зеркало в указанный этап', async ({ page }) => {
+  await seedBoards(page, ['Моя', 'Альфа'], [['c0', 'Задача на возврат', 1, 'boris']])
+  await page.getByRole('button', { name: 'Настроить доску' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Настройки доски' })
+  await dlg.getByRole('tab', { name: /Автоматизация/ }).click()
+  await dlg.getByRole('button', { name: 'Добавить правило' }).click()
+  // Вернули «В работу» на исходной доске → у меня в «Нужно сделать»
+  await dlg.getByRole('region', { name: 'Правило 1' }).getByLabel('Этап этой доски').nth(1).selectOption({ label: 'Нужно сделать' })
+  await dlg.getByRole('button', { name: 'Сохранить' }).click()
+
+  const col = (title: string) => page.locator('.board-col', { has: page.locator('.board-col-title', { hasText: title }) })
+  const mirror = page.locator('.board-card.mirror', { hasText: 'Задача на возврат' })
+  await expect(col('Нужно сделать').locator('.board-card.mirror')).toBeVisible()
+
+  // Отметил выполненной на своей доске — зеркало в «Готово»
+  await mirror.hover()
+  await mirror.locator('.card-done-toggle').click()
+  await expect(col('Готово').locator('.board-card.mirror', { hasText: 'Задача на возврат' })).toBeVisible()
+
+  // На исходной доске задача тоже в «Готово»
+  await page.locator('.board-pick-btn').click()
+  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Альфа' }).click()
+  const src = col('Готово').locator('.board-card', { hasText: 'Задача на возврат' })
+  await expect(src).toBeVisible()
+
+  // Коллега вернул задачу в работу
+  await src.click()
+  await page.getByLabel('Этап', { exact: true }).selectOption({ label: 'В работе' })
+  await page.locator('.modal-close').click()
+  await expect(col('В работе').locator('.board-card', { hasText: 'Задача на возврат' })).toBeVisible()
+
+  // У меня зеркало вернулось из «Готово» в указанный этап и снова не выполнено
+  await page.locator('.board-pick-btn').click()
+  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Моя' }).click()
+  const back = col('Нужно сделать').locator('.board-card.mirror', { hasText: 'Задача на возврат' })
+  await expect(back).toBeVisible()
+  await expect(back.locator('.card-done-toggle')).not.toHaveClass(/(^|\s)on(\s|$)/)
+  await expect(col('Готово').locator('.board-card.mirror')).toHaveCount(0)
+})
+
+test('окно задачи: пустые участники, метки и срок скрыты; удаление — в меню «три точки»', async ({ page }) => {
+  await createIdentity(page)
+  await page.getByText('Добавить карточку').first().click()
+  await page.locator('textarea').first().fill('Чистая задача')
+  await page.keyboard.press('Enter')
+  await page.getByText('Чистая задача').click()
+  await expect(page.locator('.cm-meta .cm-meta-block')).toHaveCount(0)
+  await expect(page.locator('.cm-footer')).toHaveCount(0)
+  // Открыли «Участники» — блок появился; выбрали — остался
+  await page.locator('.cm-action', { hasText: 'Участники' }).click()
+  await page.locator('.cm-member-row').first().click()
+  await page.locator('.cm-title').click()
+  await expect(page.locator('.cm-meta .cm-meta-block')).toHaveCount(1)
+  // Удаление через «три точки»
+  await page.getByRole('button', { name: 'Действия с задачей' }).click()
+  page.once('dialog', (d) => d.accept())
+  await page.getByRole('menuitem', { name: 'Удалить карточку' }).click()
+  await expect(page.locator('.board-card', { hasText: 'Чистая задача' })).toHaveCount(0)
 })

@@ -9,6 +9,7 @@ import type { IconProps } from '../../icons'
 import { IcoCheck, IcoChecklist, IcoChevronDown, IcoClock, IcoLabel, IcoMeeting, IcoPaperclip, IcoRecurring, IcoTimeBlock, IcoUserPlus } from '../../icons'
 import { CloseButton, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../../ui'
 import { BoardAvatar } from '../Avatar'
+import { CardMenu } from './CardMenu'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { shownTitle, TITLE_DEBOUNCE_MS } from './cardUtils'
 
@@ -41,7 +42,11 @@ export function CardTopBar({ card, onClose }: { card: Card; onClose: () => void 
             <KindToggle card={card} />
           )}
         </div>
-        <CloseButton onClick={onClose} />
+        <div className="cm-header-top-right">
+          {/* «Три точки» — удаление задачи (раньше было кнопкой внизу окна) */}
+          <CardMenu card={card} onClose={onClose} />
+          <CloseButton onClick={onClose} />
+        </div>
       </div>
     </header>
   )

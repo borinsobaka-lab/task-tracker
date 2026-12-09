@@ -1,6 +1,6 @@
 // Окно задачи (встречи, блока времени). Собирается из блоков этой папки:
 // шапка (доска, этап, тип), название, участники, метки и срок, поля встречи, блокировки, описание, чек-лист,
-// вложения, низ с удалением и панель комментариев справа.
+// вложения и панель комментариев справа.
 // Все изменения данных — только через методы store (useBoard()).
 
 import { useEffect, useRef, useState } from 'react'
@@ -16,7 +16,6 @@ import { MeetingRecurrence, MeetingUrlSection } from './MeetingSections'
 import { BlockersSection } from './BlockersSection'
 import { CHECKLIST_INPUT_CLASS, ChecklistSection } from './ChecklistSection'
 import { AttachmentsSection, useAttachmentUploads, useFileDrop } from './AttachmentsSection'
-import { CardFooter } from './CardFooter'
 
 export function CardModal({ cardId, onClose, onOpenCard }: { cardId: ID; onClose: () => void; onOpenCard?: (id: ID) => void }) {
   const store = useBoard()
@@ -77,7 +76,9 @@ function CardModalInner({ card, onClose, onOpenCard }: { card: Card; onClose: ()
             {/* У блока участников нет — он личный */}
             {!isBlock && <MembersField card={card} open={membersOpen} setOpen={setMembersOpen} />}
             {isTask && <LabelsField card={card} open={labelsOpen} setOpen={setLabelsOpen} />}
-            <DateField card={card} open={dateOpen} setOpen={setDateOpen} />
+            {/* Блоки показываются, когда в них что-то есть или их открыли кнопкой выше;
+                у блока времени кнопок нет — время видно всегда */}
+            <DateField card={card} open={dateOpen} setOpen={setDateOpen} always={isBlock} />
           </div>
 
           {isMeeting && <MeetingUrlSection card={card} />}
@@ -92,7 +93,6 @@ function CardModalInner({ card, onClose, onOpenCard }: { card: Card; onClose: ()
           {isTask && <ChecklistSection card={card} />}
           {isTask && <AttachmentsSection card={card} uploads={uploads} onFiles={(f) => void upload(f)} fileInputRef={fileInputRef} />}
 
-          <CardFooter card={card} onClose={onClose} />
         </div>
         {isTask && <CommentsPanel card={card} />}
       </div>
