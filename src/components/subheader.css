@@ -205,3 +205,67 @@
 .subheader-board .member-filter-btn.active {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 0 0 3px #ffffff;
 }
+
+/* ---------- Шапка доски в духе Trello ----------
+   Слева — название доски крупным белым текстом со стрелкой, справа — участники
+   и прозрачные кнопки (фильтр приоритета, фон, настройки доски). */
+.subheader.subheader-board {
+  min-height: 56px;
+  padding: 8px 12px 8px 16px;
+  gap: 6px;
+}
+.subheader-board .subheader-controls {
+  display: contents;
+}
+.subheader-board .board-pick-btn {
+  order: 0;
+  height: 36px;
+  padding: 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  gap: 8px;
+  max-width: 360px;
+}
+.subheader-board .subheader-members {
+  order: 1;
+  margin-left: auto;
+  margin-right: 6px;
+}
+.subheader-board .prio-filter-btn {
+  order: 2;
+  margin-top: 0;
+}
+.subheader-board .board-bg-btn {
+  order: 3;
+}
+.subheader-board .board-pick-settings {
+  order: 4;
+}
+.subheader-board .subheader-controls .btn:not(.board-pick-btn),
+.subheader-board .subheader-controls .icon-btn {
+  height: 32px;
+  background: transparent;
+}
+.subheader-board .subheader-controls .btn:hover,
+.subheader-board .subheader-controls .icon-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+.subheader-board .member-filter-btn {
+  margin-left: -4px;
+}
+@media (max-width: 720px) {
+  .subheader-board .board-pick-btn {
+    font-size: 16px;
+  }
+}
+.subheader-board .subheader-controls .btn.board-pick-btn {
+  background: transparent;
+}
+.subheader-board .subheader-controls .btn.board-pick-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+@media (max-width: 720px) {
+  .subheader-board .subheader-members {
+    margin-left: 0;
+  }
+}

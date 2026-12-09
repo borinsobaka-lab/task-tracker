@@ -10,7 +10,7 @@ import type { Attachment, Card, CardKind, ChecklistItem, EisenhowerQuadrant, ID,
 import { fmtDayMonth, fmtFullDate, formatBytes, parseDateKey, toDateKey } from '../utils'
 import { QUADRANT_COLOR, QUADRANT_LABEL, QUADRANTS } from '../eisenhower'
 import { describeRule, ruleIsValid } from '../recurrence'
-import { IcoCalendar, IcoCheck, IcoChevronDown, IcoClose, IcoDescription, IcoFile, IcoGallery, IcoLock, IcoMeeting, IcoNone, IcoPaperclip, IcoPlus, IcoRecurring, IcoTimeBlock, IcoX } from '../icons'
+import { IcoCalendar, IcoCheck, IcoChecklist, IcoClock, IcoUserPlus, IcoChevronDown, IcoClose, IcoDescription, IcoFile, IcoGallery, IcoLock, IcoMeeting, IcoNone, IcoPaperclip, IcoPlus, IcoRecurring, IcoTimeBlock, IcoX } from '../icons'
 import { Avatar } from './Avatar'
 import { RichTextEditor } from './RichTextEditor'
 import { RecurrenceFields } from './RecurrenceFields'
@@ -715,6 +715,26 @@ function CardModalInner({
         <header className="cm-header">
           <div className="cm-header-top">
             <div className="cm-header-top-left">
+              {/* Этап — чип в левом верхнем углу, как список в карточке Trello */}
+              {isTask && !isRecurring && (
+                <label className="cm-stage-chip" title="Этап">
+                  <select
+                    className="cm-col-select"
+                    aria-label="Этап"
+                    value={card.columnId}
+                    onChange={(e) => {
+                      const colId = e.target.value
+                      if (colId !== card.columnId) store.moveCard(card.id, colId, store.cardsInColumn(colId).length)
+                    }}
+                  >
+                    {store.columnsOf(card.boardId).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {isRecurring ? (
                 <span className="cm-recur-label"><span className="inline-ico"><IcoRecurring size={14} /></span>Повторяется</span>
               ) : (
@@ -800,27 +820,33 @@ function CardModalInner({
                 <span className="cm-subline muted">Встреча — видна только в календаре</span>
               ) : isBlock ? (
                 <span className="cm-subline muted">Блок времени — виден только вам и только в календаре</span>
-              ) : (
-                <label className="cm-subline">
-                  на этапе{' '}
-                  <select
-                    className="cm-col-select"
-                    value={card.columnId}
-                    onChange={(e) => {
-                      const colId = e.target.value
-                      if (colId !== card.columnId) store.moveCard(card.id, colId, store.cardsInColumn(colId).length)
-                    }}
-                  >
-                    {store.columnsOf(card.boardId).map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+              ) : null}
             </div>
           </div>
+          {!isBlock && (
+            <div className="cm-actions">
+              <button type="button" className="cm-action" onClick={() => setMembersOpen(true)}>
+                <IcoUserPlus size={15} /> Участники
+              </button>
+              <button type="button" className="cm-action" onClick={() => openDatePopover()}>
+                <IcoClock size={15} /> Даты
+              </button>
+              {isTask && (
+                <button
+                  type="button"
+                  className="cm-action"
+                  onClick={(e) => e.currentTarget.closest('.cm')?.querySelector<HTMLInputElement>('.cm-check-add')?.focus()}
+                >
+                  <IcoChecklist size={15} /> Чек-лист
+                </button>
+              )}
+              {isTask && (
+                <button type="button" className="cm-action" onClick={() => fileInputRef.current?.click()}>
+                  <IcoPaperclip size={15} /> Вложение
+                </button>
+              )}
+            </div>
+          )}
         </header>
 
         <div className="cm-body">
