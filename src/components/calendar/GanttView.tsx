@@ -1,9 +1,9 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { useBoard } from '../store'
-import type { Card, ID, Member } from '../types'
-import { addDays, clamp, parseDateKey, toDateKey } from '../utils'
-import { AvatarStack, BoardAvatar } from './Avatar'
-import { IcoMeeting } from '../icons'
+import { useBoard } from '../../store'
+import type { Card, ID, Member } from '../../types'
+import { addDays, clamp, parseDateKey, toDateKey } from '../../utils'
+import { AvatarStack, BoardAvatar } from '../Avatar'
+import { IcoMeeting } from '../../icons'
 import './gantt.css'
 
 /** Диаграмма Ганта: строки-задачи слева (доска + ответственный + название),

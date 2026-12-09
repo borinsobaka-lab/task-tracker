@@ -32,8 +32,8 @@ import { hasContent } from './utils'
 import './components/subheader.css'
 import './components/card/card.css'
 import './components/board/board.css'
-import './components/gantt.css'
-import './components/calendar.css'
+import './components/calendar/gantt.css'
+import './components/calendar/calendar.css'
 import './components/eisenhower.css'
 import './components/recurring.css'
 import './components/notes.css'
@@ -47,7 +47,7 @@ import './app.css'
 // старта (prefetchChunks), чтобы переходы и открытие задачи были мгновенными.
 const chunks = {
   board: () => import('./components/board/BoardView'),
-  calendar: () => import('./components/CalendarView'),
+  calendar: () => import('./components/calendar/CalendarView'),
   matrix: () => import('./components/EisenhowerView'),
   recurring: () => import('./components/RecurringView'),
   notes: () => import('./components/NotesView'),
