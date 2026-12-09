@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T20:57:40.636Z",
+  "generatedAt": "2026-12-09T21:42:48.809Z",
   "items": [
     {
       "id": "022d32c7-58d7-40f3-a693-2a303bb6ceb1",
@@ -433,6 +433,14 @@
       "date": "2026-12-10",
       "start": "01:30",
       "durationMin": 30,
+      "members": []
+    },
+    {
+      "id": "1a77317b-77b8-4edc-816b-aa93fadfe282",
+      "title": "Без названия",
+      "date": "2026-12-10",
+      "start": "02:00",
+      "durationMin": 60,
       "members": []
     },
     {
