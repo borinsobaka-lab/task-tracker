@@ -14,6 +14,8 @@ export interface CalItemCtx {
   grid: React.RefObject<HTMLDivElement>
   assigneesOf: (c: Card) => Member[]
   boardOf: (c: Card) => CustomBoard | undefined
+  /** Цвет исходной доски задачи (полоса слева) — где бы ни лежали её зеркала */
+  boardColorOf: (c: Card) => string
   isOverdue: (c: Card) => boolean
   /** Подсказка прогнозного повторения; undefined — карточка настоящая */
   projectedTitle: (c: Card, extra?: string) => string | undefined
@@ -30,10 +32,11 @@ const isTask = (c: Card): boolean => !isMeeting(c) && !isBlock(c)
 /** Классы типа карточки: встреча — чёрная, блок — штрихованный */
 const kindClass = (c: Card): string => (isMeeting(c) ? ' meeting' : isBlock(c) ? ' timeblock' : '')
 
-/** Цвета карточки: встречи — чёрные, задачи — акцентные; полоса — приоритет */
-const colorVars = (c: Card): React.CSSProperties =>
+/** Цвета карточки: встречи — чёрные, задачи — акцентные; полоса — цвет исходной доски */
+const colorVars = (c: Card, ctx: CalItemCtx): React.CSSProperties =>
   ({
     '--ev-color': isMeeting(c) ? '#111111' : 'var(--accent-strong)',
+    '--prio-color': ctx.boardColorOf(c),
   }) as React.CSSProperties
 
 const cls = (base: string, flags: Record<string, boolean>): string =>
@@ -96,7 +99,7 @@ export function CalChip({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
       <div
         className="cal-chip projected"
         data-testid="cal-projected"
-        style={colorVars(c)}
+        style={colorVars(c, ctx)}
         title={projected}
         {...projectedHandlers(c, ctx)}
       >
@@ -115,7 +118,7 @@ export function CalChip({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
         kindClass(c) +
         (isRange ? ' range' : '')
       }
-      style={colorVars(c)}
+      style={colorVars(c, ctx)}
       title={isRange ? `${c.title} (многодневная — правьте в Ганте)` : c.title}
       onPointerDown={(e) => {
         if (!isRange) ctx.drag.beginDrag(e, { kind: 'allday', cardId: c.id }, { durationMin: 60, origDate: c.date })
@@ -145,7 +148,7 @@ export function CalEvent({ ev, dayIdx, past, ctx }: { ev: LaidEvent; dayIdx: num
     height,
     left: `calc(${(ev.col * 100) / ev.cols}% + 2px)`,
     width: `calc(${100 / ev.cols}% - 5px)`,
-    ...colorVars(c),
+    ...colorVars(c, ctx),
   } as React.CSSProperties
 
   const projected = ctx.projectedTitle(c, `\n${label}`)
@@ -244,7 +247,7 @@ export function CalSideCard({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
   return (
     <div
       className={cls('cal-side-card', { done: !!c.done, 'is-dragging': dragging, armed }) + kindClass(c)}
-      style={colorVars(c)}
+      style={colorVars(c, ctx)}
       onPointerDown={(e) => ctx.drag.beginDrag(e, { kind: 'unscheduled', cardId: c.id }, { durationMin: 60 })}
       {...ctx.drag.dragEvents}
     >
