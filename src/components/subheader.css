@@ -232,3 +232,16 @@
   background: linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.35)), var(--board-bg);
   background-attachment: fixed;
 }
+/* Светлый фон доски: поля выбора и подписи панели — тёмные */
+.app-shell.bg-light .subheader-board .subheader-controls select,
+.app-shell.bg-light .subheader-board .subheader-controls .input {
+  background-color: var(--fill);
+  color: var(--text);
+}
+.app-shell.bg-light .subheader-board .subheader-controls > span,
+.app-shell.bg-light .subheader-board .subheader-controls .cal-title {
+  color: var(--text);
+}
+.app-shell.bg-light .subheader-board .member-filter-btn {
+  border-color: rgba(9, 30, 66, 0.2);
+}
