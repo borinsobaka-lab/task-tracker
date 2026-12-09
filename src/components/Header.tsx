@@ -23,8 +23,8 @@ const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
 const VIEWS: { key: ViewKind; label: string; Icon: ComponentType<IconProps>; color: string }[] = [
   { key: 'board', label: 'Доска', Icon: IcoNavBoard, color: '#3b82f6' }, // синий
   { key: 'calendar', label: 'Календарь', Icon: IcoNavCalendar, color: '#f97316' }, // оранжевый
-  { key: 'recurring', label: 'Повтор', Icon: IcoNavRecurring, color: '#22c55e' }, // зелёный
   { key: 'notes', label: 'Заметки', Icon: IcoNavNotes, color: NOTES_COLOR }, // жёлтый, как у Apple Notes
+  { key: 'recurring', label: 'Повтор', Icon: IcoNavRecurring, color: '#22c55e' }, // зелёный
 ]
 
 /** Название раздела — для шапки на телефоне и заголовка вкладки браузера */
