@@ -11,7 +11,7 @@ import { Avatar, AvatarStack, BoardAvatar } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
 import { SubHeader } from './SubHeader'
 import { matchesPriority } from '../priorityFilter'
-import { SheetGrabber } from './SheetGrabber'
+import { Modal, ModalActions, ModalHeader } from '../ui'
 import './recurring.css'
 
 // Редактор описания (TipTap) — отдельным чанком, только когда открыта форма серии
@@ -243,15 +243,8 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
   }
 
   return (
-    <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal rec-editor" role="dialog" aria-modal="true">
-        <SheetGrabber onClose={onClose} />
-        <header className="rec-editor-head">
-          <h3>{series ? 'Регулярная задача' : 'Новая регулярная задача'}</h3>
-          <button type="button" className="cm-close" onClick={onClose} title="Закрыть" aria-label="Закрыть">
-            <IcoX size={22} />
-          </button>
-        </header>
+    <Modal onClose={onClose} className="dialog rec-editor">
+        <ModalHeader title={series ? 'Регулярная задача' : 'Новая регулярная задача'} onClose={onClose} />
 
         <label className="field-label">Название</label>
         <input className="input" placeholder="Например: Планёрка" value={title} autoFocus onChange={(e) => setTitle(e.target.value)} />
@@ -404,22 +397,7 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
 
         {error && <div className="login-error" style={{ marginTop: 12 }}>{error}</div>}
 
-        <div className="rec-editor-actions">
-          {series && (
-            <button className="btn btn-danger" onClick={remove}>
-              Удалить
-            </button>
-          )}
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-            <button className="btn" onClick={onClose}>
-              Отмена
-            </button>
-            <button className="btn btn-primary" onClick={save}>
-              Сохранить
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+        <ModalActions onDelete={series ? remove : undefined} onCancel={onClose} onSave={save} />
+    </Modal>
   )
 }

@@ -92,86 +92,10 @@
   flex-shrink: 0;
 }
 
-/* Меню этапа — всплывающее окно как «Действия со списком» в Trello */
-
+/* Меню этапа — общее .menu (components.css) + палитра цвета */
 .col-menu-wrap {
   position: relative;
   flex-shrink: 0;
-}
-
-.col-menu-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-}
-
-.col-menu {
-  position: absolute;
-  left: 0;
-  top: calc(100% + 6px);
-  z-index: 31;
-  width: 304px;
-  max-height: calc(100vh - 160px);
-  overflow-y: auto;
-  background: var(--surface);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-md);
-  padding: 4px 12px 12px;
-  color: var(--text);
-}
-.col-menu-head {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 40px;
-  margin-bottom: 4px;
-}
-.col-menu-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-soft);
-}
-.col-menu-head .col-menu-close {
-  position: absolute;
-  right: -4px;
-  top: 4px;
-  width: 32px;
-  height: 32px;
-}
-
-.col-menu-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-soft);
-  padding: 8px 0 6px;
-}
-
-.col-menu-item {
-  display: block;
-  width: calc(100% + 24px);
-  margin: 0 -12px;
-  text-align: left;
-  padding: 6px 12px;
-  border: none;
-  background: none;
-  cursor: pointer;
-  font-size: 14px;
-  color: var(--text);
-}
-.col-menu-item:hover {
-  background: var(--fill-subtle);
-}
-.col-menu-sep {
-  height: 1px;
-  background: var(--border);
-  margin: 8px 0;
-}
-.col-menu-item.danger {
-  color: var(--danger);
-}
-.col-menu-item.danger:hover {
-  background: var(--danger-soft);
 }
 
 /* Палитра цвета этапа: 2 ряда по 5 прямоугольников */
@@ -214,7 +138,7 @@
   cursor: pointer;
 }
 .col-color-none:hover:not(:disabled) {
-  background: rgba(9, 30, 66, 0.12);
+  background: var(--fill-strong);
 }
 .col-color-none:disabled {
   opacity: 0.55;
@@ -620,65 +544,6 @@
 .board-pick-settings {
   flex-shrink: 0;
 }
-.board-pick-pop {
-  position: fixed;
-  color: var(--text);
-  z-index: 60;
-  width: 260px;
-  max-height: min(420px, calc(100vh - 120px));
-  overflow-y: auto;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-lg);
-  padding: 4px;
-}
-.board-pick-label-sep {
-  padding: 8px 8px 4px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-faint);
-}
-.board-pick-row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  text-align: left;
-  border: none;
-  background: none;
-  border-radius: 6px;
-  padding: 6px 8px;
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--text);
-}
-.board-pick-row:hover {
-  background: var(--surface-2);
-}
-.board-pick-row.active {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-}
-.board-pick-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.board-pick-check {
-  color: var(--accent-strong);
-  display: inline-flex;
-}
-.board-pick-add {
-  margin-top: 2px;
-  color: var(--accent-strong);
-  font-weight: 600;
-}
-
 /* Окно создания / настройки своей доски */
 .board-editor-hint {
   margin: 0 0 12px;
@@ -727,9 +592,6 @@
   flex-shrink: 0;
 }
 
-.bg-dialog {
-  max-width: 560px;
-}
 .bg-dialog-body {
   padding: 4px 20px 20px;
   overflow-y: auto;
@@ -857,10 +719,3 @@
   }
 }
 
-@media (max-width: 720px) {
-  .col-menu {
-    left: auto;
-    right: 0;
-    width: min(304px, calc(100vw - 24px));
-  }
-}

@@ -30,8 +30,8 @@ import { hasContent } from './utils'
 // Стили разделов, которые грузятся лениво (ниже), остаются в общем CSS и в
 // прежнем порядке — каскад не меняется и нет «вспышки» без стилей.
 import './components/subheader.css'
-import './components/modal.css'
-import './components/board.css'
+import './components/card/card.css'
+import './components/board/board.css'
 import './components/gantt.css'
 import './components/calendar.css'
 import './components/eisenhower.css'
@@ -46,12 +46,12 @@ import './app.css'
 // который откроется первым, начинаем грузить сразу, остальное — в простое после
 // старта (prefetchChunks), чтобы переходы и открытие задачи были мгновенными.
 const chunks = {
-  board: () => import('./components/BoardView'),
+  board: () => import('./components/board/BoardView'),
   calendar: () => import('./components/CalendarView'),
   matrix: () => import('./components/EisenhowerView'),
   recurring: () => import('./components/RecurringView'),
   notes: () => import('./components/NotesView'),
-  card: () => import('./components/CardModal'),
+  card: () => import('./components/card/CardModal'),
   settings: () => import('./components/SettingsModal'),
 }
 const BoardView = lazy(() => chunks.board().then((m) => ({ default: m.BoardView })))

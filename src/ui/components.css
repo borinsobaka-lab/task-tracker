@@ -307,3 +307,198 @@ select.input:not([multiple]) {
   text-align: center;
   padding: 24px;
 }
+
+/* ---------- Шапка небольшого окна и крестик (Modal, ModalHeader, CloseButton) ---------- */
+
+/* Окно с внутренними отступами (регулярная задача, фон доски, настройки доски) */
+.dialog {
+  padding: 20px;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.modal-head h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: -4px -4px -4px 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.12s, color 0.12s;
+}
+.modal-close:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* Кнопки внизу окна (ModalActions) */
+.modal-actions {
+  display: flex;
+  align-items: center;
+  margin-top: 20px;
+}
+.modal-actions-end {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- Поповер-список (Popover, PopoverLabel, PopoverRow) ----------
+   Выбор доски, фильтр приоритета: строки с отметкой выбранного. */
+.popover {
+  position: fixed;
+  color: var(--text);
+  z-index: 60;
+  width: 260px;
+  max-height: min(420px, calc(100vh - 120px));
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  padding: 4px;
+}
+.popover-label {
+  padding: 8px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+}
+.popover-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text);
+}
+.popover-row:hover {
+  background: var(--surface-2);
+}
+.popover-row.active {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.popover-row-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popover-row-check {
+  color: var(--accent-strong);
+  display: inline-flex;
+}
+/* Действие в конце списка («Создать доску», «Показать все») */
+.popover-row.action {
+  margin-top: 2px;
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+/* ---------- Меню действий в духе Trello (MenuHeader, MenuItem…) ----------
+   Белое окно с заголовком по центру и крестиком, пункты на всю ширину. */
+.menu {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 31;
+  width: 304px;
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 4px 12px 12px;
+  color: var(--text);
+}
+.menu-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  margin-bottom: 4px;
+}
+.menu-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+.menu-head .menu-close {
+  position: absolute;
+  right: -4px;
+  top: 4px;
+  width: 32px;
+  height: 32px;
+}
+.menu-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-soft);
+  padding: 8px 0 6px;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% + 24px);
+  margin: 0 -12px;
+  text-align: left;
+  padding: 6px 12px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text);
+}
+.menu-item:hover {
+  background: var(--fill-subtle);
+}
+.menu-item-text {
+  flex: 1;
+}
+.menu-item-ico,
+.menu-item-check {
+  display: inline-flex;
+}
+.menu-item.danger {
+  color: var(--danger);
+}
+.menu-item.danger:hover {
+  background: var(--danger-soft);
+}
+.menu-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 8px 0;
+}
+@media (max-width: 720px) {
+  .menu {
+    left: auto;
+    right: 0;
+    width: min(304px, calc(100vw - 24px));
+  }
+}

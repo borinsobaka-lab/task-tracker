@@ -1,0 +1,92 @@
+// Окно задачи (встречи, блока времени). Собирается из блоков этой папки:
+// шапка, участники и срок, доска, поля встречи, блокировки, описание, чек-лист,
+// вложения, низ с удалением и панель комментариев справа.
+// Все изменения данных — только через методы store (useBoard()).
+
+import { useEffect, useRef, useState } from 'react'
+import { useBoard } from '../../store'
+import type { Card, ID } from '../../types'
+import { IcoDescription } from '../../icons'
+import { FieldLabel, Modal } from '../../ui'
+import { RichTextEditor } from '../RichTextEditor'
+import { CommentsPanel } from '../Comments'
+import { CardHeader } from './CardHeader'
+import { DateField, MembersField } from './CardMeta'
+import { BoardSection } from './BoardSection'
+import { MeetingRecurrence, MeetingUrlSection } from './MeetingSections'
+import { BlockersSection } from './BlockersSection'
+import { CHECKLIST_INPUT_CLASS, ChecklistSection } from './ChecklistSection'
+import { AttachmentsSection, useAttachmentUploads, useFileDrop } from './AttachmentsSection'
+import { CardFooter } from './CardFooter'
+
+export function CardModal({ cardId, onClose, onOpenCard }: { cardId: ID; onClose: () => void; onOpenCard?: (id: ID) => void }) {
+  const store = useBoard()
+  const card = store.card(cardId)
+
+  // Карточку удалили (в т.ч. с другого устройства) — закрываемся
+  useEffect(() => {
+    if (!card) onClose()
+  }, [card, onClose])
+
+  if (!card) return null
+  return <CardModalInner key={cardId} card={card} onClose={onClose} onOpenCard={onOpenCard} />
+}
+
+function CardModalInner({ card, onClose, onOpenCard }: { card: Card; onClose: () => void; onOpenCard?: (id: ID) => void }) {
+  const store = useBoard()
+  const isMeeting = card.kind === 'meeting'
+  const isBlock = card.kind === 'block'
+  const isTask = !isMeeting && !isBlock
+
+  const [membersOpen, setMembersOpen] = useState(false)
+  const [dateOpen, setDateOpen] = useState(false)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // Файлы — только у задач: у встреч и блоков вложений нет
+  const { uploads, upload } = useAttachmentUploads(card)
+  const { dragActive, dropProps } = useFileDrop(isTask, (files) => void upload(files))
+
+  return (
+    <Modal onClose={onClose} className={'cm' + (isTask ? ' cm-wide' : '') + (dragActive ? ' dragging' : '')} dialogProps={dropProps}>
+      {dragActive && <div className="cm-drop-hint">Отпустите, чтобы прикрепить файлы</div>}
+
+      <CardHeader
+        card={card}
+        onClose={onClose}
+        actions={{
+          onMembers: () => setMembersOpen(true),
+          onDates: () => setDateOpen(true),
+          onChecklist: () => bodyRef.current?.querySelector<HTMLInputElement>('.' + CHECKLIST_INPUT_CLASS)?.focus(),
+          onAttach: () => fileInputRef.current?.click(),
+        }}
+      />
+
+      <div className="cm-body">
+        <div className="cm-main" ref={bodyRef}>
+          <div className="cm-meta">
+            {/* У блока участников нет — он личный */}
+            {!isBlock && <MembersField card={card} open={membersOpen} setOpen={setMembersOpen} />}
+            <DateField card={card} open={dateOpen} setOpen={setDateOpen} />
+          </div>
+
+          {!isBlock && <BoardSection card={card} />}
+          {isMeeting && <MeetingUrlSection card={card} />}
+          {isMeeting && <MeetingRecurrence card={card} />}
+          {!isBlock && <BlockersSection card={card} onOpenCard={onOpenCard} />}
+
+          <section className="cm-section">
+            <FieldLabel icon={IcoDescription}>Описание</FieldLabel>
+            <RichTextEditor value={card.description} onChange={(html) => store.updateCard(card.id, { description: html })} placeholder="Добавьте описание…" />
+          </section>
+
+          {isTask && <ChecklistSection card={card} />}
+          {isTask && <AttachmentsSection card={card} uploads={uploads} onFiles={(f) => void upload(f)} fileInputRef={fileInputRef} />}
+
+          <CardFooter card={card} onClose={onClose} />
+        </div>
+        {isTask && <CommentsPanel card={card} />}
+      </div>
+    </Modal>
+  )
+}

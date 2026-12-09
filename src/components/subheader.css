@@ -79,8 +79,7 @@
   background: var(--accent-soft);
   color: var(--accent-strong);
 }
-.prio-filter-label,
-.prio-filter-name {
+.prio-filter-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -103,61 +102,6 @@
   height: 12px;
   margin: 0 5px;
 }
-.prio-filter-pop {
-  position: fixed;
-  color: var(--text);
-  z-index: 60;
-  width: 260px;
-  max-height: min(420px, calc(100vh - 120px));
-  overflow-y: auto;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-lg);
-  padding: 4px;
-}
-.prio-filter-sep {
-  padding: 8px 8px 4px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-faint);
-}
-.prio-filter-row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  text-align: left;
-  border: none;
-  background: none;
-  border-radius: 6px;
-  padding: 6px 8px;
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--text);
-}
-.prio-filter-row:hover {
-  background: var(--surface-2);
-}
-.prio-filter-row.active {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-}
-.prio-filter-name {
-  flex: 1;
-}
-.prio-filter-check {
-  color: var(--accent-strong);
-  display: inline-flex;
-}
-.prio-filter-reset {
-  margin-top: 2px;
-  color: var(--accent-strong);
-  font-weight: 600;
-}
-
 /* ---------- Панель доски (как шапка доски в Trello) ----------
    Полупрозрачная тёмная полоса поверх фона доски, кнопки — светлые
    полупрозрачные с белым текстом. */

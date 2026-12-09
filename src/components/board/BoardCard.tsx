@@ -1,0 +1,242 @@
+// Карточка на доске: метка приоритета, название, значки (срок, чек-лист,
+// вложения, описание, комментарии) и быстрое назначение участников
+
+import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties, MutableRefObject } from 'react'
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { useBoard } from '../../store'
+import type { Card, ID, Member } from '../../types'
+import { QUADRANT_LABEL, priorityStripeColor } from '../../eisenhower'
+import { fmtDayMonth, hasContent, parseDateKey, toDateKey } from '../../utils'
+import { IcoCalendar, IcoCheck, IcoComment, IcoDescription, IcoMeeting, IcoPaperclip, IcoPlus } from '../../icons'
+import { Avatar, AvatarStack } from '../Avatar'
+import { hasUnseenComments, liveComments, useCommentsSeen } from '../commentsSeen'
+
+export function cardClassName(card: Card): string {
+  return 'board-card' + (card.done ? ' done' : '')
+}
+
+/** Цвет метки приоритета на карточке (как цветные метки в Trello). */
+export function cardStyle(card: Card): CSSProperties {
+  return { ['--prio-color' as string]: priorityStripeColor(card.priority) }
+}
+
+export function BoardCard({
+  card,
+  members,
+  suppressClickRef,
+  onOpen,
+}: {
+  card: Card
+  members: Member[]
+  suppressClickRef: MutableRefObject<boolean>
+  onOpen: () => void
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: card.id,
+    data: { type: 'card' },
+  })
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition, ...cardStyle(card) }}
+      className={cardClassName(card) + (isDragging ? ' card-source' : '')}
+      onClick={() => {
+        if (!suppressClickRef.current) onOpen()
+      }}
+      {...attributes}
+      {...listeners}
+    >
+      <CardContent card={card} members={members} interactive />
+    </div>
+  )
+}
+
+// Быстрое назначение ответственного прямо на карточке доски
+function QuickAssign({ card, members, assignees }: { card: Card; members: Member[]; assignees: Member[] }) {
+  const store = useBoard()
+  const [pos, setPos] = useState<{ right: number; bottom: number } | null>(null)
+  const btnRef = useRef<HTMLButtonElement>(null)
+  const popRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!pos) return
+    const close = (e: Event) => {
+      const t = e.target as Node
+      if (popRef.current?.contains(t) || btnRef.current?.contains(t)) return
+      setPos(null)
+    }
+    const onScroll = () => setPos(null) // поповер fixed — при прокрутке закрываем
+    document.addEventListener('mousedown', close)
+    window.addEventListener('scroll', onScroll, true)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      window.removeEventListener('scroll', onScroll, true)
+    }
+  }, [pos])
+
+  const openPop = () => {
+    if (pos) {
+      setPos(null)
+      return
+    }
+    const r = btnRef.current!.getBoundingClientRect()
+    setPos({ right: window.innerWidth - r.right, bottom: window.innerHeight - r.top + 6 })
+  }
+
+  const toggle = (id: ID) => {
+    const has = card.assigneeIds.includes(id)
+    store.updateCard(card.id, {
+      assigneeIds: has ? card.assigneeIds.filter((x) => x !== id) : [...card.assigneeIds, id],
+    })
+  }
+
+  return (
+    <div className="card-assign" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+      <button
+        ref={btnRef}
+        type="button"
+        className="card-assign-btn"
+        title="Назначить ответственного"
+        aria-label="Назначить ответственного"
+        onClick={openPop}
+      >
+        {assignees.length > 0 ? <AvatarStack members={assignees} size="sm" /> : <span className="card-add-avatar"><IcoPlus size={13} strokeWidth={2.4} /></span>}
+      </button>
+      {pos && (
+        <div className="card-assign-pop" role="menu" ref={popRef} style={{ right: pos.right, bottom: pos.bottom }}>
+          {store.members.length === 0 && <div className="muted card-assign-empty">Добавьте участников в настройках</div>}
+          {store.members.map((m) => {
+            const on = card.assigneeIds.includes(m.id)
+            return (
+              <button key={m.id} type="button" className="card-assign-row" onClick={() => toggle(m.id)}>
+                <Avatar member={m} size="sm" />
+                <span className="card-assign-name">{m.name}</span>
+                {on && <span className="card-assign-check"><IcoCheck size={15} /></span>}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function CardContent({ card, members, interactive }: { card: Card; members: Member[]; interactive?: boolean }) {
+  const store = useBoard()
+  const { seenAt } = useCommentsSeen()
+  const total = card.checklist.length
+  const doneCount = card.checklist.reduce((n, i) => n + (i.done ? 1 : 0), 0)
+  const attachments = card.attachments.length
+  const withDescription = hasContent(card.description)
+  const commentCount = liveComments(card).length
+  const unseenComments = commentCount > 0 && hasUnseenComments(card, store.identity?.id ?? null, seenAt(card.id))
+  const assignees = card.assigneeIds
+    .map((id) => members.find((m) => m.id === id))
+    .filter((m): m is Member => !!m)
+
+  let dateLabel: string | null = null
+  let overdue = false
+  if (card.date) {
+    dateLabel = fmtDayMonth(parseDateKey(card.date))
+    if (card.start) dateLabel += `, ${card.start}`
+    overdue = !card.done && card.date < toDateKey(new Date())
+  }
+
+  const hasMeta =
+    dateLabel !== null || total > 0 || attachments > 0 || withDescription || commentCount > 0 || assignees.length > 0
+
+  return (
+    <>
+      {card.priority && (
+        <div className="card-labels">
+          <span className="card-label" title="Приоритет">
+            {QUADRANT_LABEL[card.priority]}
+          </span>
+        </div>
+      )}
+      <div className="board-card-title">
+        {card.done && (
+          <span className="card-done-check" title="Выполнено" aria-label="Выполнено">
+            <CheckIcon />
+          </span>
+        )}
+        {card.kind === 'meeting' && (
+          <span className="card-meeting-ico" aria-hidden>
+            <IcoMeeting size={14} />
+          </span>
+        )}
+        <span className="board-card-title-text">{card.title}</span>
+      </div>
+      {(hasMeta || interactive) && (
+        // Только кнопка «назначить» — она не занимает строку и видна при наведении (как в Trello)
+        <div className={'board-card-meta' + (hasMeta ? '' : ' only-assign')}>
+          {dateLabel && (
+            <span className={'card-badge' + (overdue ? ' overdue' : '')} title={overdue ? 'Срок прошёл' : 'Дата'}>
+              <CalendarIcon />
+              {dateLabel}
+            </span>
+          )}
+          {total > 0 && (
+            <span
+              className={'card-badge' + (doneCount === total ? ' complete' : '')}
+              title={`Чек-лист: ${doneCount} из ${total}`}
+            >
+              <IcoCheck size={15} /> {doneCount}/{total}
+            </span>
+          )}
+          {attachments > 0 && (
+            <span className="card-badge plain" title={`Вложений: ${attachments}`}>
+              <PaperclipIcon />
+              {attachments}
+            </span>
+          )}
+          {withDescription && (
+            <span className="card-badge plain" title="Есть описание">
+              <DescriptionIcon />
+            </span>
+          )}
+          {commentCount > 0 && (
+            <span
+              className={'card-badge' + (unseenComments ? ' unseen' : ' plain')}
+              title={unseenComments ? 'Есть непрочитанные комментарии' : `Комментариев: ${commentCount}`}
+            >
+              <IcoComment size={15} /> {commentCount}
+            </span>
+          )}
+          {(interactive || assignees.length > 0) && (
+            <span className="card-people">
+              {interactive ? (
+                <QuickAssign card={card} members={members} assignees={assignees} />
+              ) : (
+                assignees.length > 0 && (
+                  <span className="card-assignees">
+                    <AvatarStack members={assignees} size="sm" />
+                  </span>
+                )
+              )}
+            </span>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
+function CheckIcon() {
+  return <IcoCheck size={13} color="currentColor" aria-hidden />
+}
+
+function CalendarIcon() {
+  return <IcoCalendar size={12} aria-hidden />
+}
+
+function PaperclipIcon() {
+  return <IcoPaperclip size={15} aria-hidden />
+}
+
+function DescriptionIcon() {
+  return <IcoDescription size={16} aria-hidden />
+}

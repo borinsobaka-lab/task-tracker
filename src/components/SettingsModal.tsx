@@ -9,35 +9,17 @@ import { imageFileToAvatar, imageFileToIcon, MEMBER_COLORS } from '../utils'
 import { IcoCamera, IcoChevronRight, IcoClose, IcoPlus, IcoX } from '../icons'
 import type { CustomBoard, Member } from '../types'
 import { Avatar, BoardAvatar } from './Avatar'
-import { SheetGrabber } from './SheetGrabber'
+import { CloseButton, Modal } from '../ui'
 import './settings.css'
 
 /** Модальное окно настроек: участники, идентификация, хранилище данных, аккаунт */
 export function SettingsModal({ onClose, onLogout }: { onClose: () => void; onLogout: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   return (
-    <div
-      className="modal-overlay"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div className="modal settings-modal" role="dialog" aria-modal="true" aria-label="Настройки">
-        <SheetGrabber onClose={onClose} />
+    <Modal onClose={onClose} className="settings-modal" label="Настройки">
         <header className="settings-header">
           <h2>Настройки</h2>
-          <button className="cm-close" onClick={onClose} title="Закрыть" aria-label="Закрыть">
-            <IcoX size={22} />
-          </button>
+          <CloseButton onClick={onClose} />
         </header>
-
         <div className="settings-body">
           <MembersSection />
           {!getSession() && <IdentitySection />}
@@ -45,8 +27,7 @@ export function SettingsModal({ onClose, onLogout }: { onClose: () => void; onLo
           <DataSection />
           <AccountSection onLogout={onLogout} />
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }
 

@@ -201,27 +201,6 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* Кнопка закрытия модалки: аккуратный крупный крестик */
-.cm-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  margin: -4px -4px -4px 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-soft);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.12s, color 0.12s;
-}
-.cm-close:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
-
 /* Верхняя строка: тип + приоритет слева, крестик справа */
 .cm-header-top {
   display: flex;
@@ -286,11 +265,6 @@
 .cm-prio-caret {
   color: var(--text-faint);
   font-size: 11px;
-}
-.cm-prio-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
 }
 .cm-prio-menu {
   position: absolute;
