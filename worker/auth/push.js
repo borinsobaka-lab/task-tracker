@@ -91,6 +91,14 @@ async function sendPush(env, sub, message) {
     },
     body,
   })
+  if (!res.ok) {
+    // Видно в `wrangler tail`: например, 403 BadJwtToken от Apple
+    let detail = ''
+    try {
+      detail = (await res.text()).slice(0, 300)
+    } catch {}
+    console.log('push failed', new URL(sub.endpoint).host, res.status, detail)
+  }
   return !(res.status === 404 || res.status === 410)
 }
 
