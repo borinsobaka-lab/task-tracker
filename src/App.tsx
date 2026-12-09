@@ -5,8 +5,8 @@ import type { BoardStore } from './store'
 import type { StorageAdapter } from './storage/adapter'
 import { GitHubAdapter } from './storage/github'
 import { LocalAdapter } from './storage/local'
-import { getBoardSel, getDataRepoConfig, getSavedView, getToken, isDemoMode, OWNER_PASSWORD, setBoardSel, setSavedView, setToken } from './config'
-import { getAuthState } from './auth'
+import { DEFAULT_DATA_REPO, getBoardSel, getCachedAuthApi, getDataRepoConfig, getSavedView, getSession, getToken, isDemoMode, OWNER_PASSWORD, setBoardSel, setCachedAuthApi, setIdentityId, setSavedView, setSession, setToken } from './config'
+import { checkEmailSession, getAuthState, loadAuthApi, verifyEmailLogin } from './auth'
 import type { EncryptedBlob } from './crypto'
 import { Header, BottomNav, viewLabel } from './components/Header'
 import { boardBgKey, findBoardBackground, legacyBgKey } from './boardBackgrounds'
@@ -62,6 +62,7 @@ const NotesView = lazy(() => chunks.notes().then((m) => ({ default: m.NotesView 
 const CardModal = lazy(() => chunks.card().then((m) => ({ default: m.CardModal })))
 const SettingsModal = lazy(() => chunks.settings().then((m) => ({ default: m.SettingsModal })))
 const PasswordScreen = lazy(() => import('./components/PasswordScreen').then((m) => ({ default: m.PasswordScreen })))
+const EmailLoginScreen = lazy(() => import('./components/EmailLoginScreen').then((m) => ({ default: m.EmailLoginScreen })))
 const OwnerSetupScreen = lazy(() => import('./components/OwnerSetupScreen').then((m) => ({ default: m.OwnerSetupScreen })))
 const PublicTimeline = lazy(() => import('./components/PublicTimeline').then((m) => ({ default: m.PublicTimeline })))
 
@@ -107,6 +108,9 @@ type Phase =
   | { kind: 'loading' }
   | { kind: 'demo' }
   | { kind: 'token'; token: string }
+  /** Вход по почте включён (есть воркер входа): форма входа / вошли */
+  | { kind: 'email-login'; api: string; error?: string }
+  | { kind: 'email-session'; api: string; session: string }
   | { kind: 'password'; blob: EncryptedBlob }
   | { kind: 'setup' }
   | { kind: 'error'; message: string }
@@ -124,29 +128,97 @@ export default function App() {
 function MainApp() {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' })
 
+  // Вход по почте: включается, когда владелец развернул воркер входа
+  // (его адрес — в app-config/auth-api.json). До этого работает вход по паролю.
+  const startEmail = useCallback(async (api: string) => {
+    setToken(null) // ключ GitHub из старого входа по паролю больше не нужен
+    const params = new URLSearchParams(location.search)
+    const link = params.get('login')
+    if (link) {
+      params.delete('login')
+      const q = params.toString()
+      history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash)
+      try {
+        const r = await verifyEmailLogin(api, { link })
+        setSession({ token: r.session, memberId: r.memberId })
+      } catch (e) {
+        setPhase({ kind: 'email-login', api, error: e instanceof Error ? e.message : String(e) })
+        return
+      }
+    }
+    const session = getSession()
+    if (!session) {
+      setPhase({ kind: 'email-login', api })
+      return
+    }
+    setIdentityId(session.memberId) // кто вошёл — тот и «я», выбирать не нужно
+    setPhase({ kind: 'email-session', api, session: session.token })
+    // В фоне: сессия ещё действует? (истекла или владелец убрал почту — на вход)
+    void checkEmailSession(api, session.token).then((ok) => {
+      if (ok === false) {
+        setSession(null)
+        void clearBoardCache()
+        setPhase({ kind: 'email-login', api, error: 'Сессия закончилась или доступ закрыт. Войдите снова.' })
+      }
+    })
+  }, [])
+
   const bootstrap = useCallback(async () => {
     if (isDemoMode()) {
       setPhase({ kind: 'demo' })
       return
     }
+    const cachedApi = getCachedAuthApi()
+    if (cachedApi) {
+      void startEmail(cachedApi)
+      // Адрес воркера мог смениться — сверяем в фоне
+      void loadAuthApi()
+        .then((api) => {
+          if (api && api !== cachedApi) {
+            setCachedAuthApi(api)
+            void startEmail(api)
+          }
+        })
+        .catch(() => {})
+      return
+    }
     const cached = getToken()
     if (cached) {
       setPhase({ kind: 'token', token: cached })
+      // Владелец включил вход по почте — переключаемся на него
+      void loadAuthApi()
+        .then((api) => {
+          if (api) {
+            setCachedAuthApi(api)
+            void startEmail(api)
+          }
+        })
+        .catch(() => {})
       return
+    }
+    setPhase({ kind: 'loading' })
+    try {
+      const api = await loadAuthApi()
+      if (api) {
+        setCachedAuthApi(api)
+        await startEmail(api)
+        return
+      }
+    } catch {
+      /* нет связи с GitHub — попробуем обычный вход ниже */
     }
     // Скрытый вход владельца для перенастройки: ...?setup=1 (кнопки на экране больше нет)
     if (new URLSearchParams(location.search).has('setup')) {
       setPhase({ kind: 'setup' })
       return
     }
-    setPhase({ kind: 'loading' })
     try {
       const state = await getAuthState()
       setPhase(state.kind === 'configured' ? { kind: 'password', blob: state.blob } : { kind: 'setup' })
     } catch (e) {
       setPhase({ kind: 'error', message: e instanceof Error ? e.message : String(e) })
     }
-  }, [])
+  }, [startEmail])
 
   useEffect(() => {
     void bootstrap()
@@ -159,6 +231,7 @@ function MainApp() {
 
   const onLogout = () => {
     setToken(null)
+    setSession(null)
     void clearBoardCache() // копия доски на устройстве — только для вошедшего
     void bootstrap()
   }
@@ -181,6 +254,22 @@ function MainApp() {
       return <AppWithSession adapterKind="demo" onLogout={onLogout} />
     case 'token':
       return <AppWithSession adapterKind="github" token={phase.token} onLogout={onLogout} />
+    case 'email-session':
+      return <AppWithSession adapterKind="github" token={phase.session} apiBase={`${phase.api}/gh`} onLogout={onLogout} />
+    case 'email-login':
+      return (
+        <Lazy fallback={<BootScreen text="Загрузка…" />}>
+          <EmailLoginScreen
+            api={phase.api}
+            initialError={phase.error}
+            onLogin={(session, memberId) => {
+              setSession({ token: session, memberId })
+              setIdentityId(memberId)
+              setPhase({ kind: 'email-session', api: phase.api, session })
+            }}
+          />
+        </Lazy>
+      )
     case 'password':
       return <Lazy fallback={<BootScreen text="Загрузка…" />}><PasswordScreen blob={phase.blob} onUnlock={onAuthenticated} /></Lazy>
     case 'setup':
@@ -191,20 +280,23 @@ function MainApp() {
 function AppWithSession({
   adapterKind,
   token,
+  apiBase,
   onLogout,
 }: {
   adapterKind: 'demo' | 'github'
   token?: string
+  /** Вход по почте: запросы к GitHub идут через воркер (…/gh) с сессией вместо ключа */
+  apiBase?: string
   onLogout: () => void
 }) {
   const adapter = useMemo<StorageAdapter>(() => {
     if (adapterKind === 'demo') return new LocalAdapter()
-    return new GitHubAdapter({ ...getDataRepoConfig(), token: token! })
-  }, [adapterKind, token])
+    return new GitHubAdapter({ ...(apiBase ? DEFAULT_DATA_REPO : getDataRepoConfig()), token: token!, apiBase })
+  }, [adapterKind, token, apiBase])
 
   return (
     <BoardProvider adapter={adapter}>
-      {adapterKind === 'github' && token && <TimelinePublisher token={token} />}
+      {adapterKind === 'github' && token && <TimelinePublisher token={token} apiBase={apiBase} />}
       <CommentsSeenProvider>
         <Shell onLogout={onLogout} />
       </CommentsSeenProvider>
@@ -213,7 +305,7 @@ function AppWithSession({
 }
 
 /** Публикует публичный timeline.json при изменениях (для виджета на телефоне). */
-function TimelinePublisher({ token }: { token: string }) {
+function TimelinePublisher({ token, apiBase }: { token: string; apiBase?: string }) {
   const store = useMaybeBoard()
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const pending = useRef<TLItem[] | null>(null)
@@ -235,9 +327,9 @@ function TimelinePublisher({ token }: { token: string }) {
     timer.current = setTimeout(() => {
       const it = pending.current
       pending.current = null
-      if (it) void publishTimeline(token, it)
+      if (it) void publishTimeline(token, it, apiBase)
     }, 4000)
-  }, [store, token])
+  }, [store, token, apiBase])
 
   // Уходим в фон (например, назад к виджету) — публикуем сразу, не ждём дебаунс
   useEffect(() => {
@@ -246,12 +338,12 @@ function TimelinePublisher({ token }: { token: string }) {
         const it = pending.current
         pending.current = null
         clearTimeout(timer.current)
-        void publishTimeline(token, it)
+        void publishTimeline(token, it, apiBase)
       }
     }
     document.addEventListener('visibilitychange', flush)
     return () => document.removeEventListener('visibilitychange', flush)
-  }, [token])
+  }, [token, apiBase])
 
   return null
 }

@@ -1401,3 +1401,72 @@ test('фон доски: выбор градиента сохраняется д
   await page.reload()
   await expect(shell).toHaveClass(/bg-light/)
 })
+
+test('вход по почте: письмо с кодом, вход без выбора «Кто вы?», выход', async ({ page }) => {
+  const API = 'https://auth.example.test'
+  const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64')
+  const ts = new Date().toISOString()
+  const board = {
+    schemaVersion: 1,
+    members: [{ id: 'vova', name: 'Вова', color: '#0c66e4', email: 'vova@example.com', createdAt: ts, updatedAt: ts }],
+    boards: [{ id: 'b0', name: 'Работа', createdAt: ts, updatedAt: ts }],
+    columns: [{ id: 'c0', title: 'Нужно сделать', boardId: 'b0', cardIds: ['t1'], createdAt: ts, updatedAt: ts }],
+    cards: { t1: { id: 't1', title: 'Задача из GitHub', description: '', columnId: 'c0', boardId: 'b0', assigneeIds: [], checklist: [], attachments: [], createdAt: ts, updatedAt: ts } },
+    series: {},
+    notes: {},
+    updatedAt: ts,
+  }
+  const asked: string[] = []
+  await page.route('https://api.github.com/repos/borinsobaka-lab/task-tracker/contents/auth-api.json**', (r) =>
+    r.fulfill({ json: { content: b64({ url: API }), sha: 'a' } }),
+  )
+  await page.route(`${API}/**`, async (r) => {
+    const req = r.request()
+    const path = new URL(req.url()).pathname
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Expose-Headers': 'ETag' }
+    if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors })
+    if (path === '/auth/request') {
+      const { email } = req.postDataJSON()
+      asked.push(email)
+      if (email !== 'vova@example.com') return r.fulfill({ status: 403, headers: cors, json: { message: 'Этого адреса нет в списке участников.' } })
+      return r.fulfill({ headers: cors, json: { reqId: 'r1' } })
+    }
+    if (path === '/auth/verify') {
+      const body = req.postDataJSON()
+      if (body.code !== '123456') return r.fulfill({ status: 401, headers: cors, json: { message: 'Неверный код' } })
+      return r.fulfill({ headers: cors, json: { session: 'sess', memberId: 'vova' } })
+    }
+    if (path === '/auth/me') return r.fulfill({ headers: cors, json: { memberId: 'vova' } })
+    if (path.startsWith('/gh/repos/borinsobaka-lab/task-tracker-data/contents/board.json')) {
+      expect(req.headers()['authorization']).toBe('Bearer sess')
+      return r.fulfill({ headers: { ...cors, ETag: '"s1"' }, json: { content: b64(board), sha: 's1' } })
+    }
+    return r.fulfill({ status: 404, headers: cors, json: {} })
+  })
+  await page.goto('./')
+  await page.evaluate(() => localStorage.clear())
+  await page.goto('./')
+
+  await expect(page.getByText('Введите рабочую почту')).toBeVisible()
+  await page.getByPlaceholder('name@company.ru').fill('chuzhoy@example.com')
+  await page.getByRole('button', { name: 'Получить письмо' }).click()
+  await expect(page.getByText('Этого адреса нет в списке участников.')).toBeVisible()
+
+  await page.getByPlaceholder('name@company.ru').fill('vova@example.com')
+  await page.getByRole('button', { name: 'Получить письмо' }).click()
+  await expect(page.getByText(/Письмо отправлено/)).toBeVisible()
+  await page.getByPlaceholder('Код из письма').fill('000000')
+  await page.getByRole('button', { name: 'Войти' }).click()
+  await expect(page.getByText('Неверный код')).toBeVisible()
+  await page.getByPlaceholder('Код из письма').fill('123456')
+  await page.getByRole('button', { name: 'Войти' }).click()
+
+  // Сразу доска, без «Кто вы?»; данные пришли через воркер
+  await expect(page.locator('.board-card', { hasText: 'Задача из GitHub' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Кто вы?' })).toHaveCount(0)
+  expect(asked).toEqual(['chuzhoy@example.com', 'vova@example.com'])
+
+  // Перезапуск — без повторного входа
+  await page.reload()
+  await expect(page.locator('.board-card', { hasText: 'Задача из GitHub' })).toBeVisible()
+})

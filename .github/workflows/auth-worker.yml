@@ -1,0 +1,105 @@
+name: Вход по почте (Cloudflare Worker)
+
+# Разворачивает worker/auth на Cloudflare и сообщает приложению его адрес
+# (файл auth-api.json в ветке app-config). Пока не заданы секреты — ничего не делает.
+#
+# Секреты репозитория (Settings → Secrets and variables → Actions → Secrets):
+#   RESEND_API_KEY         — ключ Resend (resend.com → API Keys)
+#   CLOUDFLARE_API_TOKEN   — токен Cloudflare по шаблону «Edit Cloudflare Workers»
+#   CLOUDFLARE_ACCOUNT_ID  — Account ID из панели Cloudflare
+#   DATA_REPO_TOKEN        — уже есть: GitHub-токен к репозиторию данных
+# Переменная (вкладка Variables):
+#   MAIL_FROM — отправитель, например «Задачи <login@ваш-домен.ru>»
+#               (домен должен быть подтверждён в Resend)
+
+on:
+  push:
+    branches:
+      - main
+      - claude/task-tracker-service-lpv708
+    paths:
+      - 'worker/auth/**'
+      - '.github/workflows/auth-worker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auth-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      DATA_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+      MAIL_FROM: ${{ vars.MAIL_FROM }}
+    steps:
+      - name: Проверка секретов
+        id: check
+        run: |
+          missing=""
+          for v in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID RESEND_API_KEY DATA_TOKEN; do
+            [ -z "${!v}" ] && missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Вход по почте не развёрнут: не заданы секреты:$missing"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: 22
+
+      - name: Хранилище KV
+        if: steps.check.outputs.ready == 'true'
+        working-directory: worker/auth
+        run: |
+          find_id() { npx --yes wrangler@4 kv namespace list | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s.slice(s.indexOf("[")));const n=a.find(x=>x.title==="TT_AUTH_KV"||x.title.endsWith("-TT_AUTH_KV"));process.stdout.write(n?n.id:"")})'; }
+          id=$(find_id)
+          if [ -z "$id" ]; then
+            npx --yes wrangler@4 kv namespace create TT_AUTH_KV
+            id=$(find_id)
+          fi
+          [ -n "$id" ] || { echo "Не удалось создать KV"; exit 1; }
+          from="${MAIL_FROM:-Задачи <onboarding@resend.dev>}"
+          sed -i "s|__KV_ID__|$id|; s|__MAIL_FROM__|${from//|/\\|}|" wrangler.toml
+
+      - name: Развёртывание
+        if: steps.check.outputs.ready == 'true'
+        id: deploy
+        working-directory: worker/auth
+        run: |
+          npx --yes wrangler@4 deploy | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          [ -n "$url" ] || { echo "Не нашёл адрес воркера в выводе"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          node -e 'console.log(JSON.stringify({RESEND_API_KEY:process.env.RESEND_API_KEY,DATA_TOKEN:process.env.DATA_TOKEN}))' > secrets.json
+          npx --yes wrangler@4 secret bulk secrets.json
+          rm secrets.json
+          # Проверка: воркер отвечает
+          sleep 5
+          curl -fsS "$url/health"
+
+      - name: Адрес воркера — в приложение (app-config/auth-api.json)
+        if: steps.check.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          content=$(printf '{ "url": "%s" }\n' "$URL" | base64 -w0)
+          sha=$(gh api "repos/${{ github.repository }}/contents/auth-api.json?ref=app-config" --jq .sha 2>/dev/null || true)
+          old=$(gh api "repos/${{ github.repository }}/contents/auth-api.json?ref=app-config" --jq .content 2>/dev/null | tr -d '\n' || true)
+          if [ "$old" = "$content" ]; then echo "Адрес не изменился"; exit 0; fi
+          gh api -X PUT "repos/${{ github.repository }}/contents/auth-api.json" \
+            -f message="Адрес входа по почте" -f branch=app-config -f content="$content" ${sha:+-f sha=$sha}

@@ -453,3 +453,70 @@ select.settings-sleep-select:not([multiple]) {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* Почта для входа и доступ к доскам у участника */
+.settings-member-email,
+.settings-member-boards {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  padding-left: 42px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.settings-member-email > span,
+.settings-member-boards > span {
+  min-width: 112px;
+}
+.settings-member-email .input {
+  flex: 1;
+  min-width: 180px;
+  max-width: 320px;
+  height: 32px;
+}
+.settings-member-email em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+.settings-member-email em.settings-member-email-err {
+  color: var(--danger);
+}
+.settings-member-boards-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.settings-board-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-faint);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.6;
+}
+.settings-board-chip.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--text);
+  opacity: 1;
+}
+.settings-add .input[type='email'] {
+  flex: 1;
+}
+@media (max-width: 640px) {
+  .settings-member-email,
+  .settings-member-boards {
+    padding-left: 0;
+  }
+  .settings-add {
+    flex-wrap: wrap;
+  }
+}

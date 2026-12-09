@@ -34,6 +34,8 @@ export const OWNER_PASSWORD = '1234'
 
 const LS = {
   token: 'tt.token',
+  session: 'tt.session',
+  authApi: 'tt.authApi',
   identity: 'tt.identity',
   dataRepo: 'tt.dataRepo',
   view: 'tt.view',
@@ -66,6 +68,34 @@ export function getToken(): string | null {
 export function setToken(token: string | null): void {
   if (token) localStorage.setItem(LS.token, token)
   else localStorage.removeItem(LS.token)
+}
+
+/** Сессия входа по почте (выдаёт воркер входа); вместе с ней — id участника. */
+export interface EmailSession {
+  token: string
+  memberId: string
+}
+export function getSession(): EmailSession | null {
+  try {
+    const raw = localStorage.getItem(LS.session)
+    const s = raw ? JSON.parse(raw) : null
+    return s && s.token && s.memberId ? s : null
+  } catch {
+    return null
+  }
+}
+export function setSession(s: EmailSession | null): void {
+  if (s) localStorage.setItem(LS.session, JSON.stringify(s))
+  else localStorage.removeItem(LS.session)
+}
+
+/** Последний известный адрес воркера входа по почте (из app-config/auth-api.json) */
+export function getCachedAuthApi(): string | null {
+  return localStorage.getItem(LS.authApi)
+}
+export function setCachedAuthApi(url: string | null): void {
+  if (url) localStorage.setItem(LS.authApi, url)
+  else localStorage.removeItem(LS.authApi)
 }
 
 export function getIdentity(): string | null {
