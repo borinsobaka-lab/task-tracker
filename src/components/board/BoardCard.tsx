@@ -10,7 +10,7 @@ import type { BoardItem } from '../../store'
 import type { Card, CustomBoard, ID, Member } from '../../types'
 import { boardAccentOf } from '../../boardBackgrounds'
 import { fmtDayMonth, hasContent, parseDateKey, toDateKey } from '../../utils'
-import { IcoCalendar, IcoCheck, IcoComment, IcoDescription, IcoMeeting, IcoMirror, IcoPaperclip, IcoPlus } from '../../icons'
+import { IcoBell, IcoCalendar, IcoCheck, IcoComment, IcoDescription, IcoMeeting, IcoMirror, IcoPaperclip, IcoPlus } from '../../icons'
 import { Avatar, AvatarStack, BoardAvatar } from '../Avatar'
 import { hasUnseenComments, liveComments, useCommentsSeen } from '../commentsSeen'
 
@@ -157,7 +157,9 @@ export function CardContent({ item, members, interactive }: { item: BoardItem; m
     overdue = !card.done && card.date < toDateKey(new Date())
   }
 
+  const unreadNotifs = store.unreadForCard(card.id)
   const hasMeta =
+    unreadNotifs > 0 ||
     dateLabel !== null || total > 0 || attachments > 0 || withDescription || commentCount > 0 || assignees.length > 0
 
   return (
@@ -178,6 +180,11 @@ export function CardContent({ item, members, interactive }: { item: BoardItem; m
       {(hasMeta || interactive) && (
         // Только кнопка «назначить» — она не занимает строку и видна при наведении (как в Trello)
         <div className={'board-card-meta' + (hasMeta ? '' : ' only-assign')}>
+          {unreadNotifs > 0 && (
+            <span className="card-badge notif" title={`Новых уведомлений: ${unreadNotifs}`}>
+              <IcoBell size={15} /> {unreadNotifs}
+            </span>
+          )}
           {dateLabel && (
             <span className={'card-badge' + (overdue ? ' overdue' : '')} title={overdue ? 'Срок прошёл' : 'Дата'}>
               <CalendarIcon />

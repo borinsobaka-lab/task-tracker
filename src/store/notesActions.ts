@@ -1,7 +1,8 @@
 // Заметки.
 
 import type { Attachment } from '../types'
-import { hasContent, nowISO, uid } from '../utils'
+import { nowISO, uid } from '../utils'
+import { noteHasAttachment, noteText } from '../notes'
 import { deleteFiles, touch } from './helpers'
 import type { StoreCtx } from './context'
 import type { NoteActions } from './types'
@@ -24,7 +25,7 @@ export function notesActions(ctx: StoreCtx): NoteActions {
         d.notes[id] = {
           id,
           title: '',
-          html: '',
+          md: '',
           attachments: [],
           ...(identity ? { authorId: identity.id } : {}),
           ...(boardId ? { boardId } : {}),
@@ -43,8 +44,9 @@ export function notesActions(ctx: StoreCtx): NoteActions {
           n.title = patch.title
           changed = true
         }
-        if (patch.html !== undefined && patch.html !== n.html) {
-          n.html = patch.html
+        if (patch.md !== undefined && (patch.md !== n.md || n.html !== undefined)) {
+          n.md = patch.md
+          delete n.html
           changed = true
         }
         if (patch.boardId !== undefined && patch.boardId !== (n.boardId ?? null)) {
@@ -59,6 +61,20 @@ export function notesActions(ctx: StoreCtx): NoteActions {
         }
         if (changed) touch(n)
       }),
+    migrateNotesToMarkdown: (convert) => {
+      const legacy = Object.values(data.notes ?? {}).filter((n) => !n.deleted && typeof n.html === 'string' && !n.md)
+      if (!Object.values(data.notes ?? {}).some((n) => n.md === undefined || n.html !== undefined)) return
+      const converted = new Map(legacy.map((n) => [n.id, convert(n.html ?? '')]))
+      engine.update((d) => {
+        for (const n of Object.values(d.notes ?? {})) {
+          const md = converted.get(n.id)
+          if (md !== undefined) n.md = md
+          else if (n.md === undefined) n.md = ''
+          // updatedAt не трогаем: перевод формата не должен поднимать заметку в списке
+          delete n.html
+        }
+      })
+    },
     setNotePinned: (id, pinned) =>
       engine.update((d) => {
         const n = d.notes?.[id]
@@ -77,7 +93,8 @@ export function notesActions(ctx: StoreCtx): NoteActions {
         files.push(...n.attachments.map((a) => ({ ...a })))
         n.deleted = true
         n.title = ''
-        n.html = ''
+        n.md = ''
+        delete n.html
         n.attachments = []
         touch(n)
       })
@@ -88,14 +105,15 @@ export function notesActions(ctx: StoreCtx): NoteActions {
       engine.update((d) => {
         const n = d.notes?.[id]
         if (!n || n.deleted) return
-        const empty = !n.title.trim() && !hasContent(n.html) && !n.html.includes('data-note-att') && n.attachments.length === 0
+        const text = noteText(n)
+        const empty = !n.title.trim() && !text.trim() && n.attachments.length === 0
         if (empty) {
           n.deleted = true
           touch(n)
           return
         }
         // Вложения, которых больше нет в тексте (узел удалили), — убираем вместе с файлом
-        const orphans = n.attachments.filter((a) => !n.html.includes(`data-note-att="${a.id}"`))
+        const orphans = n.attachments.filter((a) => !noteHasAttachment(n, a.id))
         if (orphans.length === 0) return
         files.push(...orphans.map((a) => ({ ...a })))
         n.attachments = n.attachments.filter((a) => !orphans.includes(a))

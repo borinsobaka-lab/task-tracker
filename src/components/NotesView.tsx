@@ -10,8 +10,6 @@ import type { ChangeEvent, CSSProperties, MutableRefObject, PointerEvent as Reac
 import { EditorContent } from '@tiptap/react'
 import type { Editor } from '@tiptap/core'
 import { NodeSelection, Selection } from '@tiptap/pm/state'
-import TaskList from '@tiptap/extension-task-list'
-import TaskItem from '@tiptap/extension-task-item'
 import { useBoard } from '../store'
 import type { Attachment, CustomBoard, ID, Note } from '../types'
 import { isMobileViewport } from '../config'
@@ -30,8 +28,9 @@ import {
   prepareNoteFile,
 } from '../notes'
 import { formatBytes, inBoardFilter, uid } from '../utils'
-import { EditorToolbar, RteButton, richTextExtensions, useSyncedEditor } from './RichTextEditor'
-import { NoteAttachment, NoteAttContext, TrailingParagraph } from './NoteAttachmentNode'
+import { EditorToolbar, RteButton, useSyncedEditor } from './RichTextEditor'
+import { NoteAttContext } from './NoteAttachmentNode'
+import { editorMarkdown, htmlToMarkdown, noteExtensions } from './notesMarkdown'
 import { ImageViewer } from './ImageViewer'
 import type { NoteAttContextValue } from './NoteAttachmentNode'
 import { BoardAvatar } from './Avatar'
@@ -75,6 +74,10 @@ export function NotesView({
   boardFilter: ReadonlySet<ID>
 }) {
   const store = useBoard()
+  // Старые заметки (HTML) — один раз переводим в Markdown
+  useEffect(() => {
+    store.migrateNotesToMarkdown(htmlToMarkdown)
+  }, [store])
   const [openId, setOpenId] = useState<ID | null>(null)
   const [query, setQuery] = useState('')
   const [swipedId, setSwipedId] = useState<ID | null>(null)
@@ -576,21 +579,13 @@ function NoteEditor({
   const insertRef = useRef(insertFiles)
   insertRef.current = insertFiles
 
-  const htmlRef = useRef(note.html)
+  // Текст заметки — только Markdown
   const editor = useSyncedEditor({
-    value: note.html,
-    onChange: (html) => storeRef.current.updateNote(noteId, { html }),
-    onLocalUpdate: (html) => {
-      htmlRef.current = html
-    },
+    value: note.md ?? '',
+    onChange: (md) => storeRef.current.updateNote(noteId, { md }),
+    serialize: editorMarkdown,
     className: 'rte-content note-content',
-    extensions: [
-      ...richTextExtensions('Начните писать…'),
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      NoteAttachment,
-      TrailingParagraph,
-    ],
+    extensions: noteExtensions('Начните писать…'),
     editorProps: {
       handlePaste: (_view, event) => {
         const files = Array.from(event.clipboardData?.files ?? [])
@@ -726,6 +721,7 @@ function NoteEditor({
         <EditorToolbar
           editor={editor}
           compact
+          markdown
           leading={
             <>
               <RteButton title="Чек-лист" active={!!editor?.isActive('taskList')} onClick={() => editor?.chain().focus().toggleTaskList().run()}>

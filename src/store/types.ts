@@ -82,7 +82,7 @@ export interface BoardActions {
 export interface ColumnActions {
   /** Этапы доски по порядку */
   columnsOf(boardId: ID): Column[]
-  /** Новый этап в конце доски; возвращает его id */
+  /** Новый этап — перед крайним правым («Готово»); возвращает его id */
   addColumn(boardId: ID, title: string): ID
   renameColumn(id: ID, title: string): void
   /** Сдвинуть этап влево (-1) или вправо (+1) среди этапов своей доски */
@@ -153,7 +153,9 @@ export interface NoteActions {
   /** Новая заметка; boardId — сразу отнести к доске */
   addNote(boardId?: ID): ID
   /** boardId: null — снять доску (заметка становится личной) */
-  updateNote(id: ID, patch: { title?: string; html?: string; boardId?: ID | null }): void
+  updateNote(id: ID, patch: { title?: string; md?: string; boardId?: ID | null }): void
+  /** Перевести старые HTML-заметки в Markdown (конвертер передаёт раздел «Заметки») */
+  migrateNotesToMarkdown(convert: (html: string) => string): void
   setNotePinned(id: ID, pinned: boolean): void
   /** Удалить заметку (надгробие) вместе с файлами вложений */
   deleteNote(id: ID): void
@@ -170,6 +172,10 @@ export interface NotificationActions {
   unreadCount: number
   isRead(n: AppNotification): boolean
   markNotificationsRead(ids: ID[] | 'all'): void
+  /** Сколько непрочитанных уведомлений по задаче (красная метка на карточке) */
+  unreadForCard(cardId: ID): number
+  /** Открыли задачу — её уведомления прочитаны */
+  markCardNotificationsRead(cardId: ID): void
 }
 
 export interface BoardStore
