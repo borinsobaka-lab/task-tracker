@@ -2,7 +2,7 @@
 // досок появляются на этой доске зеркалами. Логика применения — src/automation.ts.
 
 import { useBoard } from '../store'
-import type { AutomationRule, CustomBoard, ID } from '../types'
+import type { AutomationRule, CustomBoard, DueRule, ID } from '../types'
 import { DONE_STAGE } from '../types'
 import { stageKey } from '../automation'
 import { uid } from '../utils'
@@ -23,10 +23,14 @@ export function AutomationEditor({
   board,
   rules,
   onChange,
+  dueRules,
+  onDueChange,
 }: {
   board: CustomBoard
   rules: AutomationRule[]
   onChange: (rules: AutomationRule[]) => void
+  dueRules: DueRule[]
+  onDueChange: (rules: DueRule[]) => void
 }) {
   const store = useBoard()
   const others = store.boards.filter((b) => b.id !== board.id)
@@ -58,6 +62,67 @@ export function AutomationEditor({
 
   return (
     <div className="auto">
+      <h3 className="auto-section-title">Задача получила срок</h3>
+      <p className="muted board-editor-hint">
+        Задаче поставили дату (или изменили её), а она лежит в одном из отмеченных этапов —
+        задача сама переезжает в выбранный этап. Задачи из других этапов остаются на месте.
+      </p>
+      {dueRules.map((r, n) => {
+        const updateDue = (patch: Partial<DueRule>) => onDueChange(dueRules.map((x) => (x.id === r.id ? { ...x, ...patch } : x)))
+        const toggleFrom = (id: ID) =>
+          updateDue({ fromColumnIds: r.fromColumnIds.includes(id) ? r.fromColumnIds.filter((x) => x !== id) : [...r.fromColumnIds, id] })
+        return (
+          <section key={r.id} className={'auto-rule' + (r.enabled ? '' : ' off')} aria-label={`Правило по сроку ${n + 1}`}>
+            <div className="auto-rule-head">
+              <label className="auto-rule-toggle">
+                <input type="checkbox" checked={r.enabled} onChange={(e) => updateDue({ enabled: e.target.checked })} />
+                <span>Правило по сроку {n + 1}</span>
+              </label>
+              <IconButton icon={IcoTrash} size={16} label="Удалить правило по сроку" onClick={() => onDueChange(dueRules.filter((x) => x.id !== r.id))} />
+            </div>
+
+            <FieldLabel>Если задача в этапе</FieldLabel>
+            <div className="rec-members">
+              {ownStages.map((c) => {
+                const on = r.fromColumnIds.includes(c.id)
+                return (
+                  <button key={c.id} type="button" className={'rec-member' + (on ? ' on' : '')} aria-pressed={on} onClick={() => toggleFrom(c.id)}>
+                    {c.title}
+                    {on && <span className="rec-member-check"><IcoCheck size={15} /></span>}
+                  </button>
+                )
+              })}
+            </div>
+
+            <FieldLabel>Перенести в этап</FieldLabel>
+            <select className="input auto-select" value={r.to} onChange={(e) => updateDue({ to: e.target.value })} aria-label="Перенести в этап">
+              {!ownStages.some((c) => c.id === r.to) && <option value="">— выберите —</option>}
+              {ownStages.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+
+            <label className="auto-rule-toggle auto-due-time">
+              <input type="checkbox" checked={!!r.requireTime} onChange={(e) => updateDue({ requireTime: e.target.checked || undefined })} />
+              <span>Только если указано время</span>
+            </label>
+          </section>
+        )
+      })}
+      <Button
+        icon={IcoPlus}
+        onClick={() => {
+          const todo = ownStages.find((c) => stageKey(c.title) === 'нужно сделать') ?? ownStages[0]
+          const planned = ownStages.find((c) => stageKey(c.title) === 'запланировано') ?? ownStages.find((c) => c.id !== todo?.id)
+          onDueChange([...dueRules, { id: uid(), enabled: true, fromColumnIds: todo ? [todo.id] : [], to: planned?.id ?? '' }])
+        }}
+      >
+        Добавить правило по сроку
+      </Button>
+
+      <h3 className="auto-section-title">Зеркала задач других досок</h3>
       <p className="muted board-editor-hint">
         Задачи других досок, где ответственный — выбранный участник, появятся на этой доске
         зеркалами в нужном этапе. Зеркало — та же задача: правки видны на обеих досках.
@@ -236,7 +301,7 @@ export function AutomationEditor({
         <p className="muted board-editor-hint">Других досок пока нет — правилам не из чего брать задачи.</p>
       ) : (
         <Button icon={IcoPlus} onClick={addRule}>
-          Добавить правило
+          Добавить правило зеркала
         </Button>
       )}
     </div>

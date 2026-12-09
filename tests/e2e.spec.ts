@@ -1492,7 +1492,7 @@ test('автоматизация: задачи, где я ответственн
   await page.getByRole('button', { name: 'Настроить доску' }).click()
   const dlg = page.getByRole('dialog', { name: 'Настройки доски' })
   await dlg.getByRole('tab', { name: /Автоматизация/ }).click()
-  await dlg.getByRole('button', { name: 'Добавить правило' }).click()
+  await dlg.getByRole('button', { name: 'Добавить правило зеркала' }).click()
   // Этапы с одинаковыми названиями сопоставлены сразу; «Нужно сделать» ведём в «В работе»
   const rule = dlg.getByRole('region', { name: 'Правило 1' })
   await expect(rule.getByLabel('Этап исходной доски')).toHaveCount(3)
@@ -1789,7 +1789,7 @@ test('автоматизация: выполнил зеркало — задач
   await page.getByRole('button', { name: 'Настроить доску' }).click()
   const dlg = page.getByRole('dialog', { name: 'Настройки доски' })
   await dlg.getByRole('tab', { name: /Автоматизация/ }).click()
-  await dlg.getByRole('button', { name: 'Добавить правило' }).click()
+  await dlg.getByRole('button', { name: 'Добавить правило зеркала' }).click()
   // Вернули «В работу» на исходной доске → у меня в «Нужно сделать»
   await dlg.getByRole('region', { name: 'Правило 1' }).getByLabel('Этап этой доски').nth(1).selectOption({ label: 'Нужно сделать' })
   await dlg.getByRole('button', { name: 'Сохранить' }).click()
@@ -1829,7 +1829,7 @@ test('автоматизация: обратное соответствие — 
   await page.getByRole('button', { name: 'Настроить доску' }).click()
   const dlg = page.getByRole('dialog', { name: 'Настройки доски' })
   await dlg.getByRole('tab', { name: /Автоматизация/ }).click()
-  await dlg.getByRole('button', { name: 'Добавить правило' }).click()
+  await dlg.getByRole('button', { name: 'Добавить правило зеркала' }).click()
   const rule = dlg.getByRole('region', { name: 'Правило 1' })
   // Моё «Готово» → на исходной доске «В работе» (на проверку)
   await rule.getByRole('button', { name: 'Добавить обратное соответствие' }).click()
@@ -1865,6 +1865,57 @@ test('автоматизация: обратное соответствие — 
   await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Моя' }).click()
   await expect(col('Нужно сделать').locator('.board-card.mirror', { hasText: 'Задача на проверку' })).toBeVisible()
   await expect(col('Готово').locator('.board-card.mirror')).toHaveCount(0)
+})
+
+test('автоматизация по сроку: задаче поставили дату — из «Нужно сделать» в нужный этап, из дальних этапов — нет', async ({ page }) => {
+  await seedBoards(page, ['Моя'], [['c0', 'Без срока', 0, 'boris'], ['c1', 'Уже в работе', 0, 'boris']])
+  const col = (title: string) => page.locator('.board-col', { has: page.locator('.board-col-title', { hasText: title }) })
+  // «Уже в работе» — в этапе «В работе»
+  await page.locator('.board-card', { hasText: 'Уже в работе' }).click()
+  await page.getByLabel('Этап', { exact: true }).selectOption({ label: 'В работе' })
+  await page.locator('.modal-close').click()
+
+  await page.getByRole('button', { name: 'Настроить доску' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Настройки доски' })
+  await dlg.getByRole('tab', { name: /Автоматизация/ }).click()
+  await dlg.getByRole('button', { name: 'Добавить правило по сроку' }).click()
+  const rule = dlg.getByRole('region', { name: 'Правило по сроку 1' })
+  await expect(rule.getByRole('button', { name: 'Нужно сделать' })).toHaveAttribute('aria-pressed', 'true')
+  await rule.getByLabel('Перенести в этап').selectOption({ label: 'В работе' })
+  await rule.getByLabel('Только если указано время').check()
+  await dlg.getByRole('button', { name: 'Сохранить' }).click()
+
+  const today = new Date()
+  const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const setDue = async (title: string, time?: string) => {
+    await page.locator('.board-card', { hasText: title }).click()
+    await page.locator('.cm-action', { hasText: 'Даты' }).click()
+    await page.locator('input[type="date"]').fill(key)
+    if (time) await page.locator('input[type="time"]').fill(time)
+    await page.getByRole('button', { name: 'Сохранить' }).click()
+    await page.keyboard.press('Escape')
+  }
+
+  // Только дата без времени — правило требует время, задача на месте
+  await setDue('Без срока')
+  await expect(col('Нужно сделать').locator('.board-card', { hasText: 'Без срока' })).toBeVisible()
+  // Дата со временем — переехала
+  await setDue('Без срока', '14:00')
+  await expect(col('В работе').locator('.board-card', { hasText: 'Без срока' })).toBeVisible()
+
+  // Вернул вручную в «Нужно сделать» — без смены срока не перекидывает
+  await page.locator('.board-card', { hasText: 'Без срока' }).click()
+  await page.getByLabel('Этап', { exact: true }).selectOption({ label: 'Нужно сделать' })
+  await page.locator('.modal-close').click()
+  await expect(col('Нужно сделать').locator('.board-card', { hasText: 'Без срока' })).toBeVisible()
+
+  // Задача дальше по воронке со сроком никуда не двигается
+  await page.getByRole('button', { name: 'Настроить доску' }).click()
+  await dlg.getByRole('tab', { name: /Автоматизация/ }).click()
+  await rule.getByLabel('Перенести в этап').selectOption({ label: 'Готово' })
+  await dlg.getByRole('button', { name: 'Сохранить' }).click()
+  await setDue('Уже в работе', '15:00')
+  await expect(col('В работе').locator('.board-card', { hasText: 'Уже в работе' })).toBeVisible()
 })
 
 test('окно задачи: пустые участники, метки и срок скрыты; удаление — в меню «три точки»', async ({ page }) => {

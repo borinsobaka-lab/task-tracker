@@ -11,7 +11,7 @@ import { nowISO } from '../utils'
 import { celebrate } from '../confetti'
 import { recordNotifications } from '../notifications'
 import { recordHistory } from '../cardHistory'
-import { applyAutomations } from '../automation'
+import { applyAutomations, applyDueRules } from '../automation'
 import { flushBoardCache, readBoardCache, writeBoardCache } from '../boardCache'
 import type { RemoteState, StorageAdapter } from '../storage/adapter'
 
@@ -297,6 +297,7 @@ export class SyncEngine {
     const prev = this.data
     const next = produce(prev, (draft) => {
       mutator(draft)
+      applyDueRules(draft, prev) // задача получила срок — в этап по правилу доски
       applyAutomations(draft) // зеркала задач по правилам досок
     })
     // Мутатор ничего не изменил (immer вернул тот же объект) — не помечаем dirty,
