@@ -340,10 +340,16 @@ test('Trello-вид: панель разделов снизу не меняет 
   // Панель разделов прижата к низу экрана и не «скачет» при смене раздела
   const box = await dock.boundingBox()
   expect(box!.y).toBeGreaterThan(600)
-  await expect(dock.getByRole('button')).toHaveCount(4)
+  await expect(dock.getByRole('button')).toHaveCount(5)
   await dock.getByRole('button', { name: 'Календарь' }).click()
   expect((await dock.boundingBox())!.width).toBeCloseTo(box!.width, 0)
-  await dock.getByRole('button', { name: 'Доска' }).click()
+  // «Выбрать другую доску» — компактное окно над панелью; выбор открывает раздел «Доска»
+  await dock.getByRole('button', { name: 'Выбрать другую доску' }).click()
+  const sw = page.getByRole('dialog', { name: 'Выбор доски' })
+  expect((await sw.boundingBox())!.y + (await sw.boundingBox())!.height).toBeLessThan(box!.y)
+  await sw.locator('.bsw-tile-main').first().click()
+  await expect(sw).toHaveCount(0)
+  await expect(dock.getByRole('button', { name: 'Доска' })).toHaveClass(/active/)
   // Шапка без названия «Задачи» слева
   await expect(page.locator('.header-brand')).toHaveCount(0)
 
@@ -1066,6 +1072,31 @@ async function seedBoards(
   )
   await page.reload()
 }
+
+test('ответственные: на закрытой доске можно выбрать только её участников', async ({ page }) => {
+  await seedBoards(page, ['Альфа', 'Бета'], [
+    ['c0', 'Задача Альфы', 0, 'boris'],
+    ['c1', 'Задача Беты', 1, 'boris'],
+  ], { 0: ['boris'] })
+  const rows = page.locator('.card-assign-row')
+  // Альфа закрыта (только Борис): Ани нет ни в выборе ответственных, ни в фильтрах
+  await expect(page.locator('.board-pick-btn')).toContainText('Альфа')
+  await page.locator('.board-card', { hasText: 'Задача Альфы' }).locator('.card-assign-btn').click()
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText('Борис')
+  await page.keyboard.press('Escape')
+  await page.mouse.click(5, 5)
+  await page.locator('.board-filters-btn').click()
+  await expect(page.locator('.board-filters-pop')).not.toContainText('Аня')
+  await page.mouse.click(5, 5)
+
+  // Бета открыта всем: можно выбрать и Аню
+  await page.locator('.board-pick-btn').click()
+  await page.locator('.board-pick-pop').getByRole('menuitemradio', { name: 'Бета' }).click()
+  await page.locator('.board-card', { hasText: 'Задача Беты' }).locator('.card-assign-btn').click()
+  await expect(rows).toHaveCount(2)
+  await expect(page.locator('.card-assign-pop')).toContainText('Аня')
+})
 
 test('доски: открыта одна доска, выбор запоминается, у каждой свои задачи', async ({ page }) => {
   await seedBoards(page, ['Альфа', 'Бета'], [

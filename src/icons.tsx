@@ -4,6 +4,7 @@
 // - Все остальные иконки — линейные из Lucide (https://lucide.dev/icons/).
 import type { ComponentType } from 'react'
 import {
+  GalleryHorizontalEnd,
   Video,
   Phone,
   MapPin,
@@ -152,6 +153,7 @@ export const IcoGallery = lucide(Image)
 export const IcoFile = lucide(FileText)
 export const IcoPlus = lucide(Plus)
 export const IcoBoards = lucide(SquareKanban)
+export const IcoSwitchBoard = lucide(GalleryHorizontalEnd)
 export const IcoClock = lucide(Clock)
 export const IcoUserPlus = lucide(UserPlus)
 export const IcoPalette = lucide(Palette)

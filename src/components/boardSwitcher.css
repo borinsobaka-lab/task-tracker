@@ -161,3 +161,18 @@
     height: 64px;
   }
 }
+
+/* Компактное окно над панелью разделов («Выбрать другую доску»): прижато к низу,
+   нижний край — чуть выше панели */
+.modal-overlay.bsw-docked-overlay {
+  align-items: flex-end;
+  padding-bottom: 76px;
+}
+.modal.bsw.bsw-docked {
+  max-width: 640px;
+  max-height: min(calc(100vh - 140px), 600px);
+}
+.bsw-docked .bsw-grid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}

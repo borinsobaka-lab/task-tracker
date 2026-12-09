@@ -15,6 +15,7 @@ import { useEscape } from './useDismiss'
 export function Modal({
   onClose,
   className,
+  overlayClassName,
   label,
   closeOnEscape = true,
   dialogProps,
@@ -23,6 +24,8 @@ export function Modal({
   onClose: () => void
   /** Доп. классы окна (.modal) */
   className?: string
+  /** Доп. классы подложки (.modal-overlay) — например, другое положение окна */
+  overlayClassName?: string
   /** aria-label окна */
   label?: string
   closeOnEscape?: boolean
@@ -35,7 +38,7 @@ export function Modal({
   // В портале: стили места, где окно открыли (например, светлые кнопки шапки доски), на него не влияют
   return createPortal(
     <div
-      className="modal-overlay"
+      className={'modal-overlay' + (overlayClassName ? ' ' + overlayClassName : '')}
       onPointerDown={(e) => {
         overlayDown.current = e.target === e.currentTarget
       }}
