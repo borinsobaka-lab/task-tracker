@@ -7,15 +7,27 @@ import { openCardFromNotification } from './notify'
 
 /** Версия этой сборки — её пишет в index.html плагин в vite.config.ts */
 const BUILD = document.querySelector<HTMLMetaElement>('meta[name="tt-build"]')?.content ?? ''
-/** Как часто проверять обновление, пока приложение долго открыто (в фоне/на экране) */
-const UPDATE_CHECK_MS = 30 * 60 * 1000
+/** Не чаще чем раз в столько проверяем обновление при возврате в приложение */
+const UPDATE_CHECK_MS = 60 * 1000
+/** Новая версия пришла сразу после запуска — перезагружаемся сразу, пока ничего не начали делать */
+const FRESH_START_MS = 15 * 1000
+const startedAt = Date.now()
 
 export function setupServiceWorker(): void {
   if (!('serviceWorker' in navigator)) return
   let updateReady = false
+  let interacted = false
+  for (const ev of ['pointerdown', 'keydown'] as const) {
+    window.addEventListener(ev, () => (interacted = true), { once: true, capture: true })
+  }
   navigator.serviceWorker.addEventListener('message', (e) => {
     const msg = e.data as { type?: string; version?: string; id?: string } | null
-    if (msg?.type === 'tt-sw-activated' && msg.version && msg.version !== BUILD) updateReady = true
+    if (msg?.type === 'tt-sw-activated' && msg.version && msg.version !== BUILD) {
+      updateReady = true
+      // Только что открыли приложение (из кэша — прошлая версия), а уже скачалась
+      // новая: включаем её сразу, иначе человек работает со старой до сворачивания
+      if (Date.now() - startedAt < FRESH_START_MS && !interacted && safeToReload()) location.reload()
+    }
     // Клик по уведомлению о начале задачи — открыть её
     if (msg?.type === 'tt-open-card' && msg.id) openCardFromNotification(msg.id)
   })
@@ -28,6 +40,10 @@ export function setupServiceWorker(): void {
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'hidden') {
             if (updateReady && safeToReload()) location.reload()
+          } else if (updateReady && safeToReload()) {
+            // Свёрнутое приложение не перезагрузилось (WebView мог не сообщить
+            // о сворачивании) — включаем новую версию при возврате
+            location.reload()
           } else if (Date.now() - lastCheck > UPDATE_CHECK_MS) {
             lastCheck = Date.now()
             reg.update().catch(() => {})
