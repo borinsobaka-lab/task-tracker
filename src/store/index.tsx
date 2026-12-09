@@ -85,6 +85,8 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
     lastSyncAt: snap.lastSyncAt,
     lastError: snap.lastError,
     members: activeMembers,
+    membersOfBoard: ctx.membersOfBoard,
+    visibleMembers: ctx.visibleMembers,
     columns: liveColumns,
     card: getCard,
     cardsInColumn: (columnId) => {

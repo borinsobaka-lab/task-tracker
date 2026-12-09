@@ -45,7 +45,7 @@ export function SubHeader({
 
       {!compact && (
       <div className="subheader-members" title="Фильтр по участникам">
-        {store.members.map((m) => (
+        {store.visibleMembers.map((m) => (
           <button
             key={m.id}
             className={`member-filter-btn${memberFilter.has(m.id) ? ' active' : ''}`}

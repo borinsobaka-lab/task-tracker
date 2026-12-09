@@ -181,7 +181,7 @@ export function AutomationEditor({
 
             <FieldLabel>Где ответственный</FieldLabel>
             <select className="input auto-select" value={r.assigneeId} onChange={(e) => update(r.id, { assigneeId: e.target.value })} aria-label="Ответственный">
-              {store.members.map((m) => (
+              {store.visibleMembers.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
                   {m.id === store.identity?.id ? ' (я)' : ''}
