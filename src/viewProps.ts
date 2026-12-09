@@ -16,3 +16,6 @@ export interface ViewProps {
    *  Можно сразу запланировать на дату/время (клик по календарю). */
   onCreateDraft: (schedule?: { date: string; start: string | null }) => void
 }
+
+/** Разделы приложения */
+export type ViewKind = 'board' | 'calendar' | 'matrix' | 'recurring' | 'notes'

@@ -1,0 +1,205 @@
+// Оболочка приложения после входа: шапка, раздел, нижнее меню, карточка задачи,
+// настройки. Состояние фильтров — useViewFilters, черновики — useCardDrafts.
+
+import { startTransition, useEffect, useRef, useState } from 'react'
+import { useMaybeBoard, useSyncMeta } from '../store'
+import type { BoardStore } from '../store'
+import { getBoardSel, getSavedView, OWNER_PASSWORD, setBoardSel, setSavedView } from '../config'
+import { Header, BottomNav, viewLabel } from '../components/Header'
+import { boardBgKey, findBoardBackground, legacyBgKey } from '../boardBackgrounds'
+import { Confetti } from '../components/Confetti'
+import { TaskStartChime } from '../components/TaskStartChime'
+import { NotifyPrompt } from '../components/NotifyPrompt'
+import { QuickAddSheet } from '../components/QuickAddSheet'
+import { IdentityScreen } from '../components/IdentityScreen'
+import { LazyBoundary as Lazy, ViewFallback } from '../components/LazyBoundary'
+import { BootScreen } from '../components/BootScreen'
+import { priorityForNew } from '../priorityFilter'
+import { reportIdentityToNative } from '../nativeBridge'
+import type { ViewKind, ViewProps } from '../viewProps'
+import { BoardView, CalendarView, CardModal, EisenhowerView, NotesView, RecurringView, SettingsModal, prefetchChunks } from './lazyChunks'
+import { boardForNewTask, resolveBoardSel } from './boardSelection'
+import { FullscreenError } from './FullscreenError'
+import { useCardDrafts } from './useCardDrafts'
+import { useViewFilters } from './useViewFilters'
+
+/** Значение, которое запоминается на устройстве */
+function useSaved<T>(get: () => T, set: (v: T) => void): [T, (v: T) => void] {
+  const [value, setValue] = useState<T>(get)
+  return [value, (v: T) => (set(v), setValue(v))]
+}
+
+/** Фоновые обязанности оболочки, не связанные с разметкой */
+function useShellEffects(store: BoardStore | null, view: ViewKind) {
+  // При загрузке один раз пополняем будущие экземпляры повторяющихся встреч.
+  // Только по свежим данным с сервера: по устаревшей копии с устройства можно
+  // создать «пустой» экземпляр поверх уже заполненного на сервере.
+  const toppedUp = useRef(false)
+  useEffect(() => {
+    if (store?.fresh && !toppedUp.current) {
+      toppedUp.current = true
+      store.topUpMeetings()
+    }
+  }, [store])
+
+  // Кто вошёл — сообщаем Android-оболочке: виджет на рабочем столе показывает
+  // задачи только этого участника. В браузере вызов ничего не делает. Пока доска
+  // грузится (store == null) молчим, иначе виджет на секунду показал бы чужие задачи.
+  const boardReady = !!store
+  const identityId = store?.identity?.id ?? null
+  const identityName = store?.identity?.name ?? null
+  useEffect(() => {
+    if (boardReady) reportIdentityToNative(identityId, identityName)
+  }, [boardReady, identityId, identityName])
+
+  // Доска показана — в простое подгружаем остальные разделы и карточку задачи
+  useEffect(() => {
+    if (boardReady) prefetchChunks()
+  }, [boardReady])
+
+  // Заголовок вкладки браузера — по текущему разделу: «Заметки — Задачи», …
+  useEffect(() => {
+    document.title = `${viewLabel(view)} — Задачи`
+  }, [view])
+}
+
+export function Shell({ onLogout }: { onLogout: () => void }) {
+  const store = useMaybeBoard()
+  const { status, lastError } = useSyncMeta()
+  const [view, setView] = useSaved<ViewKind>(getSavedView, setSavedView)
+  // Раздел «Доска»: открытая доска — запоминается на устройстве
+  const [boardSel, changeBoardSel] = useSaved<string>(getBoardSel, setBoardSel)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [quickAddOpen, setQuickAddOpen] = useState(false)
+  // «+» в разделе «Заметки» создаёт заметку (функцию кладёт NotesView)
+  const composeNoteRef = useRef<(() => void) | null>(null)
+  const filters = useViewFilters(store)
+  const cards = useCardDrafts(store)
+  useShellEffects(store, view)
+
+  // Диплинки из виджета Android: ...#card=<id> открывает задачу, ...#new — новая задача.
+  const deepLink = useRef<() => void>(() => {})
+  deepLink.current = () => {
+    if (!store) return
+    const clearHash = () => history.replaceState(null, '', location.pathname + location.search)
+    const cardM = location.hash.match(/^#card=(.+)$/)
+    if (cardM) {
+      const id = decodeURIComponent(cardM[1])
+      if (store.card(id)) {
+        cards.openCard(id)
+        clearHash()
+      }
+    } else if (location.hash === '#new') {
+      clearHash()
+      if (cards.createDraft(boardForNewTask(store, boardSel, new Set()))) setView('board')
+    }
+  }
+  useEffect(() => {
+    const open = () => deepLink.current()
+    open()
+    window.addEventListener('hashchange', open)
+    return () => window.removeEventListener('hashchange', open)
+  }, [store])
+
+  // Фон открытой доски (общий для всех) — градиент за доской и под шапкой
+  const openBoardId = store ? resolveBoardSel(store, boardSel) : ''
+  const boardBg = findBoardBackground(
+    store?.boardBackground(boardBgKey(openBoardId)) ?? store?.boardBackground(legacyBgKey(openBoardId)),
+  )
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', boardBg.solid)
+  }, [boardBg.solid])
+
+  if (!store) {
+    if (status !== 'error') return <BootScreen text="Загружаем задачи…" />
+    return (
+      <FullscreenError title="Не удалось загрузить данные" message={lastError}>
+        <button className="btn btn-primary" onClick={() => location.reload()}>
+          Повторить
+        </button>
+        <button className="btn" onClick={onLogout}>
+          Выйти
+        </button>
+      </FullscreenError>
+    )
+  }
+
+  if (!store.identity) return <IdentityScreen />
+
+  // Настройки — только для владельца: при каждом открытии спрашиваем пароль.
+  // Это UI-барьер от случайных правок сотрудниками (не криптозащита данных).
+  const openSettings = () => {
+    const p = prompt('Настройки доступны только владельцу.\nВведите пароль владельца:')
+    if (p === null) return // отмена
+    if (p === OWNER_PASSWORD) setSettingsOpen(true)
+    else alert('Неверный пароль.')
+  }
+
+  // В переходе: пока чанк нового раздела грузится, остаётся видным текущий (без мигания)
+  const changeView = (v: ViewKind) => startTransition(() => setView(v))
+
+  // Доска для новой задачи: в разделе «Доска» — открытая, в других — из фильтра
+  // (если выбрана одна), иначе последняя открытая.
+  const newTaskBoard = view === 'board' ? openBoardId : boardForNewTask(store, boardSel, filters.boardFilter)
+  // Черновик с пустым заголовком (курсор сразу в поле). Отмечен один приоритет —
+  // новая задача сразу с ним (иначе её скрыл бы фильтр).
+  const createDraft: ViewProps['onCreateDraft'] = (schedule) =>
+    void cards.createDraft(newTaskBoard, { priority: priorityForNew(filters.priorityFilter), schedule })
+
+  const shared: ViewProps = {
+    memberFilter: filters.memberFilter,
+    onMemberFilterChange: filters.setMemberFilter,
+    priorityFilter: filters.priorityFilter,
+    onPriorityFilterChange: filters.setPriorityFilter,
+    boardFilter: filters.boardFilter,
+    onOpenCard: cards.openCard,
+    onCreateDraft: createDraft,
+  }
+
+  return (
+    <div
+      className={'app-shell' + (boardBg.light ? ' bg-light' : '')}
+      style={{ ['--board-bg' as string]: boardBg.css, ['--board-bg-solid' as string]: boardBg.solid }}
+    >
+      <Header
+        view={view}
+        onViewChange={changeView}
+        onOpenSettings={openSettings}
+        onOpenCard={cards.openCard}
+        onCreate={() => (view === 'notes' ? composeNoteRef.current?.() : createDraft())}
+        boardFilter={filters.boardFilter}
+        onBoardFilterChange={filters.setBoardFilter}
+      />
+      <main className="app-main">
+        <Lazy fallback={<ViewFallback />}>
+          {view === 'board' ? (
+            <BoardView {...shared} boardSel={openBoardId} onBoardSelChange={changeBoardSel} />
+          ) : view === 'calendar' ? (
+            <CalendarView {...shared} />
+          ) : view === 'matrix' ? (
+            <EisenhowerView {...shared} />
+          ) : view === 'notes' ? (
+            <NotesView composeRef={composeNoteRef} boardFilter={filters.boardFilter} />
+          ) : (
+            <RecurringView {...shared} />
+          )}
+        </Lazy>
+      </main>
+      <BottomNav
+        view={view}
+        onViewChange={changeView}
+        onNewTask={() => (view === 'notes' && composeNoteRef.current ? composeNoteRef.current() : setQuickAddOpen(true))}
+      />
+      <Lazy>
+        {cards.selectedCardId && (
+          <CardModal cardId={cards.selectedCardId} onClose={cards.closeCard} onOpenCard={cards.openCard} />
+        )}
+        {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} onLogout={onLogout} />}
+      </Lazy>
+      {quickAddOpen && <QuickAddSheet boardId={newTaskBoard} onClose={() => setQuickAddOpen(false)} />}
+      <Confetti />
+      <TaskStartChime />
+      <NotifyPrompt />
+    </div>
+  )
+}
