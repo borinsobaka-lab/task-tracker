@@ -1,31 +1,22 @@
 // Раздел «Доска»: выпадающий список досок во втором хедере и окно
 // создания/настройки доски (название, аватарка, участники).
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { useBoard } from '../store'
 import type { AutomationRule, CustomBoard, ID } from '../types'
 import { AutomationEditor } from './AutomationEditor'
+import { BoardBackgroundGrid } from './BoardBackgroundPicker'
 import { imageFileToIcon } from '../utils'
-import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoMirror, IcoNone, IcoPlus, IcoSettings, IcoX, IcoZap } from '../icons'
+import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoMirror, IcoNone, IcoPlus, IcoMenu, IcoX, IcoZap } from '../icons'
 import { Avatar, BoardAvatar } from './Avatar'
 import { Button, IconButton, Modal, ModalActions, ModalHeader, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../ui'
-import { PICK_BOARD_EVENT } from './Header'
 
 /** value — id открытой доски */
 export function BoardPicker({ value, onChange }: { value: string; onChange: (sel: string) => void }) {
   const store = useBoard()
   const pop = useAnchoredPopover()
   const [editor, setEditor] = useState<{ board?: CustomBoard } | null>(null)
-
-  // «Выбрать другую доску» в плавающей панели разделов
-  const openRef = useRef(pop.open)
-  openRef.current = pop.open
-  useEffect(() => {
-    const onPick = () => openRef.current()
-    window.addEventListener(PICK_BOARD_EVENT, onPick)
-    return () => window.removeEventListener(PICK_BOARD_EVENT, onPick)
-  }, [])
 
   const pick = (next: string) => {
     onChange(next)
@@ -41,7 +32,7 @@ export function BoardPicker({ value, onChange }: { value: string; onChange: (sel
         <span className="board-pick-label">{board?.name || 'Доски'}</span>
         <IcoChevronDown size={14} />
       </Button>
-      {board && <IconButton icon={IcoSettings} label="Настроить доску" className="board-pick-settings" onClick={() => setEditor({ board })} />}
+      {board && <IconButton icon={IcoMenu} label="Настроить доску" className="board-pick-settings" onClick={() => setEditor({ board })} />}
       {pop.pos && (
         <Popover ref={pop.panelRef} pos={pop.pos} className="board-pick-pop">
           <PopoverLabel>Доски</PopoverLabel>
@@ -238,6 +229,16 @@ function BoardEditor({
             </span>
           )}
         </div>
+
+        {board && (
+          <>
+            <label className="field-label" style={{ marginTop: 14 }}>
+              Фон доски
+            </label>
+            <p className="muted board-editor-hint">Применяется сразу и одинаков у всех участников.</p>
+            <BoardBackgroundGrid boardId={board.id} />
+          </>
+        )}
 
         {board && (
           <Button variant="ghost" size="sm" icon={IcoMirror} className="board-editor-dup" onClick={duplicate}>

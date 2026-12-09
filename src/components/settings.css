@@ -211,7 +211,7 @@ select.settings-sleep-select:not([multiple]) {
   cursor: text;
   font-weight: 500;
   padding: 4px 7px;
-  border-radius: 6px;
+  border-radius: 8px;
   overflow: hidden;
 }
 .settings-member-name .settings-name-text {
@@ -284,7 +284,7 @@ select.settings-sleep-select:not([multiple]) {
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: 7px;
   padding: 1px 6px;
 }
 

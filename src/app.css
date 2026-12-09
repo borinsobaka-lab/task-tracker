@@ -65,7 +65,7 @@
   border: none;
   background: transparent;
   padding: 5px 14px;
-  border-radius: 7px;
+  border-radius: 9px;
   cursor: pointer;
   font-weight: 500;
   color: var(--text-soft);
@@ -770,12 +770,14 @@
   color: var(--text);
 }
 .app-shell.bg-light .subheader-board .subheader-controls .btn,
-.app-shell.bg-light .subheader-board .subheader-controls .icon-btn {
+.app-shell.bg-light .subheader-board .subheader-controls .icon-btn,
+.app-shell.bg-light .subheader-board .subheader-right .board-filters-btn:not(.active) {
   background: var(--fill);
   color: var(--text);
 }
 .app-shell.bg-light .subheader-board .subheader-controls .btn:hover,
-.app-shell.bg-light .subheader-board .subheader-controls .icon-btn:hover {
+.app-shell.bg-light .subheader-board .subheader-controls .icon-btn:hover,
+.app-shell.bg-light .subheader-board .subheader-right .board-filters-btn:not(.active):hover {
   background: rgba(9, 30, 66, 0.16);
 }
 .app-shell.bg-light .subheader-board .board-pick-ph {

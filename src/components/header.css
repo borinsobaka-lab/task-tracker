@@ -24,7 +24,7 @@
   justify-content: center;
   border: none;
   background: transparent;
-  border-radius: 7px;
+  border-radius: 9px;
   cursor: pointer;
   color: var(--text-soft);
   padding: 0;
@@ -42,7 +42,7 @@
 .project-tab-ph {
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -84,7 +84,7 @@
 }
 .header-search-input {
   width: 220px;
-  height: 32px;
+  height: 36px;
   padding: 0 12px 0 32px;
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: var(--radius-btn);
@@ -293,7 +293,7 @@
   height: 34px;
   padding: 0 12px;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-soft);
   font-size: 14px;
@@ -308,7 +308,7 @@
   color: var(--text);
 }
 .app-header .view-tabs button.active {
-  background: #e9f2ff;
+  background: #cce0ff;
   color: var(--accent-strong);
   font-weight: 600;
 }
@@ -326,34 +326,7 @@
 .app-header .view-tabs .view-ico {
   display: inline-flex;
 }
-.view-tabs-sep {
-  width: 1px;
-  height: 22px;
-  margin: 0 4px;
-  background: var(--border);
-}
-
 /* ---------- Верхняя полоса: название, поиск по центру, «Создать» ---------- */
-.header-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex-shrink: 0;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--hdr-fg);
-}
-.header-brand-ico {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
-  background: #ffffff;
-  color: var(--accent);
-}
 .header-center {
   flex: 1;
   min-width: 0;
@@ -379,7 +352,7 @@
 /* «Создать» — обычная кнопка в шапке (раньше плавающая в углу) */
 .app-header .fab.header-create {
   position: static;
-  height: 32px;
+  height: 36px;
   padding: 0 12px 0 9px;
   gap: 5px;
   border-radius: var(--radius-btn);
@@ -403,7 +376,6 @@
 }
 
 @media (max-width: 720px) {
-  .header-brand,
   .app-header .fab.header-create {
     display: none;
   }
@@ -445,13 +417,13 @@
   width: 26px;
   height: 26px;
   padding: 2px;
-  border-radius: 7px;
+  border-radius: 9px;
   background: #ffffff;
 }
 .app-header .project-tab-ph {
   width: 26px;
   height: 26px;
-  border-radius: 7px;
+  border-radius: 9px;
   background: rgba(255, 255, 255, 0.22);
   color: var(--hdr-fg);
 }

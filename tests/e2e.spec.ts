@@ -394,20 +394,18 @@ test('десктоп: кнопка «Создать» в шапке открыв
   await expect(page.getByRole('button', { name: /Удалить карточку/ })).toBeVisible()
 })
 
-test('Trello-вид: панель разделов снизу, «Выбрать другую доску» и цвет этапа', async ({ page }) => {
+test('Trello-вид: панель разделов снизу не меняет ширину, цвет этапа', async ({ page }) => {
   await createIdentity(page)
   const dock = page.locator('.view-tabs')
-  // Панель разделов прижата к низу экрана
+  // Панель разделов прижата к низу экрана и не «скачет» при смене раздела
   const box = await dock.boundingBox()
   expect(box!.y).toBeGreaterThan(600)
-  await dock.getByRole('button', { name: 'Выбрать другую доску' }).click()
-  await expect(page.locator('.board-pick-pop')).toBeVisible()
-  await expect(page.locator('.board-pick-pop')).toContainText('Создать доску')
-  await page.keyboard.press('Escape')
-  // В календаре кнопки выбора доски нет
+  await expect(dock.getByRole('button')).toHaveCount(5)
   await dock.getByRole('button', { name: 'Календарь' }).click()
-  await expect(dock.getByRole('button', { name: 'Выбрать другую доску' })).toHaveCount(0)
+  expect((await dock.boundingBox())!.width).toBeCloseTo(box!.width, 0)
   await dock.getByRole('button', { name: 'Доска' }).click()
+  // Шапка без названия «Задачи» слева
+  await expect(page.locator('.header-brand')).toHaveCount(0)
 
   // Меню этапа: заголовок, палитра 5×2 и «Без цвета»
   const col = page.locator('.board-col').first()
@@ -1302,26 +1300,30 @@ test('фильтр по приоритету: на доске и в других
   await page.reload()
   const card = (t: string) => page.locator('.board-card', { hasText: t })
   const pop = page.locator('.prio-filter-pop')
+  // На доске фильтры — в кнопке «Фильтры» справа
+  const filters = page.locator('.board-filters-btn')
+  const fpop = page.locator('.board-filters-pop')
   await expect(page.locator('.board-card')).toHaveCount(3)
-  await expect(page.locator('.prio-filter-btn')).toContainText('Все приоритеты')
+  await expect(page.locator('.subheader-board .prio-filter-btn')).toHaveCount(0)
+  await expect(page.locator('.subheader-board .member-filter-btn')).toHaveCount(0)
 
-  await page.locator('.prio-filter-btn').click()
-  await pop.getByRole('menuitemcheckbox', { name: 'Срочно и важно' }).click()
+  await filters.click()
+  await fpop.getByRole('menuitemcheckbox', { name: 'Срочно и важно' }).click()
   await expect(page.locator('.board-card')).toHaveCount(1)
   await expect(card('Срочная')).toBeVisible()
 
-  await pop.getByRole('menuitemcheckbox', { name: 'Без приоритета' }).click()
+  await fpop.getByRole('menuitemcheckbox', { name: 'Без приоритета' }).click()
   await expect(page.locator('.board-card')).toHaveCount(2)
   await expect(card('Без приоритета')).toBeVisible()
-  await expect(page.locator('.prio-filter-btn')).toContainText('Приоритеты: 2')
+  await expect(filters).toContainText('2')
   await page.keyboard.press('Escape')
 
   await page.reload()
   await expect(page.locator('.board-card')).toHaveCount(2)
 
   // Один приоритет — новая карточка создаётся сразу с ним и не пропадает
-  await page.locator('.prio-filter-btn').click()
-  await pop.getByRole('menuitemcheckbox', { name: 'Без приоритета' }).click()
+  await filters.click()
+  await fpop.getByRole('menuitemcheckbox', { name: 'Без приоритета' }).click()
   await expect(page.locator('.board-card')).toHaveCount(1)
   await page.keyboard.press('Escape')
   await page.getByText('Добавить карточку').first().click()
@@ -1339,7 +1341,14 @@ test('фильтр по приоритету: на доске и в других
   await pop.getByRole('button', { name: 'Показать все' }).click()
   await expect(page.locator('.eis-card')).toHaveCount(4)
   await page.locator('.view-tabs').getByRole('button', { name: 'Доска' }).click()
-  await expect(page.locator('.prio-filter-btn')).toContainText('Все приоритеты')
+  await expect(filters).not.toHaveClass(/active/)
+  await expect(page.locator('.board-card')).toHaveCount(4)
+
+  // Ответственные — в том же меню
+  await filters.click()
+  await fpop.getByRole('menuitemcheckbox', { name: 'Аня' }).click()
+  await expect(page.locator('.board-card')).toHaveCount(0)
+  await fpop.getByRole('button', { name: 'Сбросить фильтры' }).click()
   await expect(page.locator('.board-card')).toHaveCount(4)
 })
 
@@ -1411,20 +1420,19 @@ test('повтор: правка времени не стирает описан
   await expect(page.locator('.cm-check-count')).toHaveText('1/1')
 })
 
-test('фон доски: выбор градиента сохраняется для доски', async ({ page }) => {
+test('фон доски: выбор градиента в настройках доски сохраняется', async ({ page }) => {
   await createIdentity(page)
   const shell = page.locator('.app-shell')
-  await page.getByRole('button', { name: 'Фон' }).click()
-  await expect(page.getByRole('dialog', { name: 'Фон доски' })).toBeVisible()
-  await page.getByRole('button', { name: 'Кристалл' }).click()
-  await expect(page.getByRole('button', { name: 'Кристалл' })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('dialog', { name: 'Фон доски' }).getByRole('button', { name: 'Закрыть' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Настройки доски' })
+  await expect(page.getByRole('button', { name: 'Фон' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Настроить доску' }).click()
+  await dlg.getByRole('button', { name: 'Кристалл' }).click()
+  await expect(dlg.getByRole('button', { name: 'Кристалл' })).toHaveAttribute('aria-pressed', 'true')
   expect(await shell.evaluate((el) => el.style.getPropertyValue('--board-bg'))).toContain('#c74c99')
 
   // Светлый фон — шапка со светлой темой
-  await page.getByRole('button', { name: 'Фон' }).click()
-  await page.getByRole('button', { name: 'Мята' }).click()
-  await page.getByRole('dialog', { name: 'Фон доски' }).getByRole('button', { name: 'Закрыть' }).click()
+  await dlg.getByRole('button', { name: 'Мята' }).click()
+  await dlg.getByRole('button', { name: 'Закрыть' }).click()
   await expect(shell).toHaveClass(/bg-light/)
 
   // После перезагрузки фон на месте

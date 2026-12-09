@@ -28,9 +28,9 @@
   --danger-soft: #ffeceb;
   --ok: #1f845a;
   --warn: #b38600;
-  --radius: 12px;
-  --radius-sm: 8px;
-  --radius-btn: 3px;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-btn: 8px;
   --shadow-sm: 0 1px 1px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
   /* Карточки задач — фирменная «плоская» тень Trello */
   --shadow-card: 0 1px 1px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
@@ -47,8 +47,8 @@
   --note: #facc15;
   --note-hover: #eab308;
   --on-note: #422006;
-  --radius-xs: 4px;
+  --radius-xs: 6px;
   --radius-pill: 999px;
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Ubuntu, Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --header-h: 48px;
+  --header-h: 56px;
 }

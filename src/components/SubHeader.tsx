@@ -19,6 +19,7 @@ export function SubHeader({
   children,
   right,
   className,
+  compact,
 }: {
   memberFilter: ReadonlySet<ID>
   onMemberFilterChange: (f: ReadonlySet<ID>) => void
@@ -29,6 +30,8 @@ export function SubHeader({
   right?: ReactNode
   /** Доп. класс: на доске панель полупрозрачная поверх фона доски (как в Trello) */
   className?: string
+  /** Фильтры собраны в одну кнопку (в right) — аватарки и приоритет не показываем */
+  compact?: boolean
 }) {
   const store = useBoard()
 
@@ -44,10 +47,11 @@ export function SubHeader({
       {(children || priorityFilter) && (
         <div className="subheader-controls">
           {children}
-          {priorityFilter && onPriorityFilterChange && <PriorityFilter value={priorityFilter} onChange={onPriorityFilterChange} />}
+          {!compact && priorityFilter && onPriorityFilterChange && <PriorityFilter value={priorityFilter} onChange={onPriorityFilterChange} />}
         </div>
       )}
 
+      {!compact && (
       <div className="subheader-members" title="Фильтр по участникам">
         {store.members.map((m) => (
           <button
@@ -66,6 +70,7 @@ export function SubHeader({
           </Button>
         )}
       </div>
+      )}
 
       {right && <div className="subheader-right">{right}</div>}
     </div>

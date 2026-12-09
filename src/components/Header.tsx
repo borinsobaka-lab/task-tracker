@@ -5,7 +5,7 @@ import { useBoard } from '../store'
 import type { ID } from '../types'
 import { QUADRANT_COLOR, QUADRANT_LABEL } from '../eisenhower'
 import { cardMatchesQuery } from '../utils'
-import { IcoBoards, IcoBrand, IcoNavBoard, IcoNavCalendar, IcoNavMatrix, IcoNavNotes, IcoNavRecurring, IcoPlus, IcoSearch, IcoSettings } from '../icons'
+import { IcoNavBoard, IcoNavCalendar, IcoNavMatrix, IcoNavNotes, IcoNavRecurring, IcoPlus, IcoSearch, IcoSettings } from '../icons'
 import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
 import './header.css'
@@ -32,9 +32,6 @@ const VIEWS: { key: ViewKind; label: string; Icon: ComponentType<IconProps>; col
 export function viewLabel(view: ViewKind): string {
   return VIEWS.find((v) => v.key === view)?.label ?? ''
 }
-
-/** Событие «открыть список досок» — кнопка «Выбрать другую доску» в панели разделов */
-export const PICK_BOARD_EVENT = 'tt:pick-board'
 
 /**
  * Верхний хедер (как в Trello): название слева, по центру широкий поиск и кнопка
@@ -67,10 +64,6 @@ export function Header({
     <header className="app-header">
       {/* Мобильная версия: разделы переехали в нижнюю навигацию, в шапке — название текущего */}
       <div className="header-title-mobile">{viewLabel(view)}</div>
-      <div className="header-brand" aria-hidden>
-        <span className="header-brand-ico"><IcoBrand size={16} strokeWidth={2.4} /></span>
-        Задачи
-      </div>
 
       {/* В разделе «Доска» открыта одна доска — она выбирается в панели доски */}
       {view !== 'board' && <BoardTabs boardFilter={boardFilter} onChange={onBoardFilterChange} />}
@@ -119,15 +112,6 @@ export function Header({
             <span className="view-tab-label">{v.label}</span>
           </button>
         ))}
-        {view === 'board' && (
-          <>
-            <span className="view-tabs-sep" aria-hidden />
-            <button type="button" className="view-tabs-boards" onClick={() => window.dispatchEvent(new Event(PICK_BOARD_EVENT))}>
-              <span className="view-ico" aria-hidden><IcoBoards size={17} /></span>
-              <span className="view-tab-label">Выбрать другую доску</span>
-            </button>
-          </>
-        )}
       </nav>
     </header>
   )

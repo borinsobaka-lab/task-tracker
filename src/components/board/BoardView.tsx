@@ -10,7 +10,7 @@ import type { ViewProps } from '../../viewProps'
 import { matchesPriority, priorityForNew } from '../../priorityFilter'
 import { SubHeader } from '../SubHeader'
 import { BoardPicker } from '../BoardPicker'
-import { BoardBackgroundButton } from '../BoardBackgroundPicker'
+import { BoardFilters } from './BoardFilters'
 import { BoardColumn } from './BoardColumn'
 import { CardContent, cardClassName, cardStyle } from './BoardCard'
 import { AddColumn } from './Composers'
@@ -55,11 +55,17 @@ export function BoardView({
         className="subheader-board"
         memberFilter={memberFilter}
         onMemberFilterChange={onMemberFilterChange}
-        priorityFilter={prioFilter}
-        onPriorityFilterChange={onPriorityFilterChange}
+        compact
+        right={
+          <BoardFilters
+            memberFilter={memberFilter}
+            onMemberFilterChange={onMemberFilterChange}
+            priorityFilter={prioFilter}
+            onPriorityFilterChange={onPriorityFilterChange}
+          />
+        }
       >
         <BoardPicker value={boardId} onChange={onBoardSelChange} />
-        {boardId && <BoardBackgroundButton boardId={boardId} />}
       </SubHeader>
       <DndContext measuring={MEASURING} {...dndProps}>
         <div className="board">
