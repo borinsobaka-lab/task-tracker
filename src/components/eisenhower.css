@@ -119,9 +119,9 @@
 }
 .eis-card-body {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: none;
   border-left: 3px solid var(--border-strong);
-  border-radius: 16px;
+  border-radius: var(--radius-sm);
   padding: 7px 9px;
   box-shadow: var(--shadow-card);
 }

@@ -91,10 +91,10 @@
 }
 .header-search-input {
   width: 220px;
-  height: 34px; /* совпадает с высотой подложки табов */
+  height: 32px;
   padding: 0 12px 0 32px;
-  border: none;
-  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--radius-btn);
   background: var(--surface-2); /* как фон у контейнера табов */
   font-size: 14px;
   outline: none;
@@ -295,11 +295,13 @@
 .app-header .view-tabs button {
   color: var(--hdr-soft);
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-btn);
+  font-weight: 500;
   transition: background 0.12s, color 0.12s;
 }
 .app-header .view-tabs button:not(.active):hover {
-  color: var(--hdr-fg); /* без плашки: при наведении — свечение за иконкой (ниже) */
+  color: var(--hdr-fg);
+  background: var(--hdr-fill-hover);
 }
 /* Наведение на неактивный раздел — мягкое белое свечение за иконкой, иконка белеет */
 .app-header .view-tabs .view-ico {
@@ -307,6 +309,7 @@
   display: inline-flex;
 }
 .app-header .view-tabs .view-ico::before {
+  display: none; /* Trello: без свечения, только плашка у активного раздела */
   content: '';
   position: absolute;
   left: 50%;
@@ -343,7 +346,7 @@
 .app-header .view-tabs button.active {
   background: var(--hdr-active);
   color: var(--hdr-fg);
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: none;
 }
 
@@ -386,10 +389,10 @@
 }
 .app-header .project-tab-logo.active .project-tab-icon,
 .app-header .project-tab-logo.active .project-tab-ph {
-  box-shadow: 0 0 0 2px var(--hdr-bg), 0 0 0 4px var(--accent);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 0 4px #ffffff;
 }
 .app-header .project-tab-all {
-  border-radius: 8px;
+  border-radius: var(--radius-btn);
   padding: 0 12px;
 }
 .app-header .project-tab-all:not(.active):hover {
@@ -410,7 +413,7 @@
   border-radius: 7px;
 }
 .app-header .project-tab-none.active {
-  box-shadow: 0 0 0 2px var(--hdr-bg), 0 0 0 4px var(--accent);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 0 4px #ffffff;
 }
 
 /* Поиск — тёмно-серое поле */
@@ -422,11 +425,18 @@
   color: var(--hdr-faint);
 }
 .app-header .header-search-input:focus {
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: 0 0 0 2px var(--accent);
+  background: #ffffff;
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+.app-header .header-search-input:focus::placeholder {
+  color: var(--text-faint);
 }
 .app-header .header-search-field .header-search-ico {
   color: var(--hdr-faint);
+}
+.app-header .header-search-field:focus-within .header-search-ico {
+  color: var(--text-faint);
 }
 /* Системный крестик очистки поля поиска — светлый на тёмной шапке */
 .app-header .header-search-input::-webkit-search-cancel-button {

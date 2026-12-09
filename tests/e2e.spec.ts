@@ -359,12 +359,13 @@ test('доска: приоритет показывается полосой с�
   await page.locator('.cm-prio-item').nth(0).click()
   await page.keyboard.press('Escape')
 
-  // Точек приоритета больше нет — приоритет теперь полоса слева
+  // Точек приоритета нет — приоритет показан цветной меткой над названием (как в Trello)
   await expect(page.locator('.card-prio-dot')).toHaveCount(0)
-  const stripe = (title: string) =>
-    page.locator('.board-card', { hasText: title }).evaluate((el) => getComputedStyle(el).borderLeftColor)
-  expect(await stripe('Красная задача')).toBe('rgb(239, 68, 68)') // q1 #ef4444
-  expect(await stripe('Серая задача')).toBe('rgb(201, 204, 221)') // без приоритета — серый #c9ccdd
+  const red = page.locator('.board-card', { hasText: 'Красная задача' })
+  await expect(red.locator('.card-label')).toHaveText('Срочно и важно')
+  expect(await red.evaluate((el) => getComputedStyle(el).getPropertyValue('--prio-color').trim())).toBe('#ef4444')
+  // Без приоритета — метки нет
+  await expect(page.locator('.board-card', { hasText: 'Серая задача' }).locator('.card-label')).toHaveCount(0)
 })
 
 test('повтор: описание одной строкой и новый крестик в редакторе', async ({ page }) => {
@@ -453,12 +454,12 @@ test('быстрое добавление: приоритет и статус п
   await page.locator('.qa-chip', { hasText: 'Нужно сделать' }).click()
   await page.locator('.qa-pop-item', { hasText: 'В работе' }).click()
   await page.locator('.qa-send').click()
-  // карточка в колонке «В работе», левая полоса — красная (q1)
+  // карточка в колонке «В работе», с меткой приоритета q1 (красная)
   const doingCol = page.locator('.board-col', { hasText: 'В работе' })
   const card = doingCol.locator('.board-card', { hasText: 'Срочная' })
   await expect(card).toBeVisible()
-  const color = await card.evaluate((el) => getComputedStyle(el).borderLeftColor)
-  expect(color).toBe('rgb(239, 68, 68)')
+  await expect(card.locator('.card-label')).toHaveText('Срочно и важно')
+  expect(await card.evaluate((el) => getComputedStyle(el).getPropertyValue('--prio-color').trim())).toBe('#ef4444')
 })
 
 test('мобильный календарь запоминает свёрнутую панель «Без даты»', async ({ page }) => {
@@ -1742,4 +1743,25 @@ test('повтор: правка времени не стирает описан
   await inst().click()
   await expect(page.locator('.cm-check-text').first()).toHaveValue('Таблица ошибок в датах')
   await expect(page.locator('.cm-check-count')).toHaveText('1/1')
+})
+
+test('фон доски: выбор градиента сохраняется для доски', async ({ page }) => {
+  await createIdentity(page)
+  const shell = page.locator('.app-shell')
+  await page.getByRole('button', { name: 'Фон' }).click()
+  await expect(page.getByRole('dialog', { name: 'Фон доски' })).toBeVisible()
+  await page.getByRole('button', { name: 'Кристалл' }).click()
+  await expect(page.getByRole('button', { name: 'Кристалл' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('dialog', { name: 'Фон доски' }).getByRole('button', { name: 'Закрыть' }).click()
+  expect(await shell.evaluate((el) => el.style.getPropertyValue('--board-bg'))).toContain('#c74c99')
+
+  // Светлый фон — шапка со светлой темой
+  await page.getByRole('button', { name: 'Фон' }).click()
+  await page.getByRole('button', { name: 'Мята' }).click()
+  await page.getByRole('dialog', { name: 'Фон доски' }).getByRole('button', { name: 'Закрыть' }).click()
+  await expect(shell).toHaveClass(/bg-light/)
+
+  // После перезагрузки фон на месте
+  await page.reload()
+  await expect(shell).toHaveClass(/bg-light/)
 })

@@ -754,6 +754,9 @@ export interface BoardStore {
   updateBoard(id: ID, patch: { name?: string; icon?: string | undefined; memberIds?: ID[] }): void
   /** Удалить доску вместе с её колонками и задачами */
   deleteBoard(id: ID): void
+  /** Фон доски (id пресета) по ключу доски (см. boardBgKey) */
+  boardBackground(key: string): string | undefined
+  setBoardBackground(key: string, bg: string): void
   /** Проект задачи, а у задачи своей доски — доска (для аватарки на карточке) */
   tagOf(card: Card): Pick<Project, 'name' | 'icon'> | undefined
 
@@ -1324,6 +1327,12 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
           else delete b.memberIds // пустой список = доску видят все
         }
         touch(b)
+      }),
+    boardBackground: (key) => data.boardBackgrounds?.[key]?.bg,
+    setBoardBackground: (key, bg) =>
+      engine.update((d) => {
+        if (!d.boardBackgrounds) d.boardBackgrounds = {}
+        d.boardBackgrounds[key] = { bg, updatedAt: nowISO() }
       }),
     deleteBoard: (id) =>
       engine.update((d) => {
