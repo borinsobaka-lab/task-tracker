@@ -96,6 +96,8 @@ export class SyncEngine {
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private pollTimer: ReturnType<typeof setInterval> | null = null
   private conflictRetries = 0
+  /** Опрос уже идёт: focus + visibilitychange + таймер не должны слать запросы пачкой */
+  private polling = false
   private errorBackoffMs = 5000
   private listeners = new Set<() => void>()
   private snapshot: StoreSnapshot
@@ -268,7 +270,12 @@ export class SyncEngine {
   /** Уход в фон (свернули PWA): не ждём дебаунс — отправляем правки сразу и
    *  дописываем копию доски, пока приложение ещё живо */
   private onVisibility = (): void => {
-    if (document.visibilityState !== 'hidden') return
+    if (document.visibilityState !== 'hidden') {
+      // Вернулись в приложение (PWA на телефоне событие focus не присылает) —
+      // сверяемся сразу, не дожидаясь очередного опроса
+      void this.poll()
+      return
+    }
     if (this.dirty) void this.flush()
     void flushBoardCache()
   }
@@ -343,6 +350,16 @@ export class SyncEngine {
     this.emit()
   }
 
+  /** Один таймер повтора: иначе каждая неудача при живом прошлом таймере
+   *  добавляла бы ещё одну цепочку повторов, и офлайн сыпались бы лишние запросы */
+  private scheduleRetry(ms: number): void {
+    if (this.retryTimer) clearTimeout(this.retryTimer)
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null
+      void this.flush()
+    }, ms)
+  }
+
   private scheduleSave(): void {
     if (this.saveTimer) clearTimeout(this.saveTimer)
     this.saveTimer = setTimeout(() => void this.flush(), SAVE_DEBOUNCE_MS)
@@ -383,7 +400,7 @@ export class SyncEngine {
           this.saving = false
           this.emit()
           // Немедленный повтор поверх свежей ревизии
-          this.retryTimer = setTimeout(() => void this.flush(), 100)
+          this.scheduleRetry(100)
           return
         }
         this.status = 'error'
@@ -392,7 +409,7 @@ export class SyncEngine {
         this.status = typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error'
         this.lastError = e instanceof Error ? e.message : String(e)
         // Повтор с растущим интервалом
-        this.retryTimer = setTimeout(() => void this.flush(), this.errorBackoffMs)
+        this.scheduleRetry(this.errorBackoffMs)
         this.errorBackoffMs = Math.min(this.errorBackoffMs * 2, 60_000)
       }
     } finally {
@@ -406,7 +423,7 @@ export class SyncEngine {
   }
 
   async poll(): Promise<void> {
-    if (this.saving || this.stopped || !this.data) return
+    if (this.saving || this.polling || this.stopped || !this.data) return
     if (this.dirty) {
       // Есть несохранённые изменения — просто ускоряем сохранение,
       // конфликт (если будет) разрешится слиянием.
@@ -414,6 +431,7 @@ export class SyncEngine {
       return
     }
     const genBefore = this.saveGen
+    this.polling = true
     try {
       const remote = await this.loadRemote()
       // Пока летел GET, могло начаться/завершиться сохранение или появиться
@@ -451,6 +469,8 @@ export class SyncEngine {
       if (revChanged || statusChanged || healed) this.emit()
     } catch {
       // Ошибки фонового опроса не показываем — покажем при сохранении
+    } finally {
+      this.polling = false
     }
   }
 }

@@ -1482,7 +1482,7 @@ test('вход по почте: письмо с кодом, вход без вы
     if (path === '/auth/me') return r.fulfill({ headers: cors, json: { memberId: 'vova' } })
     if (path.startsWith('/gh/repos/borinsobaka-lab/task-tracker-data/contents/board.json')) {
       expect(req.headers()['authorization']).toBe('Bearer sess')
-      return r.fulfill({ headers: { ...cors, ETag: '"s1"' }, json: { content: b64(board), sha: 's1' } })
+      return r.fulfill({ headers: { ...cors, ETag: '"s1"' }, json: board }) // файл как есть (raw)
     }
     return r.fulfill({ status: 404, headers: cors, json: {} })
   })

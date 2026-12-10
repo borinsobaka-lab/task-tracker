@@ -17,7 +17,7 @@ import { cardsActions } from '../../../src/store/cardsActions'
 import { seriesActions } from '../../../src/store/seriesActions'
 import { notesActions } from '../../../src/store/notesActions'
 import { notificationsActions } from '../../../src/store/notificationsActions'
-import { nowISO } from '../../../src/utils'
+import { gitBlobSha, nowISO } from '../../../src/utils'
 
 // Замороженные объекты не нужны: снимок живёт один запрос
 setAutoFreeze(false)
@@ -66,23 +66,28 @@ function b64Encode(str: string): string {
 
 /** board.json и его sha (для записи без потери чужих правок) */
 export async function loadBoard(env: Env): Promise<{ data: BoardData; sha: string }> {
-  const meta: any = await (await gh(env, `/contents/${BOARD_FILE}?ref=${encodeURIComponent(env.DATA_BRANCH)}`, {}, 'application/vnd.github.object+json')).json()
-  // Файл больше 1 МБ приходит без содержимого — берём сырой blob
-  const raw = await (await gh(env, `/git/blobs/${meta.sha}`, {}, 'application/vnd.github.raw+json')).text()
-  return { data: normalizeBoard(JSON.parse(raw) as BoardData), sha: meta.sha }
+  // Одним запросом: файл как есть (raw, любой размер), его sha (ревизию для
+  // записи) считаем по содержимому — так же, как приложение
+  const res = await gh(env, `/contents/${BOARD_FILE}?ref=${encodeURIComponent(env.DATA_BRANCH)}`, {}, 'application/vnd.github.raw+json')
+  const bytes = new Uint8Array(await res.arrayBuffer())
+  return { data: normalizeBoard(JSON.parse(new TextDecoder().decode(bytes)) as BoardData), sha: await gitBlobSha(bytes) }
 }
 
 async function saveBoard(env: Env, data: BoardData, sha: string, message: string): Promise<void> {
   await gh(env, `/contents/${BOARD_FILE}`, {
     method: 'PUT',
-    body: JSON.stringify({ message, content: b64Encode(JSON.stringify(data, null, 2)), sha, branch: env.DATA_BRANCH }),
+    body: JSON.stringify({ message, content: b64Encode(JSON.stringify(data)), sha, branch: env.DATA_BRANCH }),
   })
 }
 
 export async function deleteDataFile(env: Env, path: string): Promise<void> {
   const enc = path.split('/').map(encodeURIComponent).join('/')
   try {
-    const meta: any = await (await gh(env, `/contents/${enc}?ref=${encodeURIComponent(env.DATA_BRANCH)}`)).json()
+    // sha — из списка папки: запрос самого файла вернул бы всё его содержимое
+    const dir = enc.slice(0, enc.lastIndexOf('/'))
+    const list: any = await (await gh(env, `/contents/${dir}?ref=${encodeURIComponent(env.DATA_BRANCH)}`)).json()
+    const meta = Array.isArray(list) ? list.find((f) => f.path === path) : null
+    if (!meta) return
     await gh(env, `/contents/${enc}`, {
       method: 'DELETE',
       body: JSON.stringify({ message: `Удаление вложения ${path}`, sha: meta.sha, branch: env.DATA_BRANCH }),

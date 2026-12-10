@@ -199,6 +199,16 @@ export function b64EncodeUtf8(str: string): string {
   return bytesToBase64(bytes)
 }
 
+/** sha файла, как его считает git (blob sha) — он же ревизия файла в GitHub Contents API */
+export async function gitBlobSha(bytes: Uint8Array): Promise<string> {
+  const head = new TextEncoder().encode(`blob ${bytes.length}\0`)
+  const buf = new Uint8Array(head.length + bytes.length)
+  buf.set(head)
+  buf.set(bytes, head.length)
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-1', buf))
+  return Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
 export function b64DecodeUtf8(b64: string): string {
   const clean = b64.replace(/\s/g, '')
   const bin = atob(clean)

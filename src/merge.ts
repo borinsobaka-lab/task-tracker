@@ -278,7 +278,7 @@ export function normalizeBoard(input: BoardData): BoardData {
     if (card.deleted) {
       const t = Date.parse(card.updatedAt)
       if (!Number.isNaN(t) && t < cutoff) continue // выкидываем окончательно
-      cards[id] = card
+      cards[id] = slimTombstone(card)
       continue
     }
     const home = homeOf.get(id)
@@ -343,6 +343,37 @@ export function normalizeBoard(input: BoardData): BoardData {
   result.cards = withoutPriority(result.cards)
   if (result.series) result.series = withoutPriority(result.series)
   return result
+}
+
+/**
+ * Надгробие удалённой задачи нужно только слиянию: «задача id удалена в момент
+ * updatedAt». Содержимое (описание, комментарии, история, чек-лист…) больше
+ * никто не читает, а надгробия живут 45 дней и ездили бы целиком при каждой
+ * загрузке и каждом сохранении доски — поэтому оставляем один каркас.
+ */
+function slimTombstone(card: Card): Card {
+  const slim: Card = {
+    id: card.id,
+    title: '',
+    description: '',
+    columnId: '',
+    boardId: card.boardId,
+    assigneeIds: [],
+    checklist: [],
+    attachments: [],
+    createdAt: card.createdAt,
+    updatedAt: card.updatedAt,
+    deleted: true,
+  }
+  // Уже каркас — возвращаем тот же объект (без лишних копий при каждой нормализации)
+  const keys = Object.keys(card)
+  const same =
+    keys.length === Object.keys(slim).length &&
+    keys.every((k) => {
+      const v = (card as unknown as Record<string, unknown>)[k]
+      return k in slim && (Array.isArray(v) ? v.length === 0 : v === (slim as unknown as Record<string, unknown>)[k])
+    })
+  return same ? card : slim
 }
 
 function withoutPriority<T extends object>(items: Record<string, T>): Record<string, T> {

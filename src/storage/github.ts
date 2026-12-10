@@ -6,11 +6,12 @@ import type { Attachment, BoardData } from '../types'
 import type { DataRepoConfig } from '../config'
 import { ConflictError, type RemoteState, type StorageAdapter } from './adapter'
 import { normalizeBoard } from '../merge'
-import { b64DecodeUtf8, b64EncodeUtf8, fileToBase64, nowISO, sanitizeFileName, uid } from '../utils'
+import { b64EncodeUtf8, fileToBase64, gitBlobSha, nowISO, sanitizeFileName, uid } from '../utils'
 import { fetchWithTimeout, NetworkTimeout, timeoutForBody } from '../net'
 
 const API = 'https://api.github.com'
 const BOARD_FILE = 'board.json'
+const RAW = 'application/vnd.github.raw+json'
 
 export class GitHubApiError extends Error {
   constructor(
@@ -60,7 +61,7 @@ async function request(auth: GitHubAuth, path: string, init: RequestInit = {}, a
 async function api<T = any>(auth: GitHubAuth, path: string, init: RequestInit = {}, accept = 'application/vnd.github+json'): Promise<T> {
   const res = await request(auth, path, init, accept)
   if (res.status === 204) return undefined as T
-  if (accept === 'application/vnd.github.raw+json') {
+  if (accept === RAW) {
     return (await res.blob()) as T
   }
   return (await res.json()) as T
@@ -151,22 +152,19 @@ export class GitHubAdapter implements StorageAdapter {
         this.auth,
         `${this.repoPath}/contents/${BOARD_FILE}?ref=${encodeURIComponent(this.auth.branch)}`,
         ifNoneMatch ? { headers: { 'If-None-Match': ifNoneMatch } } : {},
+        RAW,
       )
     } catch (e) {
       if ((e as GitHubApiError).status === 404) return null // нет ветки или файла — нужна инициализация
       throw e
     }
     if (res.status === 304) return 'unchanged'
-    const file: any = await res.json()
-    let content: string | undefined = file.content
-    if (!content && file.sha) {
-      // Файлы больше ~1 МБ приходят без содержимого — берём blob напрямую
-      const blob = await api<any>(this.auth, `${this.repoPath}/git/blobs/${file.sha}`)
-      content = blob.content
-    }
-    if (!content) throw new Error('Не удалось прочитать board.json')
-    const data = JSON.parse(b64DecodeUtf8(content)) as BoardData
-    return { data: normalizeBoard(data), rev: file.sha, etag: res.headers.get('ETag') ?? undefined }
+    // Файл приходит как есть (raw): одним запросом при любом размере (JSON-формат
+    // после 1 МБ требовал второго запроса за blob), без base64 (+33% к объёму,
+    // и сжимается он плохо). Ревизию (blob sha) считаем сами по содержимому.
+    const bytes = new Uint8Array(await res.arrayBuffer())
+    const data = JSON.parse(new TextDecoder().decode(bytes)) as BoardData
+    return { data: normalizeBoard(data), rev: await gitBlobSha(bytes), etag: res.headers.get('ETag') ?? undefined }
   }
 
   async init(data: BoardData): Promise<RemoteState> {
@@ -221,7 +219,9 @@ export class GitHubAdapter implements StorageAdapter {
   }
 
   private async saveNow(data: BoardData, baseRev: string): Promise<{ rev: string }> {
-    const json = JSON.stringify(data, null, 2)
+    // Без отступов: файл уходит целиком при каждом сохранении, а отступы — это
+    // +15% к объёму запроса (и к загрузке на каждом устройстве)
+    const json = JSON.stringify(data)
     try {
       const res = await api<any>(this.auth, `${this.repoPath}/contents/${BOARD_FILE}`, {
         method: 'PUT',
@@ -273,7 +273,12 @@ export class GitHubAdapter implements StorageAdapter {
 
   private async deleteAttachmentNow(att: Attachment): Promise<void> {
     try {
-      const meta = await api<any>(this.auth, `${this.repoPath}/contents/${encPath(att.path)}?ref=${encodeURIComponent(this.auth.branch)}`)
+      // sha файла берём из списка папки: запрос самого файла вернул бы всё его
+      // содержимое (до 1 МБ в base64) только ради одного поля
+      const dir = att.path.slice(0, att.path.lastIndexOf('/'))
+      const list = await api<any>(this.auth, `${this.repoPath}/contents/${encPath(dir)}?ref=${encodeURIComponent(this.auth.branch)}`)
+      const meta = Array.isArray(list) ? list.find((f) => f.path === att.path) : null
+      if (!meta) return // уже удалено
       await api(this.auth, `${this.repoPath}/contents/${encPath(att.path)}`, {
         method: 'DELETE',
         body: JSON.stringify({
@@ -293,7 +298,7 @@ export class GitHubAdapter implements StorageAdapter {
       this.auth,
       `${this.repoPath}/contents/${encPath(att.path)}?ref=${encodeURIComponent(this.auth.branch)}`,
       {},
-      'application/vnd.github.raw+json',
+      RAW,
     )
   }
 
