@@ -3,13 +3,38 @@
 // планового воркфлоу. Пишет в ветку app-config публичного репозитория токеном
 // владельца. Всё «мягко»: при отсутствии доступа/сети просто ничего не делает.
 
-import type { Card, Member } from './types'
-import type { TLItem } from './timelineShare'
+import type { Card, CustomBoard, Member } from './types'
+import type { TLBoard, TLItem } from './timelineShare'
 import { fetchWithTimeout } from './net'
+import { boardAccentOf } from './boardBackgrounds'
 
 interface StoreLike {
   liveCards: () => Card[]
   members: Member[]
+}
+
+/** Доски задач таймлайна: цвет (как метка доски в календаре) и иконка */
+export function buildTimelineBoards(
+  items: TLItem[],
+  boards: CustomBoard[],
+  bgLookup: (key: string) => string | undefined,
+): Record<string, TLBoard> {
+  const used = new Set(items.map((i) => i.boardId).filter(Boolean))
+  const out: Record<string, TLBoard> = {}
+  for (const b of boards) {
+    if (b.deleted || !used.has(b.id)) continue
+    out[b.id] = {
+      color: boardAccentOf(bgLookup, b.id).solid,
+      letter: (b.name.trim()[0] ?? 'Д').toUpperCase(),
+      ...(b.icon ? { icon: b.icon } : {}),
+    }
+  }
+  return out
+}
+
+export interface TimelinePayload {
+  items: TLItem[]
+  boards: Record<string, TLBoard>
 }
 
 /** Снимок задач для таймлайна (все запланированные, только публичные поля). */
@@ -27,6 +52,7 @@ export function buildTimelineItems(store: StoreLike): TLItem[] {
       ...(c.durationMin ? { durationMin: c.durationMin } : {}),
       ...(c.kind ? { kind: c.kind } : {}),
       ...(c.done ? { done: true } : {}),
+      boardId: c.boardId,
       members: c.assigneeIds
         .map((id) => byId.get(id))
         .filter((m): m is Member => !!m)
@@ -47,7 +73,7 @@ function repoCoords(): { owner: string; repo: string } {
 }
 
 /** PUT timeline.json в app-config (best-effort). Возвращает true при успехе/без изменений. */
-export async function publishTimeline(token: string, items: TLItem[], apiBase = 'https://api.github.com'): Promise<boolean> {
+export async function publishTimeline(token: string, data: TimelinePayload, apiBase = 'https://api.github.com'): Promise<boolean> {
   const { owner, repo } = repoCoords()
   const branch = 'app-config'
   const api = `${apiBase}/repos/${owner}/${repo}/contents/timeline.json`
@@ -65,7 +91,7 @@ export async function publishTimeline(token: string, items: TLItem[], apiBase = 
       sha = f.sha
       try {
         const j = JSON.parse(decodeURIComponent(escape(atob(String(f.content).replace(/\s/g, '')))))
-        existing = JSON.stringify(j.items)
+        existing = JSON.stringify({ items: j.items, boards: j.boards })
       } catch {
         /* старый формат — перезапишем */
       }
@@ -75,8 +101,8 @@ export async function publishTimeline(token: string, items: TLItem[], apiBase = 
   } catch {
     return false
   }
-  if (existing === JSON.stringify(items)) return true // ничего не изменилось
-  const payload = { generatedAt: new Date().toISOString(), items }
+  if (existing === JSON.stringify({ items: data.items, boards: data.boards })) return true // ничего не изменилось
+  const payload = { generatedAt: new Date().toISOString(), items: data.items, boards: data.boards }
   const content = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))))
   try {
     const r = await fetchWithTimeout(api, {

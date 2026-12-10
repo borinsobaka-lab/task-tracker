@@ -19,7 +19,17 @@ export interface TLItem {
   durationMin?: number
   kind?: string // 'meeting' — встреча
   done?: boolean
+  /** Доска задачи — виджет подкрашивает плашку её цветом и показывает её иконку */
+  boardId?: string
   members: TLMember[]
+}
+
+/** Доска в публичном таймлайне: только цвет, буква-заглушка и иконка (без названия) */
+export interface TLBoard {
+  color: string
+  letter: string
+  /** Иконка доски: data-URL (PNG 128px). Нет — виджет рисует букву на цвете доски. */
+  icon?: string
 }
 
 const PREFIX = '#tl='

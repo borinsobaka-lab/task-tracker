@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { useMaybeBoard } from '../store'
-import { buildTimelineItems, publishTimeline } from '../publicTimelinePublisher'
-import type { TLItem } from '../timelineShare'
+import { buildTimelineBoards, buildTimelineItems, publishTimeline } from '../publicTimelinePublisher'
+import type { TimelinePayload } from '../publicTimelinePublisher'
 
 /** Публикует публичный timeline.json при изменениях (для виджета на телефоне). */
 export function TimelinePublisher({ token, apiBase }: { token: string; apiBase?: string }) {
   const store = useMaybeBoard()
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const pending = useRef<TLItem[] | null>(null)
+  const pending = useRef<TimelinePayload | null>(null)
   const lastJson = useRef<string>('')
 
   useEffect(() => {
@@ -18,10 +18,12 @@ export function TimelinePublisher({ token, apiBase }: { token: string; apiBase?:
     // без фильтра доступа по доскам (иначе устройство участника с ограниченным
     // доступом перезаписало бы общий таймлайн урезанной версией).
     const items = buildTimelineItems({ liveCards: store.allLiveCards, members: store.members })
-    const json = JSON.stringify(items)
+    const boards = buildTimelineBoards(items, store.data.boards ?? [], (k) => store.boardBackground(k))
+    const payload = { items, boards }
+    const json = JSON.stringify(payload)
     if (json === lastJson.current) return
     lastJson.current = json
-    pending.current = items
+    pending.current = payload
     clearTimeout(timer.current)
     timer.current = setTimeout(() => {
       const it = pending.current
