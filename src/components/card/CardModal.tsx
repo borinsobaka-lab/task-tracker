@@ -17,8 +17,17 @@ import { MeetingRecurrence, MeetingUrlSection } from './MeetingSections'
 import { BlockersSection } from './BlockersSection'
 import { CHECKLIST_INPUT_CLASS, ChecklistSection } from './ChecklistSection'
 import { AttachmentsSection, useAttachmentUploads, useFileDrop } from './AttachmentsSection'
+import { NotesSection } from './NotesSection'
 
-export function CardModal({ cardId, onClose, onOpenCard }: { cardId: ID; onClose: () => void; onOpenCard?: (id: ID) => void }) {
+type CardModalProps = {
+  cardId: ID
+  onClose: () => void
+  onOpenCard?: (id: ID) => void
+  /** Открыть заметку в разделе «Заметки» (на весь экран) */
+  onOpenNote?: (id: ID) => void
+}
+
+export function CardModal({ cardId, onClose, onOpenCard, onOpenNote }: CardModalProps) {
   const store = useBoard()
   const card = store.card(cardId)
 
@@ -28,10 +37,10 @@ export function CardModal({ cardId, onClose, onOpenCard }: { cardId: ID; onClose
   }, [card, onClose])
 
   if (!card) return null
-  return <CardModalInner key={cardId} card={card} onClose={onClose} onOpenCard={onOpenCard} />
+  return <CardModalInner key={cardId} card={card} onClose={onClose} onOpenCard={onOpenCard} onOpenNote={onOpenNote} />
 }
 
-function CardModalInner({ card, onClose, onOpenCard }: { card: Card; onClose: () => void; onOpenCard?: (id: ID) => void }) {
+function CardModalInner({ card, onClose, onOpenCard, onOpenNote }: Omit<CardModalProps, 'cardId'> & { card: Card }) {
   const store = useBoard()
   const isMeeting = card.kind === 'meeting'
   const isBlock = card.kind === 'block'
@@ -101,6 +110,8 @@ function CardModalInner({ card, onClose, onOpenCard }: { card: Card; onClose: ()
 
           {isTask && <ChecklistSection card={card} />}
           {isTask && <AttachmentsSection card={card} uploads={uploads} onFiles={(f) => void upload(f)} fileInputRef={fileInputRef} />}
+          {/* Заметки — у задач и встреч (материалы к встрече, протокол…) */}
+          {!isBlock && <NotesSection card={card} onOpenNote={onOpenNote} />}
 
         </div>
         {isTask && <CommentsPanel card={card} images={images} />}

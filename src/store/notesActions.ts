@@ -1,6 +1,6 @@
 // Заметки.
 
-import type { Attachment } from '../types'
+import type { Attachment, Card, Note } from '../types'
 import { nowISO, uid } from '../utils'
 import { noteHasAttachment, noteText, normalizeNoteTags } from '../notes'
 import { isLegacyHtml } from '../markdownText'
@@ -9,7 +9,24 @@ import type { StoreCtx } from './context'
 import type { NoteActions } from './types'
 
 export function notesActions(ctx: StoreCtx): NoteActions {
-  const { engine, snap, data, identity, noteVisible } = ctx
+  const { engine, snap, data, identity, noteVisible, getCard } = ctx
+  const liveLinks = (n: Note) => (n.cardLinks ?? []).filter((l) => !l.removed)
+  // Связь меняет только cardLinks: дату изменения сдвигаем на 1 мс (для слияния),
+  // чтобы прикрепление не поднимало заметку в «Сегодня»
+  const nudge = (n: Note) => {
+    n.updatedAt = new Date(Date.parse(n.updatedAt) + 1).toISOString()
+  }
+  const setLink = (noteId: string, cardId: string, on: boolean) =>
+    engine.update((d) => {
+      const n = d.notes?.[noteId]
+      if (!n || n.deleted) return
+      const links = n.cardLinks ?? []
+      const cur = links.find((l) => l.cardId === cardId)
+      if (cur ? !cur.removed === on : !on) return
+      const link = { cardId, at: nowISO(), ...(on ? {} : { removed: true as const }) }
+      n.cardLinks = cur ? links.map((l) => (l === cur ? link : l)) : [...links, link]
+      nudge(n)
+    })
   return {
     notes: Object.values(data.notes ?? {})
       .filter((n) => !n.deleted && noteVisible(n))
@@ -162,6 +179,24 @@ export function notesActions(ctx: StoreCtx): NoteActions {
       })
       deleteFiles(engine, files)
     },
+    notesForCard: (cardId) => {
+      const out: { n: Note; at: string }[] = []
+      for (const n of Object.values(data.notes ?? {})) {
+        if (n.deleted || !noteVisible(n)) continue
+        const l = liveLinks(n).find((x) => x.cardId === cardId)
+        if (l) out.push({ n, at: l.at })
+      }
+      return out.sort((a, b) => a.at.localeCompare(b.at)).map((x) => x.n)
+    },
+    cardsForNote: (noteId) => {
+      const n = data.notes?.[noteId]
+      if (!n) return []
+      return liveLinks(n)
+        .map((l) => getCard(l.cardId))
+        .filter((c): c is Card => !!c)
+    },
+    linkNote: (noteId, cardId) => setLink(noteId, cardId, true),
+    unlinkNote: (noteId, cardId) => setLink(noteId, cardId, false),
     uploadNoteAttachment: async (noteId, file, meta) => {
       const uploaded = await engine.adapter.uploadAttachment(`note-${noteId}`, file, snap.identityId ?? undefined, meta.id)
       const att: Attachment = { ...uploaded }

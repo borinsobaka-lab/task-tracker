@@ -3,7 +3,7 @@
 // удаления — через надгробия (deleted: true). После слияния доска нормализуется:
 // каждая живая карточка лежит ровно в одной живой колонке.
 
-import type { Attachment, BoardData, Card, ChecklistItem, Column, Comment, CustomBoard, Member, ID, Mirror, Note, Series } from './types'
+import type { Attachment, BoardData, Card, ChecklistItem, Column, Comment, CustomBoard, Member, ID, Mirror, Note, NoteCardLink, Series } from './types'
 import { nowISO } from './utils'
 import { mergeNotification, pruneNotifications } from './notifications'
 import { mergeHistory } from './cardHistory'
@@ -73,7 +73,21 @@ function mergeNote(a: Note, b: Note): Note {
   const base = newer(a, b)
   if (base.deleted) return base
   const other = base === a ? b : a
-  return { ...base, ...mergeAttachments(base, other) }
+  const links = mergeNoteLinks(base.cardLinks, other.cardLinks)
+  const out: Note = { ...base, ...mergeAttachments(base, other) }
+  if (links) out.cardLinks = links
+  return out
+}
+
+/** Связи заметки с задачами: по каждой задаче побеждает более свежая отметка */
+function mergeNoteLinks(a: NoteCardLink[] | undefined, b: NoteCardLink[] | undefined): NoteCardLink[] | undefined {
+  if (!a && !b) return undefined
+  const byCard = new Map<ID, NoteCardLink>()
+  for (const l of [...(a ?? []), ...(b ?? [])]) {
+    const cur = byCard.get(l.cardId)
+    if (!cur || l.at > cur.at) byCard.set(l.cardId, l)
+  }
+  return [...byCard.values()]
 }
 
 type WithAttachments = { attachments: Attachment[]; removedAttachmentIds?: ID[] }

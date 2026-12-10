@@ -96,6 +96,9 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   const [switcherOpen, setSwitcherOpen] = useState<false | 'center' | 'docked'>(false)
   // «+» в разделе «Заметки» создаёт заметку (функцию кладёт NotesView)
   const composeNoteRef = useRef<(() => void) | null>(null)
+  // Заметку попросили открыть в разделе «Заметки» (из задачи); seq — чтобы повторный
+  // запрос той же заметки тоже сработал
+  const [noteRequest, setNoteRequest] = useState<{ id: string; seq: number } | null>(null)
   const filters = useViewFilters(store)
   const cards = useCardDrafts(store)
   useShellEffects(store, view)
@@ -220,7 +223,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
           )}
           {visited.has('notes') && (
             <KeepAlive active={view === 'notes'}>
-              <NotesView composeRef={composeNoteRef} boardFilter={filters.boardFilter} />
+              <NotesView composeRef={composeNoteRef} boardFilter={filters.boardFilter} openRequest={noteRequest} onOpenCard={cards.openCard} />
             </KeepAlive>
           )}
           {visited.has('recurring') && (
@@ -237,7 +240,16 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
       />
       <Lazy>
         {cards.selectedCardId && (
-          <CardModal cardId={cards.selectedCardId} onClose={cards.closeCard} onOpenCard={cards.openCard} />
+          <CardModal
+            cardId={cards.selectedCardId}
+            onClose={cards.closeCard}
+            onOpenCard={cards.openCard}
+            onOpenNote={(id) => {
+              cards.closeCard()
+              setNoteRequest((r) => ({ id, seq: (r?.seq ?? 0) + 1 }))
+              startTransition(() => setView('notes'))
+            }}
+          />
         )}
         {switcherOpen && (
           <BoardSwitcher
