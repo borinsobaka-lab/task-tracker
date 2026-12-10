@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T16:54:07.223Z",
+  "generatedAt": "2026-12-10T17:03:49.927Z",
   "items": [
     {
       "id": "022d32c7-58d7-40f3-a693-2a303bb6ceb1",
@@ -494,6 +494,16 @@
           "color": "#84cc16"
         }
       ]
+    },
+    {
+      "id": "84c43587-074c-4f04-a75f-7b8429181b8e",
+      "title": "сон",
+      "date": "2026-12-10",
+      "start": "12:30",
+      "durationMin": 210,
+      "kind": "block",
+      "boardId": "46bf91ca-ca0b-4ba5-91cc-bce21aace816",
+      "members": []
     },
     {
       "id": "11a5e50d-8b6a-4e8a-984f-548fb32529e0",
