@@ -69,6 +69,7 @@ const ATT_RE = /!\[[^\]]*\]\(att:([^)\s]+)\)/g
 /** Строка Markdown без разметки: «## Итоги **встречи**» → «Итоги встречи» */
 function plainLine(line: string): string {
   return line
+    .replace(/\\\s*$/, '') // жёсткий перенос строки в Markdown: «текст\» в конце строки
     .replace(ATT_RE, ' ')
     .replace(/^\s{0,3}(#{1,6}\s+|>\s?|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/, '')
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')

@@ -454,7 +454,15 @@ const NoteRow = memo(function NoteRow({
     if (!el) return
     el.style.transition = animate ? 'transform 0.2s ease' : 'none'
     el.style.transform = x ? `translateX(${x}px)` : ''
+    // Кнопки под строкой показываем, пока она сдвинута (и до конца анимации возврата)
+    const row = el.parentElement
+    if (!row) return
+    clearTimeout(hideActs.current)
+    if (x) row.classList.add('show-acts')
+    else if (animate) hideActs.current = window.setTimeout(() => row.classList.remove('show-acts'), 220)
+    else row.classList.remove('show-acts')
   }
+  const hideActs = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     setX(swiped ? -ACTIONS_W : 0, true)
@@ -555,8 +563,8 @@ const NoteRow = memo(function NoteRow({
                   {project.name || 'Доска'}
                 </span>
               )}
-              {project && author && ' · '}
-              {author?.name}
+              {project && author && <span aria-hidden>·</span>}
+              {author && <span>{author.name}</span>}
             </div>
           )}
         </div>
