@@ -22,6 +22,10 @@ on:
     paths:
       - 'worker/auth/**'
       - '.github/workflows/auth-worker.yml'
+      # MCP-сервер (worker/auth/mcp) использует модель данных и действия приложения
+      - 'src/*.ts'
+      - 'src/store/**'
+      - 'package-lock.json'
   workflow_dispatch:
 
 permissions:
@@ -65,6 +69,10 @@ jobs:
         with:
           node-version: 22
 
+      - name: Зависимости (immer и код приложения для MCP)
+        if: steps.check.outputs.ready == 'true'
+        run: npm ci --no-audit --no-fund
+
       - name: Хранилище KV
         if: steps.check.outputs.ready == 'true'
         working-directory: worker/auth
@@ -95,6 +103,7 @@ jobs:
           sleep 5
           curl -fsS "$url/health"
           echo "::notice::Адрес возврата для OAuth-клиента Google: $url/cal/google/callback"
+          echo "::notice::MCP для Claude (Настройки → Коннекторы → Добавить свой): $url/mcp"
 
       - name: Адрес воркера — в приложение (app-config/auth-api.json)
         if: steps.check.outputs.ready == 'true'
