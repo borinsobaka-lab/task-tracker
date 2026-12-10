@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T16:54:02.867Z",
+  "generatedAt": "2026-12-10T16:54:07.223Z",
   "items": [
     {
       "id": "022d32c7-58d7-40f3-a693-2a303bb6ceb1",
@@ -603,6 +603,7 @@
       "date": "2026-12-11",
       "start": "21:30",
       "durationMin": 180,
+      "kind": "meeting",
       "boardId": "46bf91ca-ca0b-4ba5-91cc-bce21aace816",
       "members": []
     },
