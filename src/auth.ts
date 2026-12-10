@@ -5,6 +5,7 @@
 import { b64DecodeUtf8, b64EncodeUtf8 } from './utils'
 import { blobNeedsRehash, decryptSecret, encryptSecret, isEncryptedBlob, type EncryptedBlob } from './crypto'
 import { AUTH_REPO } from './config'
+import { fetchWithTimeout, NetworkTimeout } from './net'
 
 const API = 'https://api.github.com'
 
@@ -16,7 +17,7 @@ interface FileMeta {
 }
 
 async function ghJson(path: string, init: RequestInit = {}, token?: string): Promise<Response> {
-  return fetch(`${API}${path}`, {
+  return fetchWithTimeout(`${API}${path}`, {
     ...init,
     cache: 'no-store', // всегда свежий ответ, мимо кэша браузера
     headers: {
@@ -146,9 +147,9 @@ export async function loadAuthApi(): Promise<string | null> {
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   let res: Response
   try {
-    res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-  } catch {
-    throw new AuthError('Нет связи с сервером входа. Проверьте интернет.')
+    res = await fetchWithTimeout(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  } catch (e) {
+    throw new AuthError(e instanceof NetworkTimeout ? e.message : 'Нет связи с сервером входа. Проверьте интернет.')
   }
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new AuthError(data?.message || `Ошибка входа (${res.status})`)
@@ -172,7 +173,7 @@ export async function verifyEmailLogin(
 /** Сессия ещё действует? false — истекла или владелец закрыл доступ; null — нет связи. */
 export async function checkEmailSession(api: string, session: string): Promise<boolean | null> {
   try {
-    const res = await fetch(`${api}/auth/me`, { headers: { Authorization: `Bearer ${session}` }, cache: 'no-store' })
+    const res = await fetchWithTimeout(`${api}/auth/me`, { headers: { Authorization: `Bearer ${session}` }, cache: 'no-store' })
     if (res.status === 401 || res.status === 403) return false
     return res.ok ? true : null
   } catch {

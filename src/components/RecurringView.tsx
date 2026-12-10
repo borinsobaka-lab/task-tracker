@@ -11,7 +11,7 @@ import { Avatar, AvatarStack, BoardAvatar, BoardInitial } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
 import { SubHeader } from './SubHeader'
 import { boardAccentOf } from '../boardBackgrounds'
-import { Button, Modal, ModalActions, ModalHeader } from '../ui'
+import { Button, Modal, ModalActions, ModalHeader, confirmDialog } from '../ui'
 import './recurring.css'
 
 // Редактор описания (TipTap) — отдельным чанком, только когда открыта форма серии
@@ -236,9 +236,9 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
     onClose()
   }
 
-  const remove = () => {
+  const remove = async () => {
     if (!series) return
-    if (confirm('Удалить регулярную задачу? Её будущие и активные повторения исчезнут.')) {
+    if (await confirmDialog({ title: 'Удалить регулярную задачу?', text: 'Её будущие и активные повторения исчезнут.', confirmLabel: 'Удалить', danger: true })) {
       store.deleteSeries(series.id)
       onClose()
     }

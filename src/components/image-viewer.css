@@ -3,11 +3,30 @@
 .note-viewer {
   position: fixed;
   inset: 0;
-  z-index: 400;
+  z-index: var(--z-viewer);
   display: flex;
   flex-direction: column;
   background: rgba(10, 10, 14, 0.94);
-  animation: note-fade 0.15s ease-out;
+  animation: overlay-in var(--dur-modal) var(--ease-out);
+}
+.note-viewer:focus {
+  outline: none;
+}
+/* Картинка растёт из 0.96, как окно; уходит тем же путём */
+.note-viewer-body img {
+  animation: modal-in var(--dur-modal) var(--ease-out);
+}
+.ghost-out-modal.note-viewer .note-viewer-body img {
+  transform: scale(0.96);
+  transition: transform var(--dur-modal) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .note-viewer-body img {
+    animation-name: fade-in;
+  }
+  .ghost-out-modal.note-viewer .note-viewer-body img {
+    transform: none;
+  }
 }
 .note-viewer-bar {
   display: flex;
@@ -60,11 +79,6 @@
   max-height: 100%;
   object-fit: contain;
   border-radius: var(--radius-xs);
-}
-@keyframes note-fade {
-  from {
-    opacity: 0;
-  }
 }
 .note-viewer-error {
   color: #fff;

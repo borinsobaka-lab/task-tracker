@@ -8,7 +8,7 @@ import type { Attachment, Card } from '../../types'
 import { fmtDayMonth, formatBytes } from '../../utils'
 import { IcoClose, IcoFile, IcoGallery, IcoPaperclip } from '../../icons'
 import { isImageMime } from '../../notes'
-import { Button, FieldLabel, IconButton } from '../../ui'
+import { Button, FieldLabel, IconButton, alertDialog, confirmDialog } from '../../ui'
 import { ImageViewer } from '../ImageViewer'
 import { errMsg, MAX_FILE_SIZE } from './cardUtils'
 
@@ -23,7 +23,7 @@ export function useAttachmentUploads(card: Card) {
   const upload = async (files: File[]) => {
     const tooBig = files.filter((f) => f.size > MAX_FILE_SIZE)
     if (tooBig.length) {
-      alert(tooBig.map((f) => `Файл «${f.name}» весит ${formatBytes(f.size)}.`).join('\n') + '\nМаксимальный размер — 15 МБ.')
+      void alertDialog(tooBig.map((f) => `Файл «${f.name}» весит ${formatBytes(f.size)}.`).join('\n') + '\nМаксимальный размер — 15 МБ.')
     }
     const queue = files.filter((f) => f.size <= MAX_FILE_SIZE).map((file) => ({ key: ++uploadKey.current, file }))
     if (!queue.length) return
@@ -38,7 +38,7 @@ export function useAttachmentUploads(card: Card) {
         setUploads((u) => u.filter((x) => x.key !== key))
       }
     }
-    if (failed.length) alert(`Не удалось загрузить ${failed.length > 1 ? 'файлы' : 'файл'}:\n${failed.join('\n')}`)
+    if (failed.length) void alertDialog(`Не удалось загрузить ${failed.length > 1 ? 'файлы' : 'файл'}:\n${failed.join('\n')}`)
   }
 
   return { uploads, upload }
@@ -99,13 +99,13 @@ export function AttachmentsSection({
   const viewerAtt = viewerId ? card.attachments.find((a) => a.id === viewerId) : undefined
   const closeViewer = useCallback(() => setViewerId(null), [])
 
-  const remove = (att: Attachment): boolean => {
-    if (!confirm(`Удалить вложение «${att.name}»?`)) return false
-    store.removeAttachment(card.id, att.id).catch((e) => alert(`Не удалось удалить вложение: ${errMsg(e)}`))
+  const remove = async (att: Attachment): Promise<boolean> => {
+    if (!(await confirmDialog({ title: `Удалить вложение «${att.name}»?`, confirmLabel: 'Удалить', danger: true }))) return false
+    store.removeAttachment(card.id, att.id).catch((e) => alertDialog(`Не удалось удалить вложение: ${errMsg(e)}`))
     return true
   }
   const download = (att: Attachment) => {
-    store.downloadAttachment(att).catch((e) => alert(`Не удалось скачать файл: ${errMsg(e)}`))
+    store.downloadAttachment(att).catch((e) => alertDialog(`Не удалось скачать файл: ${errMsg(e)}`))
   }
   // Картинка открывается в просмотрщике прямо в приложении, остальные файлы — скачиваются
   const open = (att: Attachment) => {
@@ -151,7 +151,7 @@ export function AttachmentsSection({
             <span className="cm-att-meta muted">
               {formatBytes(att.size)} · {fmtDayMonth(new Date(att.uploadedAt))}
             </span>
-            <IconButton icon={IcoClose} size={16} label="Удалить вложение" className="cm-att-del" onClick={() => remove(att)} />
+            <IconButton icon={IcoClose} size={16} label="Удалить вложение" className="cm-att-del" onClick={() => void remove(att)} />
           </div>
         ))}
         {uploads.length === 0 && card.attachments.length === 0 && (
@@ -164,7 +164,7 @@ export function AttachmentsSection({
           load={store.attachmentBlob}
           onClose={closeViewer}
           onDownload={() => download(viewerAtt)}
-          onRemove={() => remove(viewerAtt) && closeViewer()}
+          onRemove={() => void remove(viewerAtt).then((ok) => ok && closeViewer())}
           removeLabel="Удалить"
         />
       )}

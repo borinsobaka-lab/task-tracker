@@ -25,9 +25,9 @@ button {
   color: inherit;
 }
 
-input,
-textarea,
-select {
+/* :where() — нулевая специфичность, чтобы правило iOS ниже (16 px в полях)
+   перебивало этот сброс, а классы полей — оба */
+:where(input, textarea, select) {
   font-family: inherit;
   font-size: inherit;
   color: inherit;
@@ -65,4 +65,68 @@ svg {
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* КАСАНИЕ — НАЖАТИЕ, А НЕ НАЧАЛО ДВОЙНОГО ТАПА. Без `manipulation` браузер
+   телефона на быстрых повторных нажатиях (стрелки, «+») увеличивал страницу.
+   Масштаб щипком остаётся. Серую/синюю вспышку системы при касании гасим:
+   у кнопок свой отклик — смена фона и ход нажатия (components.css). */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+a,
+button,
+input,
+select,
+textarea,
+label,
+summary,
+[role='button'],
+[role='tab'],
+[role^='menuitem'] {
+  touch-action: manipulation;
+}
+/* Курсор-палец на всём, что нажимается */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+summary,
+label:has(> input[type='checkbox']:not(:disabled)),
+label:has(> input[type='radio']:not(:disabled)) {
+  cursor: pointer;
+}
+
+/* iPhone УВЕЛИЧИВАЕТ СТРАНИЦУ, если поле в фокусе мельче 16 px, и не
+   возвращает масштаб назад. Правило только для iOS (там есть
+   -webkit-touch-callout): на компьютере и Android поля своего размера.
+   :where() — нулевая специфичность: поле, которому класс задал размер
+   крупнее (название задачи, заметки), остаётся крупным. Поля с классом,
+   задающим размер МЕЛЬЧЕ 16, перечислены в .ios-field-16 ниже. */
+@supports (-webkit-touch-callout: none) {
+  :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), textarea, select, [contenteditable='true']) {
+    font-size: 16px;
+  }  /* Поля, которым класс задал размер мельче 16 (найдены обходом экранов
+     на ширине 390): выбор этапа в карточке, описание и комментарий, описание
+     в листе добавления, вид календаря */
+  .cm-col-select,
+  .rte-content:not(.note-content),
+  .qa-desc,
+  .cal-view-select {
+    font-size: 16px !important;
+  }
+}
+
+/* Окно или меню, получившее фокус целиком (не кнопка внутри), рамку не рисует */
+[role='dialog']:focus,
+[role='menu']:focus,
+.modal:focus {
+  outline: none;
+}
+
+/* КОЛЬЦО ФОКУСА У КАЖДОЙ КНОПКИ, а не только у тех, кому его не забыли.
+   Около сотни кнопок свёрстаны своими классами, и с клавиатуры они
+   подсвечивались контуром браузера — у каждого браузера своим. :where() —
+   нулевая специфичность: у кнопки со своим кольцом действует её правило. */
+:where(button, a[href], summary, [role='button'], [role='tab'], [role^='menuitem'], [role='option'], [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }

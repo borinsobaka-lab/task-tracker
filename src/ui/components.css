@@ -15,7 +15,13 @@
   background: var(--fill-subtle);
   cursor: pointer;
   font-weight: 600;
-  transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+  transition:
+    color var(--dur-hover) ease,
+    background-color var(--dur-hover) ease,
+    border-color var(--dur-hover) ease,
+    box-shadow var(--dur-hover) ease,
+    opacity var(--dur-hover) ease,
+    scale 160ms var(--ease-out);
   white-space: nowrap;
   user-select: none;
 }
@@ -32,6 +38,31 @@
   cursor: default;
 }
 
+/* ХОД ПРИ НАЖАТИИ (правило EVENTBASE): кнопка чуть сжимается под пальцем —
+   0.97 за 160 мс сильным ease-out. Свойство `scale`, а не `transform`: оно
+   складывается со сдвигами, которыми кнопки местами позиционированы.
+   Список — все кнопки «с поверхностью»; строки меню и списков проседают
+   фоном (:active ниже), а не масштабом — строка во всю ширину, сжимаясь,
+   выглядит дёрнувшейся. */
+:is(.btn, .icon-btn, .modal-close, .fab, .qa-send, .qa-chip, .qa-add-avatar, .chip, .note-viewer-btn, .bottom-nav-add-circle, .col-color-swatch, .bsw-star, .switch):active:not(:disabled):not([aria-disabled='true']) {
+  scale: 0.97;
+}
+:is(.icon-btn, .modal-close, .note-viewer-btn, .col-color-swatch, .qa-add-avatar) {
+  transition:
+    color var(--dur-hover) ease,
+    background-color var(--dur-hover) ease,
+    box-shadow var(--dur-hover) ease,
+    scale 160ms var(--ease-out);
+}
+:is(.menu-item, .popover-row, .quick-action, .qa-pop-item, .note-project-menu button):active:not(:disabled) {
+  background: var(--fill-strong);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.btn, .icon-btn, .modal-close, .fab, .qa-send, .qa-chip, .qa-add-avatar, .chip, .note-viewer-btn, .bottom-nav-add-circle, .col-color-swatch, .bsw-star, .switch):active {
+    scale: none;
+  }
+}
+
 .btn-primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -39,6 +70,22 @@
 }
 .btn-primary:hover {
   background: var(--accent-hover);
+}
+.btn-primary:active:not(:disabled) {
+  background: var(--accent-pressed);
+}
+/* Кнопка ждёт ответа: крутилка вместо значка, нажатия не принимаются */
+.btn[aria-busy='true'] {
+  cursor: progress;
+}
+.btn .spinner {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+.btn-primary .spinner {
+  border-color: rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
 }
 
 .btn-ghost {
@@ -57,6 +104,18 @@
 }
 .btn-danger:hover {
   background: var(--danger-soft);
+}
+
+.btn-danger-solid {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.btn-danger-solid:hover {
+  background: #ae2e24;
+}
+.btn-danger-solid:active:not(:disabled) {
+  background: #8c2a22;
 }
 
 .btn-sm {
@@ -91,13 +150,43 @@
   border-radius: var(--radius-btn);
   background: var(--surface);
   outline: none;
-  transition: border-color 0.12s, box-shadow 0.12s;
+  transition:
+    border-color var(--dur-hover) ease,
+    box-shadow var(--dur-hover) ease,
+    background-color var(--dur-hover) ease;
 
   font-weight: 500;
+}
+/* Рамка темнеет под курсором — поле объявляет, что в него можно писать */
+.input:hover:not(:focus):not(:disabled) {
+  border-color: #626f86;
 }
 .input:focus {
   border-color: var(--focus);
   box-shadow: inset 0 0 0 1px var(--focus);
+}
+.input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+/* Поле с ошибкой: красная рамка; подпись — у поля (.field-error) */
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.input[aria-invalid='true']:focus {
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+.field-error {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--danger);
+}
+.field-ok {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ok);
 }
 /* Выпадающие списки: своя стрелка с отступом от правого края — системная
    (особенно в Safari) прилипает к рамке. :not([multiple]) поднимает специфичность,
@@ -234,8 +323,11 @@ select.input:not([multiple]) {
   align-items: flex-start;
   justify-content: center;
   padding: 48px 16px 32px;
-  z-index: 100;
+  z-index: var(--z-modal);
   overflow-y: auto;
+  /* Прокрутка не «пробивает» подложку на страницу под ней */
+  overscroll-behavior: contain;
+  animation: overlay-in var(--dur-modal) var(--ease-out);
 }
 
 .modal {
@@ -244,17 +336,117 @@ select.input:not([multiple]) {
   box-shadow: var(--shadow-lg);
   width: 100%;
   max-width: 720px;
-  animation: modal-in 0.16s ease-out;
+  animation: modal-in var(--dur-modal) var(--ease-out);
 }
 
+/* ПОЯВЛЕНИЕ И УХОД (правила EVENTBASE): окно растёт из 0.96 от центра за
+   250 мс, подложка темнеет ТЕМ ЖЕ временем — окно и тень читаются одной
+   поверхностью. Никогда не из нуля и только opacity/transform. Уход —
+   тем же путём: «призрак» (.ghost-out-*, ниже; layers.ts). При «меньше
+   движения» остаётся проявление прозрачностью. */
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes modal-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.99);
+    transform: scale(0.96);
   }
-  to {
-    opacity: 1;
-    transform: none;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Меню и поповеры растут ИЗ ТОЧКИ КНОПКИ (под кнопкой слева — origin top
+   left; открытые вверх — bottom; прижатые вправо — right). */
+.popover,
+.menu,
+.pop-in,
+.cm-pop,
+.combo-list {
+  transform-origin: top left;
+  animation: menu-in var(--dur-menu) var(--ease-out);
+}
+.popover.pop-above {
+  transform-origin: bottom left;
+}
+
+/* ---------- Уход «призраком» (src/ui/layers.ts) ---------- */
+.ghost,
+.ghost * {
+  pointer-events: none !important;
+}
+.ghost-out-modal,
+.ghost-out-sheet {
+  opacity: 0 !important;
+  transition: opacity var(--dur-modal) var(--ease-out) !important;
+}
+.ghost-out-sheet {
+  transition-duration: var(--dur-sheet) !important;
+}
+.ghost-out-modal > .modal {
+  opacity: 0;
+  transform: scale(0.96) !important;
+  transition:
+    opacity var(--dur-modal) var(--ease-out),
+    transform var(--dur-modal) var(--ease-out) !important;
+}
+/* Лист уезжает вниз с того места, где его отпустили; подложка гаснет */
+.ghost-out-sheet {
+  opacity: 1 !important;
+  background-color: transparent !important;
+  transition: background-color var(--dur-sheet) var(--ease-drawer) !important;
+}
+.ghost-out-sheet > :is(.modal, .qa-sheet) {
+  transform: translateY(105%) !important;
+  transition: transform var(--dur-sheet) var(--ease-drawer) !important;
+}
+.ghost-out-menu {
+  opacity: 0 !important;
+  transform: scale(0.95) !important;
+  transition:
+    opacity var(--dur-menu) var(--ease-out),
+    transform var(--dur-menu) var(--ease-out) !important;
+}
+.ghost-out-toast {
+  opacity: 0 !important;
+  transform: translateY(8px) !important;
+  transition:
+    opacity var(--dur-toast) var(--ease-out),
+    transform var(--dur-toast) var(--ease-out) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal,
+  .popover,
+  .menu,
+  .pop-in,
+  .cm-pop,
+  .combo-list {
+    animation-name: fade-in;
+  }
+  .ghost-out-modal > .modal,
+  .ghost-out-menu,
+  .ghost-out-toast {
+    transform: none !important;
+  }
+  /* Лист без езды — просто гаснет вместе с подложкой */
+  .ghost-out-sheet {
+    opacity: 0 !important;
+    transition: opacity var(--dur-sheet) ease !important;
+  }
+  .ghost-out-sheet > :is(.modal, .qa-sheet) {
+    transform: none !important;
   }
 }
 
@@ -292,6 +484,11 @@ select.input:not([multiple]) {
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 1.6s;
+  }
 }
 @keyframes spin {
   to {
@@ -341,7 +538,6 @@ select.input:not([multiple]) {
   color: var(--text-soft);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.12s, color 0.12s;
 }
 .modal-close:hover {
   background: var(--surface-2);
@@ -365,7 +561,7 @@ select.input:not([multiple]) {
 .popover {
   position: fixed;
   color: var(--text);
-  z-index: 60;
+  z-index: var(--z-popover);
   width: 260px;
   max-height: min(420px, calc(100vh - 120px));
   overflow-y: auto;
@@ -520,7 +716,9 @@ select.input:not([multiple]) {
   border-radius: 11px;
   background: var(--border-strong);
   cursor: pointer;
-  transition: background 0.15s;
+  transition:
+    background-color var(--dur-hover) ease,
+    scale 160ms var(--ease-out);
 }
 .switch.on {
   background: #1f845a;
@@ -534,7 +732,7 @@ select.input:not([multiple]) {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-  transition: transform 0.15s;
+  transition: transform 200ms var(--ease-in-out);
 }
 .switch.on .switch-knob {
   transform: translateX(18px);
@@ -542,4 +740,48 @@ select.input:not([multiple]) {
 .switch:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* ---------- Подтверждение, сообщение, ввод (Dialogs.tsx) ---------- */
+.modal-overlay.tt-dialog-layer {
+  z-index: var(--z-dialog);
+}
+@media (min-width: 721px) {
+  .modal-overlay.tt-dialog-layer {
+    align-items: center;
+    padding-top: 16px;
+  }
+}
+.modal.tt-dialog {
+  max-width: 420px;
+}
+.tt-dialog-title {
+  margin: 0 0 8px;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.tt-dialog-text {
+  color: var(--text-soft);
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.tt-dialog-field {
+  display: block;
+  margin-top: 14px;
+}
+.tt-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+@media (max-width: 720px) {
+  .modal.tt-dialog {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  .tt-dialog-actions .btn {
+    flex: 1;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
 }

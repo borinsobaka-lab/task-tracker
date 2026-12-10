@@ -12,6 +12,7 @@ import { NoteAttachment, TrailingParagraph } from './NoteAttachmentNode'
 import { ImageButton, imagePasteDrop, InlineImagesProvider } from './inlineImages'
 import type { ImageHost } from './inlineImages'
 import './card/card.css'
+import { promptDialog } from '../ui'
 
 export { richTextExtensions } from './markdownKit'
 
@@ -173,11 +174,21 @@ export function EditorToolbar({
 
   const active = (name: string, attrs?: Record<string, unknown>) => !!editor?.isActive(name, attrs)
 
-  const editLink = () => {
+  const editLink = async () => {
     if (!editor) return
     const prev = (editor.getAttributes('link').href as string | undefined) ?? ''
-    const input = window.prompt('Адрес ссылки:', prev || 'https://')
-    if (input === null) return
+    const input = await promptDialog({
+      title: prev ? 'Изменить ссылку' : 'Добавить ссылку',
+      text: 'Пустое поле убирает ссылку.',
+      label: 'Адрес ссылки',
+      type: 'url',
+      defaultValue: prev || 'https://',
+      confirmLabel: 'Сохранить',
+    })
+    if (input === null) {
+      editor.commands.focus()
+      return
+    }
     const url = input.trim()
     if (!url || url === 'https://') {
       editor.chain().focus().extendMarkRange('link').unsetLink().run()

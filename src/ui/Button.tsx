@@ -3,13 +3,16 @@ import type { ButtonHTMLAttributes, ComponentType, ReactNode } from 'react'
 import type { IconProps } from '../icons'
 import { IcoX } from '../icons'
 
-type Variant = 'default' | 'primary' | 'ghost' | 'danger'
+type Variant = 'default' | 'primary' | 'ghost' | 'danger' | 'danger-solid'
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant
   size?: 'md' | 'sm'
   /** Иконка Lucide перед текстом */
   icon?: ComponentType<IconProps>
+  /** Ждёт ответа: крутилка на месте значка, кнопка не нажимается (повторное
+   *  нажатие не уходит вторым запросом) */
+  busy?: boolean
   children?: ReactNode
 }
 
@@ -17,7 +20,7 @@ const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ')
 
 /** Кнопка дизайн-системы (классы .btn в components.css) */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'default', size = 'md', icon: Icon, className, type = 'button', children, ...rest },
+  { variant = 'default', size = 'md', icon: Icon, busy, className, type = 'button', children, disabled, ...rest },
   ref,
 ) {
   return (
@@ -25,9 +28,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={type}
       className={cx('btn', variant !== 'default' && 'btn-' + variant, size === 'sm' && 'btn-sm', className)}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
       {...rest}
     >
-      {Icon && <Icon size={size === 'sm' ? 14 : 16} />}
+      {busy ? <span className="spinner" aria-hidden /> : Icon && <Icon size={size === 'sm' ? 14 : 16} />}
       {children}
     </button>
   )

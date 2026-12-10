@@ -7,6 +7,7 @@ import type { DataRepoConfig } from '../config'
 import { ConflictError, type RemoteState, type StorageAdapter } from './adapter'
 import { normalizeBoard } from '../merge'
 import { b64DecodeUtf8, b64EncodeUtf8, fileToBase64, nowISO, sanitizeFileName, uid } from '../utils'
+import { fetchWithTimeout, NetworkTimeout, timeoutForBody } from '../net'
 
 const API = 'https://api.github.com'
 const BOARD_FILE = 'board.json'
@@ -29,7 +30,7 @@ interface GitHubAuth extends DataRepoConfig {
 
 /** Запрос к API; ошибки (кроме 304 — «не изменилось») бросаются как GitHubApiError. */
 async function request(auth: GitHubAuth, path: string, init: RequestInit = {}, accept = 'application/vnd.github+json'): Promise<Response> {
-  const res = await fetch(`${auth.apiBase ?? API}${path}`, {
+  const res = await fetchWithTimeout(`${auth.apiBase ?? API}${path}`, {
     ...init,
     // GitHub присылает Cache-Control: max-age=60, из-за чего браузер отдавал бы
     // из кэша устаревший board.json при опросе/перезагрузке (свежесозданная
@@ -42,7 +43,7 @@ async function request(auth: GitHubAuth, path: string, init: RequestInit = {}, a
       ...(init.body ? { 'Content-Type': 'application/json' } : {}),
       ...(init.headers ?? {}),
     },
-  })
+  }, timeoutForBody(init.body))
   if (!res.ok && res.status !== 304) {
     let msg = `GitHub API: ${res.status}`
     try {
@@ -111,7 +112,8 @@ export class GitHubAdapter implements StorageAdapter {
     } catch (e) {
       // Сетевая ошибка (TypeError) на условном запросе: возможно, CORS не
       // пропустил заголовок. Если без него получается — больше его не шлём.
-      if (!(e instanceof TypeError)) throw e
+      // Тайм-аут — это медленная связь, а не CORS: условные запросы не выключаем
+      if (!(e instanceof TypeError) || e instanceof NetworkTimeout) throw e
       const plain = await this.load()
       this.conditional = false
       return plain

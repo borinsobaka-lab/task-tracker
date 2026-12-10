@@ -13,6 +13,7 @@ import { IcoGallery } from '../icons'
 import { NoteAttContext } from './NoteAttachmentNode'
 import { ImageViewer } from './ImageViewer'
 import { RteButton } from './RichTextEditor'
+import { alertDialog } from '../ui'
 
 /** Куда грузить картинки и откуда их брать */
 export interface ImageHost {
@@ -28,11 +29,11 @@ export async function insertImages(ed: Editor | null, files: File[], host: Image
   let at = pos
   for (const raw of files) {
     if (!isImageMime(raw.type)) {
-      alert(`«${raw.name}» — не картинка. Файлы прикрепляйте через «Вложение».`)
+      void alertDialog(`«${raw.name}» — не картинка. Файлы прикрепляйте через «Вложение».`)
       continue
     }
     if (raw.size > NOTE_MAX_FILE_SIZE) {
-      alert(`Файл «${raw.name}» весит ${formatBytes(raw.size)}. Максимальный размер — 15 МБ.`)
+      void alertDialog(`Файл «${raw.name}» весит ${formatBytes(raw.size)}. Максимальный размер — 15 МБ.`)
       continue
     }
     const { file, thumb, w, h } = await prepareNoteFile(raw)
@@ -54,7 +55,7 @@ export async function insertImages(ed: Editor | null, files: File[], host: Image
       .then(() => finishPendingUpload(id))
       .catch((e) => {
         finishPendingUpload(id, true)
-        alert(`Не удалось загрузить «${file.name}»: ${e instanceof Error ? e.message : String(e)}`)
+        void alertDialog(`Не удалось загрузить «${file.name}»: ${e instanceof Error ? e.message : String(e)}`)
       })
   }
 }

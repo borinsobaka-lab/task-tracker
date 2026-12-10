@@ -8,7 +8,7 @@ import { IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavRecurring, IcoNone, Ico
 import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
 import './header.css'
-import { Button, IconButton } from '../ui'
+import { Button, IconButton, useDismiss, useMenuKeys, useEscape, useFocusTrap, useGhostExit } from '../ui'
 import { NotificationBell } from './notifications/NotificationBell'
 import { BoardInitial } from './Avatar'
 
@@ -244,6 +244,19 @@ function BoardTabs({ boardFilter, onChange }: { boardFilter: ReadonlySet<ID>; on
   )
 }
 
+/** Полноэкранный поиск на телефоне: слой со своим Escape, фокусом и уходом */
+function SearchOverlay({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEscape(onClose)
+  useFocusTrap(true, ref)
+  useGhostExit(ref, 'menu')
+  return (
+    <div ref={ref} className="search-overlay" role="dialog" aria-modal="true" aria-label="Поиск задач">
+      {children}
+    </div>
+  )
+}
+
 /** Глобальный поиск задач: поле на десктопе, кнопка+полноэкранный оверлей на телефоне. */
 function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
   const store = useBoard()
@@ -265,15 +278,21 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
       .map((c) => ({ card: c, column: cols.get(c.columnId)! }))
   }, [query, store])
 
-  // Клик вне — закрыть выпадашку на десктопе
-  useEffect(() => {
-    if (!focused) return
-    const onDown = (e: PointerEvent) => {
-      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setFocused(false)
+  // Клик вне и Escape — закрыть выпадашку на десктопе (на телефоне Escape
+  // закрывает полноэкранный поиск — он верхний слой)
+  const dropOpen = focused && !!query.trim() && !mobileOpen
+  useDismiss(dropOpen, [boxRef], () => setFocused(false))
+  const listRef = useRef<HTMLDivElement>(null)
+  useMenuKeys(dropOpen, listRef, { autoFocus: false })
+  /** Стрелка вниз из поля — к первому результату */
+  const toResults = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowDown') return
+    const first = (e.currentTarget.closest('.header-search, .search-overlay') as HTMLElement | null)?.querySelector<HTMLElement>('.search-result')
+    if (first) {
+      e.preventDefault()
+      first.focus()
     }
-    document.addEventListener('pointerdown', onDown)
-    return () => document.removeEventListener('pointerdown', onDown)
-  }, [focused])
+  }
 
   const pick = (id: ID) => {
     onOpenCard(id)
@@ -288,7 +307,7 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
   }
 
   const list = (
-    <div className="search-results" role="listbox">
+    <div ref={listRef} className={'search-results' + (mobileOpen ? '' : ' pop-in')} role="listbox" aria-label="Найденные задачи">
       {results.length === 0 ? (
         <div className="search-empty muted">{query.trim() ? 'Ничего не найдено' : 'Начните вводить название задачи'}</div>
       ) : (
@@ -321,7 +340,9 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setFocused(true)}
+          onKeyDown={toResults}
           aria-label="Поиск задач"
+          aria-expanded={dropOpen}
         />
         {focused && query.trim() && list}
       </div>
@@ -329,7 +350,7 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
       {/* Мобильный: квадратная кнопка → полноэкранный поиск */}
       <IconButton icon={IcoSearch} size={20} label="Поиск" className="header-search-btn" onClick={() => setMobileOpen(true)} />
       {mobileOpen && (
-        <div className="search-overlay" role="dialog" aria-modal="true">
+        <SearchOverlay onClose={closeMobile}>
           <div className="search-overlay-bar">
             <span className="header-search-ico" aria-hidden>
               <IcoSearch size={18} />
@@ -341,6 +362,7 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
               value={query}
               autoFocus
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={toResults}
               aria-label="Поиск задач"
             />
             <Button variant="ghost" size="sm" onClick={closeMobile}>
@@ -348,7 +370,7 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
             </Button>
           </div>
           <div className="search-overlay-results">{list}</div>
-        </div>
+        </SearchOverlay>
       )}
     </div>
   )

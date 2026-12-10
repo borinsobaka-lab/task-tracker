@@ -17,7 +17,7 @@ import { Avatar } from './Avatar'
 import { IcoComment, IcoReply } from '../icons'
 import { EditorToolbar, richTextExtensions } from './RichTextEditor'
 import { liveComments, useCommentsSeen } from './commentsSeen'
-import { Button } from '../ui'
+import { Button, confirmDialog } from '../ui'
 import { mentionExtension } from './mention'
 import { editorMarkdown, markdownExtension, taskListExtensions, toMarkdownValue } from './markdownKit'
 
@@ -292,8 +292,8 @@ function CommentItem({
   const html = useMemo(() => renderMarkdown(text), [text])
   const replyAuthor = comment.replyTo?.authorId ? members.find((m) => m.id === comment.replyTo!.authorId)?.name : undefined
 
-  const remove = () => {
-    if (confirm('Удалить комментарий?')) api.remove(comment.id)
+  const remove = async () => {
+    if (await confirmDialog({ title: 'Удалить комментарий?', confirmLabel: 'Удалить', danger: true })) api.remove(comment.id)
   }
 
   return (

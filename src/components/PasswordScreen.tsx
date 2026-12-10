@@ -18,7 +18,7 @@ export function PasswordScreen({
   const [error, setError] = useState<string | null>(null)
 
   const submit = async () => {
-    if (!password) return
+    if (!password || checking) return
     setChecking(true)
     setError(null)
     try {
@@ -39,24 +39,39 @@ export function PasswordScreen({
         <h1>Задачи</h1>
         <p className="muted">Введите пароль, чтобы открыть общую доску и календарь.</p>
 
-        <div className="login-form" style={{ marginTop: 16 }}>
+        <form
+          className="login-form"
+          style={{ marginTop: 16 }}
+          onSubmit={(e) => {
+            e.preventDefault()
+            void submit()
+          }}
+        >
           <input
             className="input"
             type="password"
+            autoComplete="current-password"
+            aria-label="Пароль"
             placeholder="Пароль"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void submit()
+            onChange={(e) => {
+              setPassword(e.target.value)
+              if (error) setError(null)
             }}
+            aria-invalid={!!error || undefined}
+            aria-describedby={error ? 'login-error' : undefined}
             autoFocus
           />
-          <Button variant="primary" onClick={() => void submit()} disabled={checking || !password}>
+          <Button type="submit" variant="primary" busy={checking} disabled={!password}>
             {checking ? 'Проверяем…' : 'Войти'}
           </Button>
-        </div>
+        </form>
 
-        {error && <div className="login-error">{error}</div>}
+        {error && (
+          <div className="login-error" id="login-error" role="alert">
+            {error}
+          </div>
+        )}
 
         <p className="muted login-note">
           Пароль вам сообщает владелец доски. Он открывает доступ к задачам, но нигде не сохраняется в открытом виде.

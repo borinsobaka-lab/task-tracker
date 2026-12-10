@@ -19,6 +19,7 @@ import { CardLabelsView } from '../card/Labels'
 import { QuickCardMenu } from './QuickCardMenu'
 import { assignableMembers } from '../card/CardMeta'
 import { hasUnseenComments, liveComments } from '../commentsSeen'
+import { useDismiss, useGhostExit, useMenuKeys } from '../../ui'
 
 export function cardClassName({ card, mirror }: BoardItem): string {
   return 'board-card' + (card.done ? ' done' : '') + (mirror ? ' mirror' : '')
@@ -141,20 +142,18 @@ function QuickAssign({ card, assignees }: { card: Card; assignees: Member[] }) {
   const btnRef = useRef<HTMLButtonElement>(null)
   const popRef = useRef<HTMLDivElement>(null)
 
+  // Клик мимо и Escape — закрыть (общий useDismiss: Escape получает верхний слой)
+  useDismiss(!!pos, [popRef, btnRef], () => setPos(null))
   useEffect(() => {
     if (!pos) return
-    const close = (e: Event) => {
-      const t = e.target as Node
-      if (popRef.current?.contains(t) || btnRef.current?.contains(t)) return
+    // Поповер fixed — при прокрутке доски закрываем. Прокрутка самого списка
+    // (длинный список участников) — не повод: раньше он закрывался от неё.
+    const onScroll = (e: Event) => {
+      if (popRef.current?.contains(e.target as Node)) return
       setPos(null)
     }
-    const onScroll = () => setPos(null) // поповер fixed — при прокрутке закрываем
-    document.addEventListener('mousedown', close)
     window.addEventListener('scroll', onScroll, true)
-    return () => {
-      document.removeEventListener('mousedown', close)
-      window.removeEventListener('scroll', onScroll, true)
-    }
+    return () => window.removeEventListener('scroll', onScroll, true)
   }, [pos])
 
   const pickable = pos ? assignableMembers(getStore(), card) : []
@@ -184,24 +183,37 @@ function QuickAssign({ card, assignees }: { card: Card; assignees: Member[] }) {
         title="Назначить ответственного"
         aria-label="Назначить ответственного"
         onClick={openPop}
+        aria-haspopup="menu"
+        aria-expanded={!!pos}
       >
         {assignees.length > 0 ? <AvatarStack members={assignees} size="sm" /> : <span className="card-add-avatar"><IcoPlus size={13} strokeWidth={2.4} /></span>}
       </button>
       {pos && (
-        <div className="card-assign-pop" role="menu" ref={popRef} style={{ right: pos.right, bottom: pos.bottom }}>
+        <AssignPop popRef={popRef} pos={pos}>
           {pickable.length === 0 && <div className="muted card-assign-empty">Добавьте участников в настройках</div>}
           {pickable.map((m) => {
             const on = card.assigneeIds.includes(m.id)
             return (
-              <button key={m.id} type="button" className="card-assign-row" onClick={() => toggle(m.id)}>
+              <button key={m.id} type="button" role="menuitemcheckbox" aria-checked={on} className="card-assign-row" onClick={() => toggle(m.id)}>
                 <Avatar member={m} size="sm" />
                 <span className="card-assign-name">{m.name}</span>
                 {on && <span className="card-assign-check"><IcoCheck size={15} /></span>}
               </button>
             )
           })}
-        </div>
+        </AssignPop>
       )}
+    </div>
+  )
+}
+
+/** Список выбора ответственного: растёт из кнопки (открыт над ней), стрелки, уход тем же путём */
+function AssignPop({ popRef, pos, children }: { popRef: MutableRefObject<HTMLDivElement | null>; pos: { right: number; bottom: number }; children: React.ReactNode }) {
+  useMenuKeys(true, popRef)
+  useGhostExit(popRef, 'menu')
+  return (
+    <div className="card-assign-pop pop-in" role="menu" aria-label="Ответственные" ref={popRef} style={{ right: pos.right, bottom: pos.bottom }}>
+      {children}
     </div>
   )
 }

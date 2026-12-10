@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { getCachedAuthApi, getSession } from './config'
 import type { Card } from './types'
 import { toDateKey } from './utils'
+import { fetchWithTimeout } from './net'
 
 export type ExtProvider = 'google' | 'yandex'
 export type ExtStatus = 'accepted' | 'declined' | 'tentative' | 'needsAction'
@@ -81,7 +82,7 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
   if (!base || !s) throw new CalApiError('Календари подключаются при входе по почте')
   let res: Response
   try {
-    res = await fetch(`${base}${path}`, {
+    res = await fetchWithTimeout(`${base}${path}`, {
       method: body === undefined ? 'GET' : 'POST',
       headers: { Authorization: `Bearer ${s.token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),

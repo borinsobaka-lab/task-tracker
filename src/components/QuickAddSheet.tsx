@@ -7,6 +7,7 @@ import type { Card, ID } from '../types'
 import { fmtDayMonth, parseDateKey } from '../utils'
 import { IcoCheck, IcoPlus } from '../icons'
 import { Avatar } from './Avatar'
+import { confirmDialog, useBodyScrollLock, useEscape, useFocusTrap, useGhostExit } from '../ui'
 
 /** Высота клавиатуры снизу — чтобы лист стоял ровно над ней (visualViewport). */
 function useKeyboardOffset(): number {
@@ -42,7 +43,12 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
   const [assigneeIds, setAssigneeIds] = useState<ID[]>([])
   const [pop, setPop] = useState<Pop>(null)
   const titleRef = useRef<HTMLTextAreaElement>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const sheetRef = useRef<HTMLDivElement>(null)
   const offset = useKeyboardOffset()
+  useFocusTrap(true, sheetRef)
+  useBodyScrollLock(true)
+  useGhostExit(overlayRef, 'sheet', '.qa-sheet')
 
   useEffect(() => {
     titleRef.current?.focus()
@@ -65,18 +71,35 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
     onClose()
   }
 
+  // Тап мимо и Escape с набранным текстом не стирают его молча (правило
+  // EVENTBASE: промах мимо не теряет введённое) — сначала спрашиваем.
+  const dirty = title.trim() !== '' || description.trim() !== '' || !!date || assigneeIds.length > 0
+  const asking = useRef(false)
+  const requestClose = async () => {
+    if (pop) return setPop(null)
+    if (!dirty) return onClose()
+    if (asking.current) return
+    asking.current = true
+    const drop = await confirmDialog({ title: 'Не сохранять новую задачу?', text: 'Набранное пропадёт.', confirmLabel: 'Не сохранять', cancelLabel: 'Продолжить', danger: true })
+    asking.current = false
+    if (drop) onClose()
+    else titleRef.current?.focus()
+  }
+  useEscape(() => void requestClose())
+
   const autogrow = (el: HTMLTextAreaElement) => {
     el.style.height = 'auto'
     el.style.height = Math.min(el.scrollHeight, 140) + 'px'
   }
 
   return (
-    <div className="qa-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="qa-sheet" style={{ bottom: offset } as CSSProperties}>
+    <div ref={overlayRef} className="qa-overlay" onClick={(e) => e.target === e.currentTarget && void requestClose()}>
+      <div ref={sheetRef} className="qa-sheet" style={{ bottom: offset } as CSSProperties} role="dialog" aria-modal="true" aria-label="Новая задача">
         <textarea
           ref={titleRef}
           className="qa-title"
           placeholder="Что нужно сделать?"
+          aria-label="Название задачи"
           value={title}
           rows={1}
           onChange={(e) => {
@@ -84,7 +107,7 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
             autogrow(e.target)
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault()
               submit()
             }
@@ -93,6 +116,7 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
         <textarea
           className="qa-desc"
           placeholder="Описание"
+          aria-label="Описание"
           value={description}
           rows={1}
           onChange={(e) => {
@@ -102,18 +126,18 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
         />
 
         <div className="qa-controls">
-          <button type="button" className="qa-chip" onClick={() => setPop(pop === 'status' ? null : 'status')}>
+          <button type="button" className="qa-chip" aria-haspopup="listbox" aria-expanded={pop === 'status'} onClick={() => setPop(pop === 'status' ? null : 'status')}>
             {column?.color && <span className="qa-dot" style={{ background: column.color }} />}
             {column?.title ?? 'Статус'}
           </button>
-          <button type="button" className={'qa-chip' + (date ? ' on' : '')} onClick={() => setPop(pop === 'date' ? null : 'date')}>
+          <button type="button" className={'qa-chip' + (date ? ' on' : '')} aria-expanded={pop === 'date'} onClick={() => setPop(pop === 'date' ? null : 'date')}>
             {date ? fmtDayMonth(parseDateKey(date)) : 'Дата'}
           </button>
           <div className="qa-who">
             {chosen.map((m) => (
               <Avatar key={m.id} member={m} size="sm" />
             ))}
-            <button type="button" className="qa-add-avatar" onClick={() => setPop(pop === 'who' ? null : 'who')} aria-label="Ответственный">
+            <button type="button" className="qa-add-avatar" aria-expanded={pop === 'who'} onClick={() => setPop(pop === 'who' ? null : 'who')} aria-label="Ответственный">
               <IcoPlus size={18} />
             </button>
           </div>
@@ -123,7 +147,7 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
           </button>
         </div>
         {pop === 'status' && (
-          <div className="qa-pop">
+          <div className="qa-pop pop-in">
             {columns.map((c) => (
               <button key={c.id} type="button" className={'qa-pop-item' + (columnId === c.id ? ' on' : '')} onClick={() => { setColumnId(c.id); setPop(null) }}>
                 {c.color ? <span className="qa-dot" style={{ background: c.color }} /> : <span className="qa-dot none" />}
@@ -133,8 +157,8 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
           </div>
         )}
         {pop === 'date' && (
-          <div className="qa-pop qa-pop-pad">
-            <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
+          <div className="qa-pop qa-pop-pad pop-in">
+            <input type="date" className="input" aria-label="Дата" value={date} onChange={(e) => setDate(e.target.value)} />
             {date && (
               <button type="button" className="qa-pop-clear" onClick={() => { setDate(''); setPop(null) }}>
                 Убрать дату
@@ -143,7 +167,7 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
           </div>
         )}
         {pop === 'who' && (
-          <div className="qa-pop">
+          <div className="qa-pop pop-in">
             {members.length === 0 && <div className="qa-pop-empty">Сначала добавьте участников в настройках</div>}
             {members.map((m) => {
               const on = assigneeIds.includes(m.id)

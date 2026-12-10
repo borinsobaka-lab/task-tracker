@@ -1049,7 +1049,7 @@
     height: 100dvh;
     max-height: none;
     border-radius: 0;
-    animation: cm-fullscreen-in 0.2s ease-out;
+    animation: cm-fullscreen-in var(--dur-modal) var(--ease-out);
   }
   .modal.cm .sheet-grabber {
     display: none;
@@ -1542,4 +1542,27 @@
 .comment-content img.inline-att:not([src]) {
   width: 160px;
   height: 100px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal.cm {
+    animation-name: fade-in !important;
+  }
+}
+
+/* Карточка на телефоне — экран целиком: уходит тем же путём, что пришла
+   (прозрачность и сдвиг на 16 точек), а не уезжает вниз листом */
+@media (max-width: 720px) {
+  .ghost-out-sheet > .modal.cm {
+    opacity: 0;
+    transform: translateY(16px) !important;
+    transition:
+      opacity var(--dur-modal) var(--ease-out),
+      transform var(--dur-modal) var(--ease-out) !important;
+  }
+}
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  .ghost-out-sheet > .modal.cm {
+    transform: none !important;
+  }
 }

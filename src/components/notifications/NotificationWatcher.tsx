@@ -4,6 +4,7 @@
 // тогда здесь их не дублируем. Что уже показано, помним на устройстве.
 
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useBoard } from '../../store'
 import type { AppNotification, ID } from '../../types'
 import { getNotifyOn } from '../../config'
@@ -11,7 +12,7 @@ import { notifyEvent, notifyPermission } from '../../notify'
 import { isPushActive } from '../../pushClient'
 import { nativeCanNotify, nativeNotify, nativeSeenUntil } from '../../nativeBridge'
 import { IcoBell } from '../../icons'
-import { CloseButton } from '../../ui'
+import { CloseButton, useGhostExit } from '../../ui'
 import { Avatar } from '../Avatar'
 import { notificationMessage } from './format'
 import './notifications.css'
@@ -82,7 +83,7 @@ export function NotificationWatcher({ onOpenCard }: { onOpenCard: (id: ID) => vo
       {visible.map(({ n, title, body }) => {
         const actor = store.data.members.find((m) => m.id === n.actorId)
         return (
-          <div key={n.id} className="notif-toast">
+          <ToastItem key={n.id}>
             <button
               type="button"
               className="notif-toast-main"
@@ -99,9 +100,20 @@ export function NotificationWatcher({ onOpenCard }: { onOpenCard: (id: ID) => vo
               </span>
             </button>
             <CloseButton onClick={() => dismiss(n.id)} />
-          </div>
+          </ToastItem>
         )
       })}
+    </div>
+  )
+}
+
+/** Плашка уведомления: появляется снизу на 8 точек, уходит тем же путём */
+function ToastItem({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useGhostExit(ref, 'toast')
+  return (
+    <div ref={ref} className="notif-toast">
+      {children}
     </div>
   )
 }

@@ -48,7 +48,7 @@ export function Composer({
     value: text,
     onChange: (e: { target: { value: string } }) => setText(e.target.value),
     onKeyDown: (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
         e.preventDefault()
         submit()
       }

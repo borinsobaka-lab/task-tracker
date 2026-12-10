@@ -9,7 +9,7 @@ import { useBoard } from '../../store'
 import type { Card } from '../../types'
 import type { IconProps } from '../../icons'
 import { IcoCard, IcoClock, IcoCopy, IcoLabel, IcoTrash, IcoUserPlus } from '../../icons'
-import { Button, useEscape } from '../../ui'
+import { Button, confirmDialog, useEscape, useBodyScrollLock, useFocusTrap, useGhostExit } from '../../ui'
 import { CardLabels, LabelPicker } from '../card/Labels'
 import { DatePicker, MemberPicker } from '../card/CardMeta'
 
@@ -21,8 +21,14 @@ export function QuickCardMenu({ card, rect, onOpen, onClose }: { card: Card; rec
   const [panel, setPanel] = useState<Panel>(null)
   const ref = useRef<HTMLTextAreaElement>(null)
   const sideRef = useRef<HTMLDivElement>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const [sideTop, setSideTop] = useState(0)
+  // Escape — отмена (как в Trello): закрыть панель, затем меню без сохранения
   useEscape(() => (panel ? setPanel(null) : onClose()))
+  useFocusTrap(true, menuRef)
+  useBodyScrollLock(true)
+  useGhostExit(overlayRef, 'modal', '.quick-menu')
 
   // Курсор — в конец названия, текст выделен (как в Trello)
   useEffect(() => {
@@ -37,13 +43,15 @@ export function QuickCardMenu({ card, rect, onOpen, onClose }: { card: Card; rec
     }
   }, [title])
 
+  // Нажатие мимо — НЕ ОТМЕНА: правку названия сохраняем (правило EVENTBASE —
+  // промах мимо не стирает набранное). Отменить — Escape.
   const save = () => {
     const t = title.trim()
     if (t && t !== card.title) store.updateCard(card.id, { title: t })
     onClose()
   }
-  const remove = () => {
-    if (!confirm('Удалить карточку? Это действие нельзя отменить.')) return
+  const remove = async () => {
+    if (!(await confirmDialog({ title: 'Удалить карточку?', text: 'Это действие нельзя отменить.', confirmLabel: 'Удалить', danger: true }))) return
     store.deleteCard(card.id)
     onClose()
   }
@@ -66,8 +74,8 @@ export function QuickCardMenu({ card, rect, onOpen, onClose }: { card: Card; rec
   const top = Math.max(8, Math.min(rect.top, window.innerHeight - 360))
 
   return createPortal(
-    <div className="quick-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onContextMenu={(e) => e.preventDefault()}>
-      <div className={'quick-menu' + (sideLeft ? '' : ' side-left')} style={{ left, top }}>
+    <div ref={overlayRef} className="quick-overlay" onMouseDown={(e) => e.target === e.currentTarget && save()} onContextMenu={(e) => e.preventDefault()}>
+      <div ref={menuRef} className={'quick-menu' + (sideLeft ? '' : ' side-left')} style={{ left, top }} role="dialog" aria-modal="true" aria-label="Быстрое меню карточки">
         <div className="quick-card" style={{ width }}>
           <CardLabels card={card} />
           <textarea
@@ -78,7 +86,7 @@ export function QuickCardMenu({ card, rect, onOpen, onClose }: { card: Card; rec
             aria-label="Название карточки"
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                 e.preventDefault()
                 save()
               }
@@ -94,9 +102,9 @@ export function QuickCardMenu({ card, rect, onOpen, onClose }: { card: Card; rec
           <QuickAction icon={IcoUserPlus} active={panel === 'members'} onClick={(e) => togglePanel('members', e)}>Изменить участников</QuickAction>
           <QuickAction icon={IcoClock} active={panel === 'dates'} onClick={(e) => togglePanel('dates', e)}>Изменить даты</QuickAction>
           <QuickAction icon={IcoCopy} onClick={copy}>Копировать карточку</QuickAction>
-          <QuickAction icon={IcoTrash} danger onClick={remove}>Удалить</QuickAction>
+          <QuickAction icon={IcoTrash} danger onClick={() => void remove()}>Удалить</QuickAction>
           {panel && (
-            <div className={'quick-panel cm-pop' + (panel === 'dates' ? ' cm-pop-date' : '')} style={{ top: sideTop }}>
+            <div className={'quick-panel cm-pop pop-in' + (panel === 'dates' ? ' cm-pop-date' : '')} style={{ top: sideTop }}>
               {panel === 'labels' && <LabelPicker card={card} />}
               {panel === 'members' && <MemberPicker card={card} />}
               {panel === 'dates' && <DatePicker card={card} onDone={() => setPanel(null)} />}

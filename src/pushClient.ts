@@ -3,6 +3,7 @@
 // уведомления о задачах и встречах, даже когда приложение закрыто.
 
 import { getCachedAuthApi, getSession } from './config'
+import { fetchWithTimeout } from './net'
 
 const LS_KEY = 'tt.pushEndpoint'
 
@@ -34,7 +35,7 @@ export async function ensurePushSubscription(): Promise<boolean> {
   if (!api || !session || !pushSupported() || Notification.permission !== 'granted') return false
   try {
     const reg = await navigator.serviceWorker.ready
-    const res = await fetch(`${api}/push/key`)
+    const res = await fetchWithTimeout(`${api}/push/key`)
     if (!res.ok) return false
     const { key } = (await res.json()) as { key?: string }
     if (!key) return false
@@ -45,7 +46,7 @@ export async function ensurePushSubscription(): Promise<boolean> {
       sub = null
     }
     sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey })
-    const r = await fetch(`${api}/push/subscribe`, {
+    const r = await fetchWithTimeout(`${api}/push/subscribe`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(sub.toJSON()),
@@ -69,7 +70,7 @@ export async function dropPushSubscription(): Promise<void> {
     const api = getCachedAuthApi()
     const session = getSession()
     if (api && session && (sub || endpoint)) {
-      await fetch(`${api}/push/unsubscribe`, {
+      await fetchWithTimeout(`${api}/push/unsubscribe`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ endpoint: sub?.endpoint ?? endpoint }),

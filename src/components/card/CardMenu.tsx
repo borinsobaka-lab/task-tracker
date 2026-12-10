@@ -3,7 +3,7 @@
 import { useBoard } from '../../store'
 import type { Card } from '../../types'
 import { IcoMenu, IcoTrash } from '../../icons'
-import { IconButton, MenuItem, MenuLabel, Popover, useAnchoredPopover } from '../../ui'
+import { IconButton, MenuItem, MenuLabel, Popover, useAnchoredPopover, confirmDialog } from '../../ui'
 
 export function CardMenu({ card, onClose }: { card: Card; onClose: () => void }) {
   const store = useBoard()
@@ -13,10 +13,10 @@ export function CardMenu({ card, onClose }: { card: Card; onClose: () => void })
   const isMeeting = card.kind === 'meeting'
   const noun = isMeeting ? 'встречу' : card.kind === 'block' ? 'блок' : 'карточку'
 
-  const deleteThis = () => {
-    if (!canDeleteSeries && !confirm(`Удалить ${noun}? Это действие нельзя отменить.`)) return
-    store.deleteCard(card.id)
+  const deleteThis = async () => {
     pop.close()
+    if (!canDeleteSeries && !(await confirmDialog({ title: `Удалить ${noun}?`, text: 'Это действие нельзя отменить.', confirmLabel: 'Удалить', danger: true }))) return
+    store.deleteCard(card.id)
     onClose()
   }
   const deleteSeries = () => {
