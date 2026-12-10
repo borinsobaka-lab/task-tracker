@@ -393,10 +393,10 @@
   }
   /* Доска — до самого низа экрана: полоса прокрутки внизу, под панелью разделов,
      а колонки заканчиваются над панелью (отступ внутри ленты) */
-  .app-main:has(> .board) {
+  .app-main:has(> .view-pane:not([hidden]) > .board) {
     padding-bottom: 0;
   }
-  .app-main > .board {
+  .app-main > .view-pane > .board {
     padding-bottom: 78px;
   }
 }

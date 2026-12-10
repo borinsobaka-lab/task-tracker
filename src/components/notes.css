@@ -1070,3 +1070,10 @@
     animation-name: fade-in !important;
   }
 }
+
+/* Длинный список заметок: строки за пределами экрана браузер не раскладывает
+   и не рисует, пока до них не докрутят */
+.note-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}

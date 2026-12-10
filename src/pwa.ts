@@ -63,7 +63,7 @@ function safeToReload(): boolean {
   if (hasUnsavedChanges()) return false
   const a = document.activeElement as HTMLElement | null
   if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return false
-  return !document.querySelector('[role="dialog"], .modal-overlay, .qa-overlay, .notes-has-open')
+  return !document.querySelector('[role="dialog"], .modal-overlay, .qa-overlay, .view-pane:not([hidden]) .notes-has-open')
 }
 
 /** Чанк не загрузился (вышла новая версия, старых файлов уже нет) — один раз перезагружаемся */
