@@ -125,8 +125,11 @@ label:has(> input[type='radio']:not(:disabled)) {
 /* КОЛЬЦО ФОКУСА У КАЖДОЙ КНОПКИ, а не только у тех, кому его не забыли.
    Около сотни кнопок свёрстаны своими классами, и с клавиатуры они
    подсвечивались контуром браузера — у каждого браузера своим. :where() —
-   нулевая специфичность: у кнопки со своим кольцом действует её правило. */
-:where(button, a[href], summary, [role='button'], [role='tab'], [role^='menuitem'], [role='option'], [tabindex]:not([tabindex='-1'])):focus-visible {
+   нулевая специфичность: у кнопки со своим кольцом действует её правило.
+   Поля ввода сюда не входят: у текстового поля :focus-visible срабатывает
+   и от клика мышью, а рамку фокуса поля рисует само поле (у редактора
+   описания — его обводка, у заметки — никакой: там просто пишут). */
+:where(button, a[href], summary, [role='button'], [role='tab'], [role^='menuitem'], [role='option'], [tabindex]:not([tabindex='-1'], [contenteditable], input, textarea, select)):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
