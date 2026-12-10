@@ -2,7 +2,17 @@ package com.borinsobaka.tasktracker;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.util.Base64;
 import android.net.Uri;
 import android.text.SpannableString;
 import android.text.style.StrikethroughSpan;
@@ -24,6 +34,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * Наполняет список виджета данными из публичного timeline.json.
@@ -32,6 +43,10 @@ import java.util.Locale;
  * Сверху закреплены просроченные невыполненные задачи (красным), затем задачи
  * сегодня и далее с заголовками дней и счётчиком. У идущей сейчас задачи —
  * красная горизонтальная линия, показывающая, сколько её времени прошло.
+ *
+ * Цвета плашек: встреча — синяя целиком; встреча из Google/Яндекс Календаря без
+ * ответа на приглашение — серая в синей обводке; задача — лёгкий тон цвета её
+ * доски. Справа — иконка доски (или буква на цвете доски).
  */
 public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory {
 
@@ -41,11 +56,18 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
     static final int RED = 0xFFDC2626;
     static final int ACCENT = 0xFF357A17;
     static final int MEETING_COLOR = 0xFF1A73E8; // встречи синие, как в разделе «Календарь»
+    static final float TASK_TINT = 0.16f; // насколько задача подкрашена цветом доски
+    static final float DONE_TINT = 0.08f;
     static final int CARD_H_DP = 50; // высота карточки — для позиционирования красной линии
 
     // Кэш загруженного timeline.json, чтобы поминутный тик не дёргал сеть каждую минуту
     private static List<Item> sCache = null;
     private static long sCacheAt = 0;
+    // Доски из timeline.json (цвет, иконка) и готовые картинки иконок
+    private static HashMap<String, Board> sBoards = new HashMap<>();
+    private static final HashMap<String, Bitmap> sBoardIcons = new HashMap<>();
+    // Встречи из внешних календарей — свой кэш: сбой их загрузки не стирает задачи
+    private static List<Item> sExt = new ArrayList<>();
 
     /** Сбросить кэш — следующая загрузка сходит в сеть (нажатие «Обновить»). */
     static void invalidate() {
@@ -60,10 +82,19 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
         this.ctx = c;
     }
 
+    private static class Board {
+        int color;
+        String letter = "";
+        String icon; // data-URL
+    }
+
     private static class Item {
-        String id, title, date, start, kind, priorityColor;
+        String id, title, date, start, kind, priorityColor, boardId;
         int durationMin = 60;
         boolean done;
+        boolean external;     // встреча из Google/Яндекс Календаря (уже «моя»)
+        boolean unconfirmed;  // приглашение без ответа
+        String link;
         int color = ACCENT; // цвет полосы ответственности (исполнитель / встреча)
         long startMs, endMs;
         // Исполнители: id (в старых снимках их нет) и имена — по ним отбираем «мои» задачи
@@ -107,7 +138,7 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
         List<Item> future = new ArrayList<>();
         boolean hasCurrent = false;
         for (Item it : items) {
-            if (canFilter && !isMine(it, myId, myName)) continue;
+            if (canFilter && !it.external && !isMine(it, myId, myName)) continue;
             boolean isMeeting = "meeting".equals(it.kind);
             if (isCurrent(it)) hasCurrent = true;
             if (isMeeting) {
@@ -272,17 +303,16 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
 
         Item it = row.item;
         boolean isMeeting = "meeting".equals(it.kind);
+        Board board = it.boardId != null ? sBoards.get(it.boardId) : null;
+        Bitmap boardIcon = boardIcon(it.boardId, board);
 
-        // Выполненная задача — узкая плашка: полоса ответственного, точка приоритета,
-        // зачёркнутое название. Без времени.
+        // Выполненная задача — узкая бледная плашка: точка приоритета, зачёркнутое
+        // название и иконка доски. Без времени.
         if (it.done) {
             RemoteViews dv = new RemoteViews(ctx.getPackageName(), R.layout.widget_item_task_done);
-            // У встречи вместо короткой полосы — синий левый край плашки
-            dv.setViewVisibility(R.id.item_bar, isMeeting ? View.GONE : View.VISIBLE);
-            dv.setViewVisibility(R.id.item_edge, isMeeting ? View.VISIBLE : View.GONE);
-            dv.setInt(R.id.item_edge, "setImageAlpha", 150);
-            dv.setInt(R.id.item_bar, "setColorFilter", it.color);
-            dv.setInt(R.id.item_bar, "setImageAlpha", 150);
+            int bg = isMeeting ? mix(MEETING_COLOR, 0.14f) : board != null ? mix(board.color, DONE_TINT) : 0xFFFFFFFF;
+            dv.setImageViewResource(R.id.item_bg, R.drawable.card_fill);
+            dv.setInt(R.id.item_bg, "setColorFilter", bg);
             if (!isMeeting && it.priorityColor != null) {
                 dv.setViewVisibility(R.id.item_dot, View.VISIBLE);
                 dv.setInt(R.id.item_dot, "setColorFilter", parseColor(it.priorityColor));
@@ -290,28 +320,32 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
             } else {
                 dv.setViewVisibility(R.id.item_dot, View.GONE);
             }
+            setBoardIcon(dv, boardIcon, 160);
             SpannableString s = new SpannableString(it.title);
             s.setSpan(new StrikethroughSpan(), 0, s.length(), 0);
             dv.setTextViewText(R.id.item_title, s);
-            Intent doneFill = new Intent();
-            doneFill.setData(Uri.parse(APP_URL + "#card=" + Uri.encode(it.id)));
-            dv.setOnClickFillInIntent(R.id.item_root, doneFill);
+            dv.setOnClickFillInIntent(R.id.item_root, openIntent(it));
             return dv;
         }
 
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_item_task);
 
-        // Полоса ответственности (цвет исполнителя). У встречи её нет — вместо неё
-        // синий левый край плашки, как в разделе «Календарь».
-        // Сюда доходят только невыполненные задачи (done обрабатывается выше).
-        rv.setViewVisibility(R.id.item_bar, isMeeting ? View.GONE : View.VISIBLE);
-        rv.setViewVisibility(R.id.item_edge, isMeeting ? View.VISIBLE : View.GONE);
-        rv.setInt(R.id.item_bar, "setColorFilter", it.color);
-        rv.setInt(R.id.item_bar, "setImageAlpha", 255);
+        // Плашка: встреча — синяя целиком, неподтверждённая — серая в синей обводке,
+        // задача — лёгкий тон цвета доски (без доски — белая)
+        boolean blue = isMeeting && !it.unconfirmed;
+        if (isMeeting && it.unconfirmed) {
+            rv.setImageViewResource(R.id.item_bg, R.drawable.card_unconfirmed);
+            rv.setInt(R.id.item_bg, "setColorFilter", 0); // без заливки поверх — видна обводка
+        } else {
+            rv.setImageViewResource(R.id.item_bg, R.drawable.card_fill);
+            rv.setInt(R.id.item_bg, "setColorFilter",
+                    blue ? MEETING_COLOR : board != null ? mix(board.color, TASK_TINT) : 0xFFFFFFFF);
+        }
 
         // Иконка встречи — перед названием; точка приоритета — под названием, слева от времени
         if (isMeeting) {
             rv.setViewVisibility(R.id.item_meeting, View.VISIBLE);
+            rv.setInt(R.id.item_meeting, "setColorFilter", blue ? 0xFFFFFFFF : MEETING_COLOR);
             rv.setViewVisibility(R.id.item_dot, View.GONE);
         } else {
             rv.setViewVisibility(R.id.item_meeting, View.GONE);
@@ -323,17 +357,32 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
                 rv.setViewVisibility(R.id.item_dot, View.GONE);
             }
         }
+        setBoardIcon(rv, boardIcon, 255);
 
-        // Тег «просрочено» в правом нижнем углу — только у просроченных
-        rv.setViewVisibility(R.id.item_overdue_tag, row.overdue ? View.VISIBLE : View.GONE);
-
-        // Название (одна строка); просроченные — красным
+        // Под временем: «просрочено» у просроченных задач, «нет ответа» у приглашений
         if (row.overdue) {
-            rv.setTextViewText(R.id.item_title, it.title);
+            rv.setViewVisibility(R.id.item_overdue_tag, View.VISIBLE);
+            rv.setTextViewText(R.id.item_overdue_tag, "просрочено");
+            rv.setTextColor(R.id.item_overdue_tag, RED);
+            rv.setInt(R.id.item_overdue_tag, "setBackgroundResource", R.drawable.overdue_tag_bg);
+        } else if (isMeeting && it.unconfirmed) {
+            rv.setViewVisibility(R.id.item_overdue_tag, View.VISIBLE);
+            rv.setTextViewText(R.id.item_overdue_tag, "нет ответа");
+            rv.setTextColor(R.id.item_overdue_tag, MEETING_COLOR);
+            rv.setInt(R.id.item_overdue_tag, "setBackgroundResource", 0);
+        } else {
+            rv.setViewVisibility(R.id.item_overdue_tag, View.GONE);
+        }
+
+        // Название (одна строка); просроченные — красным, на синей плашке — белым
+        rv.setTextViewText(R.id.item_title, it.title);
+        if (blue) {
+            rv.setTextColor(R.id.item_title, 0xFFFFFFFF);
+            rv.setTextColor(R.id.item_time, 0xFFDCE8FD);
+        } else if (row.overdue) {
             rv.setTextColor(R.id.item_title, RED);
             rv.setTextColor(R.id.item_time, 0xFF9CA3AF);
         } else {
-            rv.setTextViewText(R.id.item_title, it.title);
             rv.setTextColor(R.id.item_title, 0xFF111827);
             rv.setTextColor(R.id.item_time, 0xFF6B7280);
         }
@@ -358,10 +407,81 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
             rv.setViewVisibility(R.id.item_now_holder, View.GONE);
         }
 
-        Intent fill = new Intent();
-        fill.setData(Uri.parse(APP_URL + "#card=" + Uri.encode(it.id)));
-        rv.setOnClickFillInIntent(R.id.item_root, fill);
+        rv.setOnClickFillInIntent(R.id.item_root, openIntent(it));
         return rv;
+    }
+
+    /** Нажатие: задача из «Задач» — открыть её; внешняя встреча — приложение (календарь) */
+    private static Intent openIntent(Item it) {
+        Intent fill = new Intent();
+        fill.setData(Uri.parse(it.external ? APP_URL : APP_URL + "#card=" + Uri.encode(it.id)));
+        return fill;
+    }
+
+    private static void setBoardIcon(RemoteViews rv, Bitmap icon, int alpha) {
+        if (icon == null) {
+            rv.setViewVisibility(R.id.item_board, View.GONE);
+            return;
+        }
+        rv.setViewVisibility(R.id.item_board, View.VISIBLE);
+        rv.setImageViewBitmap(R.id.item_board, icon);
+        rv.setInt(R.id.item_board, "setImageAlpha", alpha);
+    }
+
+    /** Цвет c, подмешанный к белому с долей k (0 — белый, 1 — сам цвет) */
+    private static int mix(int c, float k) {
+        int r = Math.round(255 + (Color.red(c) - 255) * k);
+        int g = Math.round(255 + (Color.green(c) - 255) * k);
+        int b = Math.round(255 + (Color.blue(c) - 255) * k);
+        return Color.rgb(r, g, b);
+    }
+
+    /** Иконка доски для строки: картинка доски со скруглением или буква на цвете доски */
+    private Bitmap boardIcon(String boardId, Board b) {
+        if (b == null) return null;
+        synchronized (sBoardIcons) {
+            Bitmap cached = sBoardIcons.get(boardId);
+            if (cached != null) return cached;
+        }
+        int size = dp(24);
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        RectF r = new RectF(0, 0, size, size);
+        float rad = dp(6);
+        Bitmap src = decodeDataUrl(b.icon);
+        if (src != null) {
+            // Скруглённый квадрат: маска, затем картинка поверх (SRC_IN)
+            c.drawRoundRect(r, rad, rad, p);
+            p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
+            p.setFilterBitmap(true);
+            c.drawBitmap(src, new Rect(0, 0, src.getWidth(), src.getHeight()), r, p);
+        } else {
+            p.setColor(b.color);
+            c.drawRoundRect(r, rad, rad, p);
+            p.setColor(0xFFFFFFFF);
+            p.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            p.setTextSize(size * 0.55f);
+            p.setTextAlign(Paint.Align.CENTER);
+            Paint.FontMetrics fm = p.getFontMetrics();
+            c.drawText(b.letter, size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, p);
+        }
+        synchronized (sBoardIcons) {
+            sBoardIcons.put(boardId, out);
+        }
+        return out;
+    }
+
+    private static Bitmap decodeDataUrl(String url) {
+        if (url == null) return null;
+        int comma = url.indexOf(',');
+        if (!url.startsWith("data:") || comma < 0) return null;
+        try {
+            byte[] bytes = Base64.decode(url.substring(comma + 1), Base64.DEFAULT);
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private int dp(int v) {
@@ -379,8 +499,103 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
             } else if (sCache == null) {
                 sCache = f; // первый раз сеть недоступна — пусто, повторим на следующем тике
             }
+            List<Item> ext = fetchExternal();
+            if (ext != null) sExt = ext;
         }
-        return sCache != null ? sCache : new ArrayList<Item>();
+        List<Item> all = new ArrayList<>();
+        if (sCache != null) all.addAll(sCache);
+        all.addAll(sExt);
+        return all;
+    }
+
+    /**
+     * Встречи из подключённых Google/Яндекс Календарей (вход по почте): тот же адрес,
+     * что у приложения (/cal/events), и тот же ключ сессии. Встречи, отправленные из
+     * «Задач», пропускаем — они уже есть в таймлайне. Отклонённые не показываем.
+     * null — загрузить не удалось (оставляем прошлый список).
+     */
+    private List<Item> fetchExternal() {
+        SyncSource src = SyncSource.load(ctx);
+        if (src == null || !src.apiBase.replaceAll("/+$", "").endsWith("/gh")) return new ArrayList<>();
+        String base = src.apiBase.replaceAll("/+$", "");
+        base = base.substring(0, base.length() - 3);
+        HttpURLConnection conn = null;
+        try {
+            long from = now - 86400000L;
+            long to = now + 8 * 86400000L;
+            URL url = new URL(base + "/cal/events?from=" + Uri.encode(iso(from)) + "&to=" + Uri.encode(iso(to)));
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(20000);
+            conn.setRequestProperty("Authorization", "Bearer " + src.token);
+            if (conn.getResponseCode() != 200) return null;
+            StringBuilder sb = new StringBuilder();
+            BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line);
+            br.close();
+            JSONArray arr = new JSONObject(sb.toString()).optJSONArray("events");
+            List<Item> out = new ArrayList<>();
+            if (arr == null) return out;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                if (!o.optString("cardId", "").isEmpty()) continue;
+                String status = o.optString("myStatus", "");
+                if ("declined".equals(status)) continue;
+                Item it = new Item();
+                it.id = o.optString("id");
+                it.title = o.optString("title", "").trim();
+                if (it.title.isEmpty()) it.title = "Встреча";
+                it.kind = "meeting";
+                it.external = true;
+                it.unconfirmed = "needsAction".equals(status) || "tentative".equals(status);
+                it.link = o.optString("link", "");
+                String start = o.optString("start", "");
+                if (o.optBoolean("allDay", false)) {
+                    it.date = start.length() >= 10 ? start.substring(0, 10) : start;
+                    it.start = null;
+                    it.startMs = 0;
+                    it.endMs = endOfDay(it.date);
+                } else {
+                    long s0 = parseIso(start);
+                    long e0 = parseIso(o.optString("end", ""));
+                    if (s0 <= 0) continue;
+                    if (e0 <= s0) e0 = s0 + 3600000L;
+                    Calendar c = Calendar.getInstance();
+                    c.setTimeInMillis(s0);
+                    it.date = dayKey(s0);
+                    it.start = String.format(Locale.US, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE));
+                    it.durationMin = (int) Math.max(5, (e0 - s0) / 60000L);
+                    it.startMs = s0;
+                    it.endMs = e0;
+                }
+                it.color = MEETING_COLOR;
+                out.add(it);
+            }
+            return out;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private static String iso(long ms) {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
+        f.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return f.format(new java.util.Date(ms));
+    }
+
+    /** ISO-время от воркера: «2026-12-10T09:00:00.000Z» */
+    private static long parseIso(String s) {
+        if (s == null || s.length() < 19) return 0;
+        try {
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+            f.setTimeZone(TimeZone.getTimeZone("UTC"));
+            return f.parse(s.substring(0, 19)).getTime();
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     private List<Item> fetch() {
@@ -403,6 +618,26 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
             JSONObject root = new JSONObject(sb.toString());
             JSONArray arr = root.optJSONArray("items");
             if (arr == null) return out;
+            // Доски: цвет и иконка. Новый список — иконки перерисуем заново.
+            HashMap<String, Board> boards = new HashMap<>();
+            JSONObject bj = root.optJSONObject("boards");
+            if (bj != null) {
+                java.util.Iterator<String> keys = bj.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    JSONObject b = bj.optJSONObject(k);
+                    if (b == null) continue;
+                    Board bd = new Board();
+                    bd.color = parseColor(b.optString("color", "#579DFF"));
+                    bd.letter = b.optString("letter", "");
+                    bd.icon = b.isNull("icon") ? null : b.optString("icon", null);
+                    boards.put(k, bd);
+                }
+            }
+            sBoards = boards;
+            synchronized (sBoardIcons) {
+                sBoardIcons.clear();
+            }
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.getJSONObject(i);
                 Item it = new Item();
@@ -414,6 +649,7 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
                 it.kind = o.isNull("kind") ? null : o.optString("kind", null);
                 it.done = o.optBoolean("done", false);
                 it.priorityColor = o.isNull("priorityColor") ? null : o.optString("priorityColor", null);
+                it.boardId = o.isNull("boardId") ? null : o.optString("boardId", null);
                 JSONArray mem = o.optJSONArray("members");
                 if (mem != null) {
                     for (int m = 0; m < mem.length(); m++) {

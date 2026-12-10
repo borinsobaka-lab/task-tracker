@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Неподтверждённая встреча (приглашение без ответа): серая плашка в синей обводке -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#ECEEF2" />
+    <stroke android:width="2dp" android:color="#1A73E8" />
+    <corners android:radius="14dp" />
+</shape>

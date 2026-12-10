@@ -18,6 +18,8 @@ const DATA = {
 const [stateOwner, stateRepo] = (process.env.GH_REPO || 'borinsobaka-lab/task-tracker').split('/')
 const OUT = { owner: stateOwner, repo: stateRepo, branch: 'app-config', path: 'timeline.json' }
 
+import { boardAccentOf } from '../src/boardBackgrounds.ts' // Node 22: типы TS отбрасываются сами
+
 // Цвета приоритетов матрицы (совпадают с src/eisenhower.ts)
 const QUADRANT_COLOR = { q1: '#ef4444', q2: '#eab308', q3: '#3b82f6', q4: '#22c55e' }
 
@@ -61,13 +63,27 @@ export function buildTimeline(board) {
       ...(c.kind ? { kind: c.kind } : {}),
       ...(c.done ? { done: true } : {}),
       ...(c.priority ? { priorityColor: QUADRANT_COLOR[c.priority] } : {}),
+      ...(c.boardId ? { boardId: c.boardId } : {}),
       members: (c.assigneeIds || [])
         .map((id) => memberById.get(id))
         .filter(Boolean)
         .map((m) => ({ id: m.id, name: m.name, color: m.color })),
     }))
     .sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || '')))
-  return { items }
+  // Доски задач: цвет (как метка доски в календаре), буква-заглушка и иконка
+  const used = new Set(items.map((i) => i.boardId).filter(Boolean))
+  const bgs = board.boardBackgrounds || {}
+  const lookup = (k) => bgs[k]?.bg
+  const boards = {}
+  for (const b of board.boards || []) {
+    if (!b || b.deleted || !used.has(b.id)) continue
+    boards[b.id] = {
+      color: boardAccentOf(lookup, b.id).solid,
+      letter: ((b.name || '').trim()[0] || 'Д').toUpperCase(),
+      ...(b.icon ? { icon: b.icon } : {}),
+    }
+  }
+  return { items, boards }
 }
 
 async function main() {
@@ -81,11 +97,11 @@ async function main() {
   const payload = buildTimeline(board)
   const existing = await ghGet(OUT, STATE_TOKEN)
   // Коммитим только при реальных изменениях списка задач
-  if (JSON.stringify(existing.json?.items) === JSON.stringify(payload.items)) {
+  if (JSON.stringify({ items: existing.json?.items, boards: existing.json?.boards }) === JSON.stringify(payload)) {
     console.log('Таймлайн не изменился — коммит не нужен.')
     return
   }
-  const out = { generatedAt: new Date().toISOString(), items: payload.items }
+  const out = { generatedAt: new Date().toISOString(), items: payload.items, boards: payload.boards }
   await ghPut(OUT, STATE_TOKEN, out, existing.sha)
   console.log(`timeline.json обновлён: ${payload.items.length} задач.`)
 }
