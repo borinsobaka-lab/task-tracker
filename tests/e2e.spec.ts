@@ -4,6 +4,8 @@ import { expect, test } from '@playwright/test'
 // Каждый тест начинается с чистого состояния.
 
 test.beforeEach(async ({ page }) => {
+  // Анимация ухода окна (копия на 250 мс) дублировала бы тексты для getByText
+  await page.addInitScript(() => { (window as { __ttNoExitAnim?: boolean }).__ttNoExitAnim = true })
   await page.goto('?demo=1')
   await page.evaluate(() => localStorage.clear())
   await page.goto('?demo=1')
@@ -13,6 +15,14 @@ async function createIdentity(page: import('@playwright/test').Page, name = 'Б�
   await expect(page.getByRole('heading', { name: 'Кто вы?' })).toBeVisible()
   await page.getByPlaceholder(/Имя/).fill(name)
   await page.getByRole('button', { name: 'Добавить' }).click()
+}
+
+/** Подтвердить в своём окне подтверждения (ui/Dialogs.tsx) — вместо системного confirm() */
+async function confirmIn(page: import('@playwright/test').Page, button: string) {
+  const dlg = page.locator('.tt-dialog')
+  await expect(dlg).toBeVisible()
+  await dlg.getByRole('button', { name: button, exact: true }).click()
+  await expect(page.locator('.tt-dialog-layer:not(.ghost)')).toHaveCount(0)
 }
 
 test('первый вход: создание участника и пустая доска', async ({ page }) => {
@@ -288,8 +298,8 @@ test('комментарии: добавление, бейдж, правка и 
   await expect(page.locator('.comment-time')).toContainText('изменён')
 
   // Удаляем свой комментарий
-  page.once('dialog', (d) => d.accept())
   await page.locator('.comment').getByRole('button', { name: 'Удалить' }).click()
+  await confirmIn(page, 'Удалить')
   await expect(page.locator('.comment')).toHaveCount(0)
 })
 
@@ -621,7 +631,9 @@ test('заметки: теги — создание, выбор существу
   await page.getByLabel('Тег', { exact: true }).fill('#дом')
   await page.getByRole('menuitem', { name: 'Создать тег «дом»' }).click()
   await expect(page.locator('.note-tags .note-tag')).toHaveText(['#Работа', '#дом'])
-  await page.locator('.note-attach-backdrop').click()
+  // Меню тегов закрывается кликом мимо (общая механика меню, без своей подложки)
+  await page.mouse.click(1000, 30)
+  await expect(page.locator('.note-tag-menu')).toHaveCount(0)
 
   // Третья — без тегов
   await compose.click()
@@ -710,9 +722,10 @@ test('вложения задачи: несколько файлов сразу,
   await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeVisible()
 
   // Удаляем два файла подряд — они не возвращаются ни сразу, ни после перезагрузки
-  page.on('dialog', (d) => d.accept())
   await page.locator('.cm-att', { hasText: 'a.txt' }).getByRole('button', { name: 'Удалить вложение' }).click()
+  await confirmIn(page, 'Удалить')
   await page.locator('.cm-att', { hasText: 'b.txt' }).getByRole('button', { name: 'Удалить вложение' }).click()
+  await confirmIn(page, 'Удалить')
   await expect(page.locator('.cm-att')).toHaveCount(1)
   await page.waitForTimeout(2000) // сохранение (дебаунс)
   await page.reload()
@@ -1167,9 +1180,9 @@ test('этапы доски: добавить, переименовать, пе�
   await expect(titles).toHaveText(['Нужно сделать', 'В работе', 'Ревью', 'Готово'])
 
   // Удалить этап вместе с задачами (с подтверждением)
-  page.once('dialog', (d) => d.accept())
   await page.locator('.board-col', { hasText: 'Нужно сделать' }).getByRole('button', { name: 'Действия с этапом' }).click()
   await page.getByRole('menuitem', { name: 'Удалить этап' }).click()
+  await confirmIn(page, 'Удалить этап')
   await expect(titles).toHaveText(['В работе', 'Ревью', 'Готово'])
   await expect(page.locator('.board-card', { hasText: 'Задача Альфы' })).toHaveCount(0)
 })
@@ -1264,9 +1277,9 @@ test('доска: настройка участников и удаление в
   await expect(page.locator('.board-card', { hasText: 'Задача спринта' })).toBeVisible()
 
   // Удаление доски: задачи пропадают, открывается другая доска
-  page.once('dialog', (d) => d.accept())
   await page.getByRole('button', { name: 'Настроить доску' }).click()
   await page.getByRole('dialog', { name: 'Настройки доски' }).getByRole('button', { name: 'Удалить' }).click()
+  await confirmIn(page, 'Удалить доску')
   await expect(page.locator('.board-pick-btn')).toContainText('Альфа')
   await page.locator('.view-tabs').getByRole('button', { name: 'Календарь' }).click()
   await expect(page.locator('.cal-side-card', { hasText: 'Задача спринта' })).toHaveCount(0)
@@ -1794,8 +1807,8 @@ test('быстрое меню карточки по правому клику', 
   await expect(page.locator('.board-card', { hasText: 'Переименованная' })).toHaveCount(2)
 
   await page.locator('.board-card', { hasText: 'Переименованная' }).first().click({ button: 'right' })
-  page.once('dialog', (d) => d.accept())
   await page.locator('.quick-action', { hasText: 'Удалить' }).click()
+  await confirmIn(page, 'Удалить')
   await expect(page.locator('.board-card', { hasText: 'Переименованная' })).toHaveCount(1)
 })
 
@@ -1964,8 +1977,8 @@ test('окно задачи: пустые участники, метки и ср
   await expect(page.locator('.cm-meta .cm-meta-block')).toHaveCount(1)
   // Удаление через «три точки»
   await page.getByRole('button', { name: 'Действия с задачей' }).click()
-  page.once('dialog', (d) => d.accept())
   await page.getByRole('menuitem', { name: 'Удалить карточку' }).click()
+  await confirmIn(page, 'Удалить')
   await expect(page.locator('.board-card', { hasText: 'Чистая задача' })).toHaveCount(0)
 })
 
@@ -2081,4 +2094,91 @@ test('фильтр «Без доски» в календаре и цвет кв�
   expect(await ph.evaluate((el) => el.style.background)).not.toBe('')
   await none.click()
   await expect(page.getByRole('button', { name: 'Все' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('окна: Escape закрывает только верхнее, подтверждение своё, фокус не уходит под затемнение', async ({ page }) => {
+  await seedBoards(page, ['Альфа'], [['c0', 'Задача', 0, 'boris']])
+  await page.getByRole('button', { name: 'Настроить доску' }).click()
+  const settings = page.getByRole('dialog', { name: 'Настройки доски' })
+  await expect(settings).toBeVisible()
+
+  // Tab ходит только внутри окна
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(true)
+  }
+
+  // Удаление спрашивает своим окном, а не системным confirm()
+  let native = false
+  page.on('dialog', (d) => {
+    native = true
+    void d.dismiss()
+  })
+  await settings.getByRole('button', { name: 'Удалить' }).click()
+  const ask = page.getByRole('dialog', { name: 'Удалить доску «Альфа»?' })
+  await expect(ask).toBeVisible()
+  // У опасного действия фокус — на «Отмене»
+  await expect(ask.getByRole('button', { name: 'Отмена' })).toBeFocused()
+
+  // Escape закрывает подтверждение, окно настроек остаётся
+  await page.keyboard.press('Escape')
+  await expect(ask).toBeHidden()
+  await expect(settings).toBeVisible()
+  await expect(page.locator('.board-card', { hasText: 'Задача' })).toBeVisible()
+
+  // Следующий Escape закрывает окно и возвращает фокус на кнопку, которой его открыли
+  await page.keyboard.press('Escape')
+  await expect(settings).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Настроить доску' })).toBeFocused()
+  expect(native).toBe(false)
+})
+
+test('меню этапа: закрывается кликом мимо и Escape, стрелки ходят по пунктам', async ({ page }) => {
+  await seedBoards(page, ['Альфа'], [])
+  const btn = page.locator('.board-col', { hasText: 'В работе' }).getByRole('button', { name: 'Действия с этапом' })
+  const menu = page.getByRole('menu', { name: 'Действия с этапом' })
+
+  await btn.click()
+  await expect(menu).toBeVisible()
+  await page.mouse.click(5, 300)
+  await expect(menu).toBeHidden()
+
+  await btn.click()
+  await expect(menu).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: 'Переименовать' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(menu.getByRole('menuitem', { name: 'Сдвинуть влево' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(btn).toBeFocused()
+
+  // Цвет этапа подписан словом, а не кодом
+  await btn.click()
+  await expect(menu.getByRole('button', { name: 'Цвет: Зелёный' })).toBeVisible()
+})
+
+test('пароль владельца вводится в поле-пароль своего окна', async ({ page }) => {
+  await createIdentity(page)
+  await page.getByRole('button', { name: 'Настройки' }).first().click()
+  const ask = page.getByRole('dialog', { name: 'Настройки' })
+  await expect(ask.locator('input')).toHaveAttribute('type', 'password')
+  await ask.locator('input').fill('неверный')
+  await ask.getByRole('button', { name: 'Открыть' }).click()
+  await expect(page.getByRole('alertdialog', { name: 'Неверный пароль.' })).toBeVisible()
+  await page.getByRole('button', { name: 'Понятно' }).click()
+  await expect(page.locator('.tt-dialog-layer:not(.ghost)')).toHaveCount(0)
+})
+
+test('быстрое добавление на телефоне: тап мимо не стирает набранное', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  await createIdentity(page)
+  await page.locator('.bottom-nav-add').click()
+  const sheet = page.getByRole('dialog', { name: 'Новая задача' })
+  await expect(sheet).toBeVisible()
+  await sheet.getByLabel('Название задачи').fill('Не потерять')
+  await page.mouse.click(195, 40)
+  // Спросили, а не закрыли молча
+  await expect(page.getByRole('dialog', { name: 'Не сохранять новую задачу?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Продолжить' }).click()
+  await expect(sheet.getByLabel('Название задачи')).toHaveValue('Не потерять')
 })

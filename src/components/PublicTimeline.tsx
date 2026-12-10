@@ -3,6 +3,7 @@ import type { TLItem } from '../timelineShare'
 import { rawTimelineUrl } from '../timelineShare'
 import { TimelineView } from './TimelineView'
 import './calendar/calendar.css'
+import { fetchWithTimeout } from '../net'
 
 const REFRESH_MS = 60_000 // как часто перечитывать публичный timeline.json
 
@@ -21,7 +22,7 @@ export function PublicTimeline({ items, live }: { items?: TLItem[]; live?: boole
     let stopped = false
     const load = async () => {
       try {
-        const res = await fetch(`${rawTimelineUrl()}?t=${Date.now()}`, { cache: 'no-store' })
+        const res = await fetchWithTimeout(`${rawTimelineUrl()}?t=${Date.now()}`, { cache: 'no-store' })
         if (!res.ok) throw new Error(String(res.status))
         const json = await res.json()
         if (stopped) return

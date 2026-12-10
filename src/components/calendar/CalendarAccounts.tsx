@@ -2,7 +2,7 @@
 // что отправлять из «Задач» в календарь, отключение. Подключение — личное.
 
 import { useEffect, useState } from 'react'
-import { Button, Modal, ModalHeader } from '../../ui'
+import { Button, Modal, ModalHeader, confirmDialog } from '../../ui'
 import {
   PROVIDER_COLOR,
   PROVIDER_NAME,
@@ -113,8 +113,14 @@ function Disconnect({ provider, run, busy }: { provider: ExtProvider; run: Run; 
       variant="ghost"
       size="sm"
       disabled={!!busy}
-      onClick={() => {
-        if (confirm(`Отключить ${PROVIDER_NAME[provider]}?\n\nВстречи из него пропадут из «Задач», а задачи, отправленные туда, будут удалены из календаря.`)) {
+      onClick={async () => {
+        const ok = await confirmDialog({
+          title: `Отключить ${PROVIDER_NAME[provider]}?`,
+          text: 'Встречи из него пропадут из «Задач», а задачи, отправленные туда, будут удалены из календаря.',
+          confirmLabel: 'Отключить',
+          danger: true,
+        })
+        if (ok) {
           void run(`off-${provider}`, () => disconnectCalendar(provider), 'Календарь отключён.')
         }
       }}

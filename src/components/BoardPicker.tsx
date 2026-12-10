@@ -10,7 +10,7 @@ import { BoardBackgroundGrid } from './BoardBackgroundPicker'
 import { imageFileToIcon } from '../utils'
 import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoMirror, IcoNone, IcoPlus, IcoMenu, IcoX, IcoZap } from '../icons'
 import { Avatar, BoardAvatar, BoardInitial } from './Avatar'
-import { Button, IconButton, Modal, ModalActions, ModalHeader, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../ui'
+import { Button, IconButton, Modal, ModalActions, ModalHeader, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, alertDialog, confirmDialog } from '../ui'
 
 /** value — id открытой доски */
 export function BoardPicker({ value, onChange }: { value: string; onChange: (sel: string) => void }) {
@@ -96,7 +96,7 @@ export function BoardEditor({
     try {
       setIcon(await imageFileToIcon(f))
     } catch {
-      alert('Не удалось загрузить картинку. Попробуйте другой файл (SVG или PNG).')
+      void alertDialog('Не удалось загрузить картинку. Попробуйте другой файл (SVG или PNG).')
     }
   }
 
@@ -126,10 +126,16 @@ export function BoardEditor({
     onClose()
   }
 
-  const remove = () => {
+  const remove = async () => {
     if (!board) return
     const count = store.columnsOf(board.id).reduce((n, c) => n + store.cardsInColumn(c.id).length, 0)
-    if (confirm(`Точно удалить доску «${board.name}»?\n\nВместе с ней удалятся все её задачи (${count}). Это действие нельзя отменить.`)) {
+    const ok = await confirmDialog({
+      title: `Удалить доску «${board.name}»?`,
+      text: `Вместе с ней удалятся все её задачи (${count}). Это действие нельзя отменить.`,
+      confirmLabel: 'Удалить доску',
+      danger: true,
+    })
+    if (ok) {
       store.deleteBoard(board.id)
       onDeleted()
       onClose()

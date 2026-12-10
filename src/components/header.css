@@ -114,7 +114,7 @@
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-md);
   padding: 4px;
-  z-index: 80;
+  z-index: var(--z-header-pop);
 }
 .search-empty {
   padding: 16px 12px;
@@ -165,10 +165,18 @@
 .search-overlay {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: var(--z-search);
   background: var(--bg);
   display: flex;
   flex-direction: column;
+  animation: fade-in var(--dur-menu) var(--ease-out);
+}
+.search-overlay:focus {
+  outline: none;
+}
+/* Уходит прозрачностью, без масштаба — экран во весь размер не «сжимается» */
+.search-overlay.ghost-out-menu {
+  transform: none !important;
 }
 .search-overlay-bar {
   position: relative;

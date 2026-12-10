@@ -8,7 +8,7 @@ import { stageKey } from '../automation'
 import { uid } from '../utils'
 import { IcoArrowRight, IcoCheck, IcoPlus, IcoTrash, IcoX } from '../icons'
 import { BoardAvatar } from './Avatar'
-import { Button, FieldLabel, IconButton } from '../ui'
+import { Button, FieldLabel, IconButton, confirmDialog } from '../ui'
 
 const DONE_LABEL = '✓ Задача отмечена выполненной'
 
@@ -152,7 +152,10 @@ export function AutomationEditor({
                 icon={IcoTrash}
                 size={16}
                 label="Удалить правило"
-                onClick={() => confirm('Удалить правило? Зеркала, созданные им, пропадут.') && onChange(rules.filter((x) => x.id !== r.id))}
+                onClick={async () => {
+                  if (await confirmDialog({ title: 'Удалить правило?', text: 'Зеркала, созданные им, пропадут.', confirmLabel: 'Удалить', danger: true }))
+                    onChange(rules.filter((x) => x.id !== r.id))
+                }}
               />
             </div>
 

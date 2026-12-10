@@ -1,8 +1,51 @@
-import type { ComponentType, ReactNode } from 'react'
+import { useRef } from 'react'
+import type { ComponentType, ReactNode, RefObject } from 'react'
 import type { IconProps } from '../icons'
 import { IcoCheck } from '../icons'
 import { IconButton } from './Button'
 import { IcoX } from '../icons'
+import { useDismiss } from './useDismiss'
+import { useGhostExit, useMenuKeys } from './layers'
+
+/**
+ * Панель меню под кнопкой (класс .menu): закрывается кликом мимо и Escape,
+ * стрелки ходят по пунктам, появляется из точки кнопки и уходит тем же
+ * путём. Кнопку-якорь передают в anchorRef — клик по ней не считается «мимо»
+ * (она сама переключает меню). Фокус по закрытию возвращается на неё.
+ */
+export function MenuPanel({
+  anchorRef,
+  onClose,
+  label,
+  className,
+  base = 'menu',
+  autoFocus = true,
+  children,
+}: {
+  anchorRef: RefObject<HTMLElement | null>
+  onClose: () => void
+  label: string
+  className?: string
+  /** Базовый класс панели (своё оформление вместо .menu) */
+  base?: string
+  /** Фокус на первый пункт при открытии (у меню с полем ввода — нет) */
+  autoFocus?: boolean
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const close = () => {
+    if (ref.current?.contains(document.activeElement)) anchorRef.current?.focus({ preventScroll: true })
+    onClose()
+  }
+  useDismiss(true, [ref, anchorRef], close)
+  useMenuKeys(true, ref, { autoFocus })
+  useGhostExit(ref, 'menu')
+  return (
+    <div ref={ref} className={[base, 'pop-in', className].filter(Boolean).join(' ')} role="menu" aria-label={label}>
+      {children}
+    </div>
+  )
+}
 
 /** Шапка всплывающего меню в духе Trello: заголовок по центру и крестик */
 export function MenuHeader({ title, onClose }: { title: string; onClose: () => void }) {

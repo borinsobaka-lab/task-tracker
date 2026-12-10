@@ -298,7 +298,7 @@
   position: fixed;
   right: 16px;
   bottom: 76px;
-  z-index: 300;
+  z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -310,7 +310,7 @@
   background: var(--surface);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-lg);
-  animation: notif-in 0.18s ease-out;
+  animation: notif-in var(--dur-toast) var(--ease-out);
 }
 .notif-toast-main {
   display: flex;
@@ -336,6 +336,11 @@
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notif-toast {
+    animation-name: fade-in;
   }
 }
 @media (max-width: 720px) {
@@ -364,7 +369,7 @@
 }
 .popover.mention-pop {
   position: fixed;
-  z-index: 1000;
+  z-index: var(--z-mention);
   width: 220px;
   padding: 4px;
 }

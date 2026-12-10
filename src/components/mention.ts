@@ -101,6 +101,8 @@ export function mentionExtension(getMembers: () => Member[]) {
               return true
             }
             if (event.key === 'Escape') {
+              // Закрываем только подсказки, не окно с редактором
+              event.stopPropagation()
               el?.remove()
               el = null
               return true

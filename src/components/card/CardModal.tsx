@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useBoard } from '../../store'
 import type { Card, ID } from '../../types'
 import { IcoDescription } from '../../icons'
-import { FieldLabel, Modal } from '../../ui'
+import { FieldLabel, Modal, alertDialog } from '../../ui'
 import { RichTextEditor } from '../RichTextEditor'
 import type { ImageHost } from '../inlineImages'
 import { CommentsPanel } from '../Comments'
@@ -52,7 +52,7 @@ function CardModalInner({ card, onClose, onOpenCard }: { card: Card; onClose: ()
     attachments: card.attachments,
     upload: (file, meta) => store.uploadAttachment(card.id, file, meta),
     load: store.attachmentBlob,
-    download: (att) => store.downloadAttachment(att).catch((e) => alert(`Не удалось скачать файл: ${e instanceof Error ? e.message : String(e)}`)),
+    download: (att) => store.downloadAttachment(att).catch((e) => alertDialog(`Не удалось скачать файл: ${e instanceof Error ? e.message : String(e)}`)),
   }
 
   // Задача открыта — её уведомления прочитаны (и те, что придут, пока она открыта)

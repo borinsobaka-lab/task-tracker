@@ -24,7 +24,7 @@ import { boardForNewTask, resolveBoardSel } from './boardSelection'
 import { FullscreenError } from './FullscreenError'
 import { useCardDrafts } from './useCardDrafts'
 import { useViewFilters } from './useViewFilters'
-import { Button } from '../ui'
+import { Button, alertDialog, promptDialog } from '../ui'
 
 /** Значение, которое запоминается на устройстве */
 function useSaved<T>(get: () => T, set: (v: T) => void): [T, (v: T) => void] {
@@ -153,11 +153,18 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
 
   // Настройки — только для владельца: при каждом открытии спрашиваем пароль.
   // Это UI-барьер от случайных правок сотрудниками (не криптозащита данных).
-  const openSettings = () => {
-    const p = prompt('Настройки доступны только владельцу.\nВведите пароль владельца:')
+  const openSettings = async () => {
+    // Своё окно с полем-паролем: системный prompt() показывал пароль открытым текстом
+    const p = await promptDialog({
+      title: 'Настройки',
+      text: 'Настройки доступны только владельцу.',
+      label: 'Пароль владельца',
+      type: 'password',
+      confirmLabel: 'Открыть',
+    })
     if (p === null) return // отмена
     if (p === OWNER_PASSWORD) setSettingsOpen(true)
-    else alert('Неверный пароль.')
+    else void alertDialog('Неверный пароль.')
   }
 
   // В переходе: пока чанк нового раздела грузится, остаётся видным текущий (без мигания)

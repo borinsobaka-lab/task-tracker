@@ -22,9 +22,11 @@ export function EmailLoginScreen({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(initialError ?? null)
 
+  // Повторный Enter, пока идёт запрос, не уходит вторым письмом: второе письмо
+  // с новым кодом делало код из первого недействительным
   const send = async () => {
     const e = email.trim()
-    if (!e) return
+    if (!e || busy) return
     setBusy(true)
     setError(null)
     try {
@@ -40,7 +42,7 @@ export function EmailLoginScreen({
   }
 
   const verify = async () => {
-    if (!reqId || code.replace(/\D/g, '').length < 6) return
+    if (!reqId || busy || code.replace(/\D/g, '').length < 6) return
     setBusy(true)
     setError(null)
     try {
@@ -62,41 +64,65 @@ export function EmailLoginScreen({
         {!reqId ? (
           <>
             <p className="muted">Введите рабочую почту — пришлём письмо для входа.</p>
-            <div className="login-form" style={{ marginTop: 16 }}>
+            <form
+              className="login-form"
+              style={{ marginTop: 16 }}
+              onSubmit={(e) => {
+                e.preventDefault()
+                void send()
+              }}
+            >
               <input
                 className="input"
                 type="email"
                 inputMode="email"
                 autoComplete="email"
+                aria-label="Рабочая почта"
                 placeholder="name@company.ru"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && void send()}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  if (error) setError(null)
+                }}
+                aria-invalid={!!error || undefined}
+                aria-describedby={error ? 'login-error' : undefined}
                 autoFocus
               />
-              <Button variant="primary" onClick={() => void send()} disabled={busy || !email.trim()}>
+              <Button type="submit" variant="primary" busy={busy} disabled={!email.trim()}>
                 {busy ? 'Отправляем…' : 'Получить письмо'}
               </Button>
-            </div>
+            </form>
           </>
         ) : (
           <>
             <p className="muted">
               Письмо отправлено на <b>{email.trim()}</b>. Нажмите в нём «Войти» или введите код из письма.
             </p>
-            <div className="login-form" style={{ marginTop: 16 }}>
+            <form
+              className="login-form"
+              style={{ marginTop: 16 }}
+              onSubmit={(e) => {
+                e.preventDefault()
+                void verify()
+              }}
+            >
               <input
                 className="input login-code"
                 inputMode="numeric"
                 autoComplete="one-time-code"
+                aria-label="Код из письма"
                 placeholder="Код из письма"
                 maxLength={6}
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                onKeyDown={(e) => e.key === 'Enter' && void verify()}
+                onChange={(e) => {
+                  setCode(e.target.value.replace(/\D/g, ''))
+                  if (error) setError(null)
+                }}
+                aria-invalid={!!error || undefined}
+                aria-describedby={error ? 'login-error' : undefined}
                 autoFocus
               />
-              <Button variant="primary" onClick={() => void verify()} disabled={busy || code.length < 6}>
+              <Button type="submit" variant="primary" busy={busy} disabled={code.length < 6}>
                 {busy ? 'Проверяем…' : 'Войти'}
               </Button>
               <Button
@@ -108,11 +134,15 @@ export function EmailLoginScreen({
               >
                 Другая почта или новое письмо
               </Button>
-            </div>
+            </form>
           </>
         )}
 
-        {error && <div className="login-error">{error}</div>}
+        {error && (
+          <div className="login-error" id="login-error" role="alert">
+            {error}
+          </div>
+        )}
 
         <p className="muted login-note">Войти могут только участники, чью почту владелец добавил в настройках.</p>
       </div>

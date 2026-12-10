@@ -301,7 +301,22 @@
   position: fixed;
   inset: 0;
   background: rgba(20, 22, 34, 0.45);
-  z-index: 300;
+  z-index: var(--z-sheet);
+  animation: overlay-in var(--dur-sheet) var(--ease-out);
+}
+.qa-overlay > .qa-sheet {
+  animation: sheet-up var(--dur-sheet) var(--ease-drawer);
+}
+.qa-sheet:focus {
+  outline: none;
+}
+.qa-pop.pop-in {
+  transform-origin: bottom left;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qa-overlay > .qa-sheet {
+    animation-name: fade-in;
+  }
 }
 .qa-sheet {
   position: fixed;
@@ -492,7 +507,7 @@
   width: 100vw;
   height: 100vh;
   pointer-events: none;
-  z-index: 2000;
+  z-index: var(--z-confetti);
 }
 
 /* Плашка «Включить уведомления?» — слева внизу (справа кнопка «Добавить задачу»),
@@ -502,7 +517,7 @@
   /* Справа внизу, над уровнем панели разделов (она по центру) */
   right: 16px;
   bottom: 76px;
-  z-index: 95;
+  z-index: var(--z-prompt);
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -528,7 +543,7 @@
   position: fixed;
   right: 24px;
   bottom: 24px;
-  z-index: 90;
+  z-index: var(--z-fab);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -574,8 +589,10 @@
   from {
     transform: translateY(100%);
   }
-  to {
-    transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay > .modal {
+    animation-name: fade-in !important;
   }
 }
 
@@ -594,10 +611,13 @@
   .modal-overlay > .modal {
     max-width: none;
     max-height: 92vh;
+    /* dvh — высота с учётом адресной строки: с vh подвал окна на iPhone
+       уходил под неё */
+    max-height: 92dvh;
     border-radius: 18px 18px 0 0; /* скругление только сверху */
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    animation: sheet-up 0.24s ease-out;
+    animation: sheet-up var(--dur-sheet) var(--ease-drawer);
   }
   .modal-overlay > .modal.cm {
     overflow: hidden; /* у карточки задачи свой внутренний скролл (cm-body) */

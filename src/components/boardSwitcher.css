@@ -146,6 +146,8 @@
   .modal.bsw {
     height: 92vh;
     max-height: 92vh;
+    height: 92dvh;
+    max-height: 92dvh;
   }
   .bsw-head {
     padding: 6px 14px 4px;

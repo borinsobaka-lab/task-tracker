@@ -374,11 +374,6 @@
   position: relative;
   display: inline-flex;
 }
-.note-attach-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-}
 .note-attach-menu {
   position: fixed; /* у панели overflow: auto — иначе меню обрезалось бы */
   z-index: 31;
@@ -826,14 +821,14 @@
     right: 0;
     top: var(--vv-top, 0px);
     height: var(--vv-h, 100%);
-    z-index: 150;
+    z-index: var(--z-note-editor);
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas:
       'top'
       'scroll'
       'format';
-    animation: note-in 0.22s ease-out;
+    animation: note-in var(--dur-sheet) var(--ease-drawer);
   }
   .note-topbar {
     padding: 4px 8px;
@@ -1068,4 +1063,10 @@
 .note-row.active .note-row-main {
   background: var(--notes-soft);
   box-shadow: inset 0 0 0 2px var(--notes-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-editor {
+    animation-name: fade-in !important;
+  }
 }

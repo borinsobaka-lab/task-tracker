@@ -57,7 +57,7 @@ import {
   IcoX,
 } from '../icons'
 import './notes.css'
-import { Button, IconButton } from '../ui'
+import { Button, IconButton, alertDialog, confirmDialog, MenuPanel } from '../ui'
 
 /** Загрузки файлов идут по одной: параллельные коммиты в одну ветку GitHub конфликтуют. */
 let uploadQueue: Promise<unknown> = Promise.resolve()
@@ -221,10 +221,10 @@ export function NotesView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId, openNote])
 
-  const remove = (note: Note) => {
+  const remove = async (note: Note) => {
     setSwipedId(null)
     const t = noteDisplayTitle(note)
-    if (!confirm(`Удалить заметку «${t}»?`)) return
+    if (!(await confirmDialog({ title: `Удалить заметку «${t}»?`, confirmLabel: 'Удалить', danger: true }))) return
     store.deleteNote(note.id)
   }
 
@@ -595,7 +595,7 @@ function NoteEditor({
     let at = pos
     for (const raw of files) {
       if (raw.size > NOTE_MAX_FILE_SIZE) {
-        alert(`Файл «${raw.name}» весит ${formatBytes(raw.size)}. Максимальный размер — 15 МБ.`)
+        void alertDialog(`Файл «${raw.name}» весит ${formatBytes(raw.size)}. Максимальный размер — 15 МБ.`)
         continue
       }
       const { file, thumb, w, h } = await prepareNoteFile(raw)
@@ -623,7 +623,7 @@ function NoteEditor({
         .then(() => finishPendingUpload(id))
         .catch((e) => {
           finishPendingUpload(id, true)
-          alert(`Не удалось загрузить «${file.name}»: ${e instanceof Error ? e.message : String(e)}`)
+          void alertDialog(`Не удалось загрузить «${file.name}»: ${e instanceof Error ? e.message : String(e)}`)
         })
     }
   }
@@ -665,6 +665,7 @@ function NoteEditor({
 
   // --- меню «Прикрепить» ---
   const [attachOpen, setAttachOpen] = useState(false)
+  const attachWrapRef = useRef<HTMLSpanElement>(null)
   const photoInput = useRef<HTMLInputElement>(null)
   const cameraInput = useRef<HTMLInputElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -683,7 +684,7 @@ function NoteEditor({
   const viewerAtt = viewerId ? note.attachments.find((a) => a.id === viewerId) : undefined
 
   const download = (att: Attachment) => {
-    store.downloadAttachment(att).catch((e) => alert(`Не удалось скачать файл: ${e instanceof Error ? e.message : String(e)}`))
+    store.downloadAttachment(att).catch((e) => alertDialog(`Не удалось скачать файл: ${e instanceof Error ? e.message : String(e)}`))
   }
 
   const removeNodeById = (id: string) => {
@@ -782,14 +783,12 @@ function NoteEditor({
               <RteButton title="Фото" onClick={() => pick(photoInput)}>
                 <IcoGallery size={17} />
               </RteButton>
-              <span className="note-attach-wrap">
+              <span className="note-attach-wrap" ref={attachWrapRef}>
                 <RteButton title="Прикрепить фото или файл" active={attachOpen} onClick={() => setAttachOpen((v) => !v)}>
                   <IcoPaperclip size={17} />
                 </RteButton>
                 {attachOpen && (
-                  <>
-                    <div className="note-attach-backdrop" onClick={() => setAttachOpen(false)} />
-                    <div className="note-attach-menu" role="menu">
+                  <MenuPanel anchorRef={attachWrapRef} onClose={() => setAttachOpen(false)} label="Прикрепить" base="note-attach-menu">
                       <button type="button" role="menuitem" onClick={() => pick(photoInput)}>
                         <IcoGallery size={18} /> Фото или видео
                       </button>
@@ -801,8 +800,7 @@ function NoteEditor({
                       <button type="button" role="menuitem" onClick={() => pick(fileInput)}>
                         <IcoFile size={18} /> Файл
                       </button>
-                    </div>
-                  </>
+                  </MenuPanel>
                 )}
               </span>
               <span className="rte-sep" />
@@ -820,8 +818,8 @@ function NoteEditor({
           load={store.attachmentBlob}
           onClose={() => setViewerId(null)}
           onDownload={() => download(viewerAtt)}
-          onRemove={() => {
-            if (!confirm('Убрать картинку из заметки?')) return
+          onRemove={async () => {
+            if (!(await confirmDialog({ title: 'Убрать картинку из заметки?', confirmLabel: 'Убрать', danger: true }))) return
             removeNodeById(viewerAtt.id)
             setViewerId(null)
           }}
@@ -853,6 +851,7 @@ function NoteBoardPicker({ note }: { note: Note }) {
   const store = useBoard()
   const audience = useAudience()
   const [open, setOpen] = useState(false)
+  const wrapRef = useRef<HTMLDivElement>(null)
   const boards = store.boards
   const current = note.boardId ? boards.find((b) => b.id === note.boardId) : undefined
 
@@ -862,7 +861,7 @@ function NoteBoardPicker({ note }: { note: Note }) {
   }
 
   return (
-    <div className="note-project">
+    <div className="note-project" ref={wrapRef}>
       <button
         type="button"
         className={'note-project-btn' + (current ? ' set' : '')}
@@ -877,9 +876,7 @@ function NoteBoardPicker({ note }: { note: Note }) {
       </button>
       <span className="note-project-who">{audience(current, note)}</span>
       {open && (
-        <>
-          <div className="note-attach-backdrop" onClick={() => setOpen(false)} />
-          <div className="note-project-menu" role="menu">
+        <MenuPanel anchorRef={wrapRef} onClose={() => setOpen(false)} label="Доска заметки" base="note-project-menu">
             <button type="button" role="menuitemradio" aria-checked={!current} onClick={() => pick(null)}>
               <span className="note-project-opt-ico">
                 <IcoNone size={18} />
@@ -902,8 +899,7 @@ function NoteBoardPicker({ note }: { note: Note }) {
                 {current?.id === b.id && <IcoCheck size={16} />}
               </button>
             ))}
-          </div>
-        </>
+        </MenuPanel>
       )}
     </div>
   )
@@ -915,6 +911,7 @@ function NoteBoardPicker({ note }: { note: Note }) {
 function NoteTagPicker({ note }: { note: Note }) {
   const store = useBoard()
   const [open, setOpen] = useState(false)
+  const wrapRef = useRef<HTMLDivElement>(null)
   const [text, setText] = useState('')
   const tags = note.tags ?? []
   const all = useMemo(() => collectNoteTags(store.notes), [store.notes])
@@ -939,7 +936,7 @@ function NoteTagPicker({ note }: { note: Note }) {
   }
 
   return (
-    <div className="note-tags">
+    <div className="note-tags" ref={wrapRef}>
       {tags.map((t) => (
         <span key={t} className="note-tag">
           #{t}
@@ -960,9 +957,7 @@ function NoteTagPicker({ note }: { note: Note }) {
         {tags.length ? '' : 'Тег'}
       </button>
       {open && (
-        <>
-          <div className="note-attach-backdrop" onClick={close} />
-          <div className="note-project-menu note-tag-menu" role="menu">
+        <MenuPanel anchorRef={wrapRef} onClose={close} label="Теги заметки" base="note-project-menu" className="note-tag-menu" autoFocus={false}>
             <input
               className="note-tag-input"
               autoFocus
@@ -976,7 +971,10 @@ function NoteTagPicker({ note }: { note: Note }) {
                     toggle(all.find((t) => t.name.toLowerCase() === q)!.name)
                     setText('')
                   } else create()
-                } else if (e.key === 'Escape') close()
+                } else if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  close()
+                }
               }}
               aria-label="Тег"
             />
@@ -1006,8 +1004,7 @@ function NoteTagPicker({ note }: { note: Note }) {
               )
             })}
             {!q && options.length === 0 && <div className="note-tag-empty">Тегов пока нет — введите название нового</div>}
-          </div>
-        </>
+        </MenuPanel>
       )}
     </div>
   )

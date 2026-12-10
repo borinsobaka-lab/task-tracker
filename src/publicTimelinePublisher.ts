@@ -5,6 +5,7 @@
 
 import type { Card, Member } from './types'
 import type { TLItem } from './timelineShare'
+import { fetchWithTimeout } from './net'
 
 interface StoreLike {
   liveCards: () => Card[]
@@ -58,7 +59,7 @@ export async function publishTimeline(token: string, items: TLItem[], apiBase = 
   let sha: string | undefined
   let existing: string | null = null
   try {
-    const r = await fetch(`${api}?ref=${branch}`, { headers, cache: 'no-store' })
+    const r = await fetchWithTimeout(`${api}?ref=${branch}`, { headers, cache: 'no-store' })
     if (r.ok) {
       const f = await r.json()
       sha = f.sha
@@ -78,7 +79,7 @@ export async function publishTimeline(token: string, items: TLItem[], apiBase = 
   const payload = { generatedAt: new Date().toISOString(), items }
   const content = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))))
   try {
-    const r = await fetch(api, {
+    const r = await fetchWithTimeout(api, {
       method: 'PUT',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: 'Обновление таймлайна из приложения', content, branch, ...(sha ? { sha } : {}) }),

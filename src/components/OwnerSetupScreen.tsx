@@ -20,15 +20,31 @@ export function OwnerSetupScreen({ onDone }: { onDone: (token: string) => void }
   const [busy, setBusy] = useState(false)
   const [step, setStep] = useState('')
   const [error, setError] = useState<string | null>(null)
+  /** Поле, к которому относится ошибка: красная рамка и фокус на нём */
+  const [errField, setErrField] = useState<'token' | 'password' | 'password2' | null>(null)
+  const fail = (text: string, field: typeof errField) => {
+    setError(text)
+    setErrField(field)
+    if (field) document.getElementById('setup-' + field)?.focus()
+  }
+  const clearErr = (field: typeof errField) => {
+    if (errField === field) {
+      setErrField(null)
+      setError(null)
+    }
+  }
+  const inv = (field: typeof errField) => (errField === field ? { 'aria-invalid': true, 'aria-describedby': 'setup-error' } : {})
 
   const submit = async () => {
+    if (busy) return
     const t = token.trim()
-    if (!t) return setError('Вставьте токен GitHub.')
-    if (password.length < MIN_PASSWORD) return setError(`Пароль слишком короткий — минимум ${MIN_PASSWORD} символов.`)
-    if (password !== password2) return setError('Пароли не совпадают.')
+    if (!t) return fail('Вставьте токен GitHub.', 'token')
+    if (password.length < MIN_PASSWORD) return fail(`Пароль слишком короткий — минимум ${MIN_PASSWORD} символов.`, 'password')
+    if (password !== password2) return fail('Пароли не совпадают.', 'password2')
 
     setBusy(true)
     setError(null)
+    setErrField(null)
     try {
       // 1. Проверяем доступ токена к приватному репозиторию данных
       setStep('Проверяем доступ к репозиторию данных…')
@@ -83,32 +99,59 @@ export function OwnerSetupScreen({ onDone }: { onDone: (token: string) => void }
           <li>Вставьте токен и придумайте пароль для входа:</li>
         </ol>
 
-        <label className="field-label">Токен GitHub</label>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void submit()
+          }}
+        >
+        <label className="field-label" htmlFor="setup-token">Токен GitHub</label>
         <input
+          id="setup-token"
           className="input"
           type="password"
+          autoComplete="off"
           placeholder="ghp_…"
           value={token}
-          onChange={(e) => setTokenValue(e.target.value)}
+          onChange={(e) => {
+            setTokenValue(e.target.value)
+            clearErr('token')
+          }}
+          {...inv('token')}
           autoFocus
         />
 
         <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
           <div style={{ flex: 1 }}>
-            <label className="field-label">Пароль для входа</label>
-            <input className="input" type="password" placeholder={`минимум ${MIN_PASSWORD} символов`} value={password} onChange={(e) => setPassword(e.target.value)} />
-          </div>
-          <div style={{ flex: 1 }}>
-            <label className="field-label">Повторите пароль</label>
+            <label className="field-label" htmlFor="setup-password">Пароль для входа</label>
             <input
+              id="setup-password"
               className="input"
               type="password"
+              autoComplete="new-password"
+              placeholder={`минимум ${MIN_PASSWORD} символов`}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value)
+                clearErr('password')
+              }}
+              {...inv('password')}
+            />
+          </div>
+          <div style={{ flex: 1 }}>
+            <label className="field-label" htmlFor="setup-password2">Повторите пароль</label>
+            <input
+              id="setup-password2"
+              className="input"
+              type="password"
+              autoComplete="new-password"
               placeholder="ещё раз"
               value={password2}
-              onChange={(e) => setPassword2(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void submit()
+              onChange={(e) => {
+                setPassword2(e.target.value)
+                clearErr('password2')
               }}
+              {...inv('password2')}
             />
           </div>
         </div>
@@ -118,17 +161,22 @@ export function OwnerSetupScreen({ onDone }: { onDone: (token: string) => void }
         </Button>
         {showAdvanced && (
           <div className="setup-advanced">
-            <input className="input" placeholder="owner" value={repo.owner} onChange={(e) => setRepo({ ...repo, owner: e.target.value.trim() })} />
-            <input className="input" placeholder="repo" value={repo.repo} onChange={(e) => setRepo({ ...repo, repo: e.target.value.trim() })} />
-            <input className="input" placeholder="branch" value={repo.branch} onChange={(e) => setRepo({ ...repo, branch: e.target.value.trim() })} />
+            <input className="input" aria-label="Владелец репозитория" placeholder="owner" value={repo.owner} onChange={(e) => setRepo({ ...repo, owner: e.target.value.trim() })} />
+            <input className="input" aria-label="Репозиторий" placeholder="repo" value={repo.repo} onChange={(e) => setRepo({ ...repo, repo: e.target.value.trim() })} />
+            <input className="input" aria-label="Ветка" placeholder="branch" value={repo.branch} onChange={(e) => setRepo({ ...repo, branch: e.target.value.trim() })} />
           </div>
         )}
 
-        <Button variant="primary" style={{ marginTop: 16, width: '100%' }} onClick={() => void submit()} disabled={busy}>
+        <Button type="submit" variant="primary" style={{ marginTop: 16, width: '100%' }} busy={busy}>
           {busy ? step || 'Настраиваем…' : 'Сохранить и войти'}
         </Button>
+        </form>
 
-        {error && <div className="login-error">{error}</div>}
+        {error && (
+          <div className="login-error" id="setup-error" role="alert">
+            {error}
+          </div>
+        )}
 
         <p className="muted login-note">
           Токен зашифруется вашим паролем и попадёт в служебную ветку <code>{AUTH_REPO.branch}</code>. Пароль нигде не

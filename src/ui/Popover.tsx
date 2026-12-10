@@ -1,9 +1,11 @@
-import { forwardRef, useRef, useState } from 'react'
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useDismiss } from './useDismiss'
+import { useGhostExit, useMenuKeys } from './layers'
 import { IcoCheck } from '../icons'
 
-type Pos = { left: number; top: number }
+/** anchorTop — верх кнопки: у нижнего края экрана поповер открывается над ней */
+type Pos = { left: number; top: number; anchorTop?: number }
 
 /**
  * Поповер, привязанный к кнопке: открывается под ней (position: fixed, чтобы не
@@ -20,18 +22,53 @@ export function useAnchoredPopover(width = 260) {
   const open = () => {
     const r = anchorRef.current?.getBoundingClientRect()
     if (!r) return
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), top: r.bottom + 6 })
+    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), top: r.bottom + 6, anchorTop: r.top })
   }
-  const close = () => setPos(null)
+  const close = () => {
+    // Фокус был в поповере — возвращаем на кнопку, а не в никуда
+    if (panelRef.current?.contains(document.activeElement)) anchorRef.current?.focus({ preventScroll: true })
+    setPos(null)
+  }
   const toggle = () => (pos ? close() : open())
   useDismiss(!!pos, [anchorRef, panelRef], close)
   return { anchorRef, panelRef, pos, open, close, toggle, isOpen: !!pos }
 }
 
+/**
+ * Не помещается под кнопкой — открывается над ней (если там места больше),
+ * иначе высота урезается до края экрана. Растёт из точки кнопки, уходит
+ * тем же путём; у role="menu" — стрелки клавиатуры и фокус на первом пункте.
+ */
 export const Popover = forwardRef<HTMLDivElement, { pos: Pos; className?: string; role?: string; children: ReactNode; style?: CSSProperties }>(
   function Popover({ pos, className, role = 'menu', children, style }, ref) {
+    const el = useRef<HTMLDivElement>(null)
+    useImperativeHandle(ref, () => el.current as HTMLDivElement)
+    const [place, setPlace] = useState<{ top: number; above: boolean; maxHeight?: number }>({ top: pos.top, above: false })
+    useLayoutEffect(() => {
+      const node = el.current
+      if (!node) return
+      const vh = window.innerHeight
+      const cssMax = parseFloat(getComputedStyle(node).maxHeight)
+      const h = Math.min(node.scrollHeight + 2, Number.isFinite(cssMax) ? cssMax : Infinity)
+      const below = vh - pos.top - 8
+      const anchorTop = pos.anchorTop ?? pos.top
+      const aboveRoom = anchorTop - 6 - 8
+      if (h <= below || pos.anchorTop == null || below >= aboveRoom) {
+        setPlace({ top: pos.top, above: false, maxHeight: h > below ? below : undefined })
+      } else {
+        const height = Math.min(h, aboveRoom)
+        setPlace({ top: anchorTop - 6 - height, above: true, maxHeight: h > aboveRoom ? aboveRoom : undefined })
+      }
+    }, [pos.top, pos.anchorTop])
+    useMenuKeys(role === 'menu', el)
+    useGhostExit(el, 'menu')
     return (
-      <div ref={ref} role={role} className={'popover' + (className ? ' ' + className : '')} style={{ left: pos.left, top: pos.top, ...style }}>
+      <div
+        ref={el}
+        role={role}
+        className={'popover' + (place.above ? ' pop-above' : '') + (className ? ' ' + className : '')}
+        style={{ left: pos.left, top: place.top, ...(place.maxHeight ? { maxHeight: place.maxHeight } : null), ...style }}
+      >
         {children}
       </div>
     )

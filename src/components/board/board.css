@@ -419,8 +419,9 @@
 }
 
 .card-assign-pop {
+  transform-origin: bottom right;
   position: fixed;
-  z-index: 60;
+  z-index: var(--z-popover);
   min-width: 180px;
   max-height: 260px;
   overflow-y: auto;
@@ -840,15 +841,26 @@
 .quick-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: var(--z-modal);
   background: rgba(3, 4, 4, 0.4);
   color: var(--text);
+  animation: overlay-in var(--dur-modal) var(--ease-out);
 }
+/* Карточка остаётся на своём месте — меню проявляется без роста, лишь
+   действия рядом вырастают из карточки */
 .quick-menu {
   position: absolute;
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  animation: fade-in var(--dur-modal) var(--ease-out);
+}
+.quick-menu:focus {
+  outline: none;
+}
+.ghost-out-modal > .quick-menu {
+  opacity: 0;
+  transition: opacity var(--dur-modal) var(--ease-out) !important;
 }
 .quick-menu.side-left {
   flex-direction: row-reverse;
@@ -896,6 +908,16 @@
 }
 .quick-menu.side-left .quick-actions {
   align-items: flex-end;
+  transform-origin: top right;
+}
+.quick-actions {
+  animation: menu-in var(--dur-menu) var(--ease-out);
+  transform-origin: top left;
+}
+@media (prefers-reduced-motion: reduce) {
+  .quick-actions {
+    animation-name: fade-in;
+  }
 }
 .quick-action {
   display: inline-flex;

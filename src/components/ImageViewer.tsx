@@ -2,12 +2,13 @@
 // открывается прямо в приложении, скачивать файл не нужно. Рендерится в
 // document.body, чтобы не зависеть от модалки, из которой его открыли.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Attachment } from '../types'
 import { attachmentUrl } from '../notes'
 import { IcoX } from '../icons'
 import './image-viewer.css'
+import { useBodyScrollLock, useEscape, useFocusTrap, useGhostExit } from '../ui'
 
 export function ImageViewer({
   att,
@@ -38,19 +39,15 @@ export function ImageViewer({
     }
   }, [att, load])
 
-  useEffect(() => {
-    // На document и без всплытия: Escape закрывает просмотр, а не окно под ним
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.stopPropagation()
-      onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  // Слой поверх окна: Escape закрывает просмотр, а не окно под ним (стек слоёв)
+  const ref = useRef<HTMLDivElement>(null)
+  useEscape(onClose)
+  useFocusTrap(true, ref)
+  useBodyScrollLock(true)
+  useGhostExit(ref, 'modal')
 
   return createPortal(
-    <div className="note-viewer" role="dialog" aria-modal="true" aria-label={att.name} onClick={onClose}>
+    <div ref={ref} className="note-viewer" role="dialog" aria-modal="true" aria-label={att.name} onClick={onClose}>
       <div className="note-viewer-bar" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="note-viewer-btn" onClick={onClose} aria-label="Закрыть">
           <IcoX size={24} />

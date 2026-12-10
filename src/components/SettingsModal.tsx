@@ -11,7 +11,7 @@ import { imageFileToAvatar, imageFileToIcon, MEMBER_COLORS } from '../utils'
 import { IcoCamera, IcoChevronRight, IcoClose, IcoPlus, IcoX } from '../icons'
 import type { CustomBoard, Member } from '../types'
 import { Avatar, BoardAvatar } from './Avatar'
-import { Button, CloseButton, Modal } from '../ui'
+import { Button, CloseButton, Modal, alertDialog, confirmDialog } from '../ui'
 import './settings.css'
 
 /** Модальное окно настроек: участники, идентификация, хранилище данных, аккаунт */
@@ -72,7 +72,7 @@ function MemberRow({ member }: { member: Member }) {
       const avatar = await imageFileToAvatar(f)
       store.updateMember(member.id, { avatar })
     } catch {
-      alert('Не удалось загрузить изображение. Попробуйте другой файл.')
+      void alertDialog('Не удалось загрузить изображение. Попробуйте другой файл.')
     }
   }
 
@@ -87,12 +87,14 @@ function MemberRow({ member }: { member: Member }) {
     setEditing(false)
   }
 
-  const archive = () => {
+  const archive = async () => {
     const extra = isYou ? '\n\nВы архивируете себя — после этого приложение снова спросит, кто вы.' : ''
-    const ok = confirm(
-      `Архивировать участника «${member.name}»?\n\n` +
-        `Он скроется из списков и назначений, но история — карточки, чек-листы и вложения — останется.${extra}`
-    )
+    const ok = await confirmDialog({
+      title: `Архивировать участника «${member.name}»?`,
+      text: `Он скроется из списков и назначений, но история — карточки, чек-листы и вложения — останется.${extra}`,
+      confirmLabel: 'Архивировать',
+      danger: true,
+    })
     if (ok) store.archiveMember(member.id)
   }
 
@@ -577,13 +579,22 @@ function AccountSection({ onLogout }: { onLogout: () => void }) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  /** Поле с ошибкой — красная рамка у него */
+  const [errField, setErrField] = useState<1 | 2 | null>(null)
 
   const changePassword = async () => {
-    if (!token) return
-    if (p1.length < 8) return setErr('Пароль слишком короткий — минимум 8 символов.')
-    if (p1 !== p2) return setErr('Пароли не совпадают.')
+    if (!token || busy) return
+    if (p1.length < 8) {
+      setErrField(1)
+      return setErr('Пароль слишком короткий — минимум 8 символов.')
+    }
+    if (p1 !== p2) {
+      setErrField(2)
+      return setErr('Пароли не совпадают.')
+    }
     setBusy(true)
     setErr(null)
+    setErrField(null)
     setMsg(null)
     try {
       await saveEncryptedToken(token, p1)
@@ -598,9 +609,9 @@ function AccountSection({ onLogout }: { onLogout: () => void }) {
   }
 
   const emailMode = !!getSession()
-  const logout = () => {
+  const logout = async () => {
     const how = emailMode ? 'снова войти по почте' : 'снова ввести пароль'
-    const ok = confirm(`Выйти?\n\nНа этом устройстве потребуется ${how}. Данные останутся на месте.`)
+    const ok = await confirmDialog({ title: 'Выйти?', text: `На этом устройстве потребуется ${how}. Данные останутся на месте.`, confirmLabel: 'Выйти' })
     if (ok) onLogout()
   }
 
@@ -617,21 +628,64 @@ function AccountSection({ onLogout }: { onLogout: () => void }) {
           <p className="settings-hint" style={{ marginTop: 0 }}>
             Сменить пароль для входа (например, если ушёл кто-то из команды):
           </p>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <input className="input" style={{ flex: 1, minWidth: 140 }} type="password" placeholder="новый пароль" value={p1} onChange={(e) => setP1(e.target.value)} />
-            <input className="input" style={{ flex: 1, minWidth: 140 }} type="password" placeholder="повторите" value={p2} onChange={(e) => setP2(e.target.value)} />
-            <Button onClick={() => void changePassword()} disabled={busy || !p1 || !p2}>
-              {busy && <span className="spinner settings-btn-spinner" />}
+          <form
+            style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
+            onSubmit={(e) => {
+              e.preventDefault()
+              void changePassword()
+            }}
+          >
+            {/* Невидимое имя — менеджер паролей поймёт, от чего этот пароль */}
+            <input type="text" name="username" autoComplete="username" value="task-tracker" readOnly hidden />
+            <input
+              className="input"
+              style={{ flex: 1, minWidth: 140 }}
+              type="password"
+              autoComplete="new-password"
+              aria-label="Новый пароль"
+              placeholder="новый пароль"
+              value={p1}
+              onChange={(e) => {
+                setP1(e.target.value)
+                if (errField === 1) (setErrField(null), setErr(null))
+              }}
+              aria-invalid={errField === 1 || undefined}
+              aria-describedby={errField === 1 ? 'pw-error' : undefined}
+            />
+            <input
+              className="input"
+              style={{ flex: 1, minWidth: 140 }}
+              type="password"
+              autoComplete="new-password"
+              aria-label="Повторите новый пароль"
+              placeholder="повторите"
+              value={p2}
+              onChange={(e) => {
+                setP2(e.target.value)
+                if (errField === 2) (setErrField(null), setErr(null))
+              }}
+              aria-invalid={errField === 2 || undefined}
+              aria-describedby={errField === 2 ? 'pw-error' : undefined}
+            />
+            <Button type="submit" busy={busy} disabled={!p1 || !p2}>
               {busy ? 'Сохраняем…' : 'Сменить пароль'}
             </Button>
-          </div>
-          {msg && <p className="settings-hint" style={{ color: 'var(--ok)' }}>{msg}</p>}
-          {err && <p className="settings-hint" style={{ color: 'var(--danger)' }}>{err}</p>}
+          </form>
+          {msg && (
+            <p className="field-ok" role="status">
+              {msg}
+            </p>
+          )}
+          {err && (
+            <p className="field-error" id="pw-error" role="alert">
+              {err}
+            </p>
+          )}
         </>
       ) : (
         <p className="settings-hint" style={{ marginTop: 0 }}>Смена пароля недоступна в этом режиме.</p>
       )}
-      <Button variant="danger" style={{ marginTop: 12 }} onClick={logout}>
+      <Button variant="danger" style={{ marginTop: 12 }} onClick={() => void logout()}>
         Выйти с этого устройства
       </Button>
     </section>
