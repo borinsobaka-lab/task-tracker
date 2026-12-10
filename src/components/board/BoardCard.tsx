@@ -18,12 +18,8 @@ import { Avatar, AvatarStack, BoardAvatar } from '../Avatar'
 import { CardLabelsView } from '../card/Labels'
 import { QuickCardMenu } from './QuickCardMenu'
 import { assignableMembers } from '../card/CardMeta'
-<<<<<<< HEAD
-import { hasUnseenComments, liveComments, useCommentsSeen } from '../commentsSeen'
-import { useDismiss, useGhostExit, useMenuKeys } from '../../ui'
-=======
 import { hasUnseenComments, liveComments } from '../commentsSeen'
->>>>>>> origin/claude/task-tracker-service-lpv708
+import { useDismiss, useGhostExit, useMenuKeys } from '../../ui'
 
 export function cardClassName({ card, mirror }: BoardItem): string {
   return 'board-card' + (card.done ? ' done' : '') + (mirror ? ' mirror' : '')
@@ -211,7 +207,6 @@ function QuickAssign({ card, assignees }: { card: Card; assignees: Member[] }) {
   )
 }
 
-<<<<<<< HEAD
 /** Список выбора ответственного: растёт из кнопки (открыт над ней), стрелки, уход тем же путём */
 function AssignPop({ popRef, pos, children }: { popRef: MutableRefObject<HTMLDivElement | null>; pos: { right: number; bottom: number }; children: React.ReactNode }) {
   useMenuKeys(true, popRef)
@@ -223,12 +218,8 @@ function AssignPop({ popRef, pos, children }: { popRef: MutableRefObject<HTMLDiv
   )
 }
 
-export function CardContent({ item, members, interactive }: { item: BoardItem; members: Member[]; interactive?: boolean }) {
-  const store = useBoard()
-=======
 export function CardContent({ item, info, members, interactive }: { item: BoardItem; info: CardInfo; members: Member[]; interactive?: boolean }) {
   const getStore = useBoardRef()
->>>>>>> origin/claude/task-tracker-service-lpv708
   const card = item.card
   const src = info.mirror
   const total = card.checklist.length
