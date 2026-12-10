@@ -19,10 +19,10 @@ AUTH_REPO = "task-tracker"
 APP_URL = "https://borinsobaka-lab.github.io/task-tracker/"
 ALLOWED_ORIGINS = "https://borinsobaka-lab.github.io"
 MAIL_FROM = "__MAIL_FROM__"
-# Часовой пояс дат и времени задач (минуты от UTC): Москва — 180
-TZ_OFFSET_MIN = "180"
+# Часовой пояс дат и времени задач (минуты от UTC): Тбилиси — 240 (Москва — 180)
+TZ_OFFSET_MIN = "240"
 # Тот же пояс по имени — для событий Google/Яндекс Календаря
-TZ_NAME = "Europe/Moscow"
+TZ_NAME = "Asia/Tbilisi"
 
 # Push-уведомления: раз в минуту проверяем новые события и встречи
 [triggers]
