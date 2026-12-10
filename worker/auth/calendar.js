@@ -537,6 +537,20 @@ async function yandexRespond(env, a, href, status) {
 
 // ---------- События: чтение и ответ ----------
 
+// Для MCP-ассистента: те же события и ответы на приглашения, без HTTP-обёртки
+const plain = { json: (obj) => obj }
+
+export function externalEvents(env, m, fromIso, toIso) {
+  const url = new URL('https://x/cal/events')
+  url.searchParams.set('from', fromIso)
+  url.searchParams.set('to', toIso)
+  return listEvents(env, m, url, plain)
+}
+
+export function externalRespond(env, m, body) {
+  return respond(env, m, body, plain)
+}
+
 async function listEvents(env, m, url, d) {
   const from = Date.parse(url.searchParams.get('from') || '')
   const to = Date.parse(url.searchParams.get('to') || '')

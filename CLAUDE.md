@@ -10,7 +10,8 @@
    squash-merge (заголовок коммита — с номером PR, например `… (#12)`).
 3. Дождись GitHub Actions: `deploy.yml` (сайт на GitHub Pages) и, если менялся
    `android/**`, `android.yml` (APK в релизе `android-latest`); если менялся
-   `worker/auth/**` — `auth-worker.yml` (воркер входа по почте на Cloudflare).
+   `worker/auth/**`, `src/*.ts` или `src/store/**` — `auth-worker.yml` (воркер входа по почте
+   и MCP-сервер для ИИ-ассистента на Cloudflare; MCP использует код хранилища приложения).
 4. Проверь, что на https://borinsobaka-lab.github.io/task-tracker/ новая версия,
    и коротко сообщи владельцу, что опубликовано.
 

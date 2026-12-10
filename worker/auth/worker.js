@@ -8,6 +8,8 @@
 //    токен на 90 дней).
 // 4. /push/* и cron каждую минуту — push-уведомления (см. push.js).
 // 5. /cal/* — Google Календарь и Яндекс Календарь (см. calendar.js).
+// 6. /mcp — MCP-сервер для ИИ-ассистента (Claude), вход — OAuth (/oauth/*,
+//    /.well-known/*) с подтверждением кодом из письма. См. mcp/.
 // 3. /gh/* — прокси к GitHub API: ключ к репозиторию данных живёт только здесь
 //    (секрет DATA_TOKEN), браузер его не видит. Пускаем только с действующей
 //    сессией и только пока адрес участника есть в настройках: убрали почту или
@@ -17,7 +19,9 @@
 // Хранилище KV (AUTH_KV): одноразовые коды входа и ключ подписи сессий.
 
 import { fetchBoard, pushKey, runScheduled, subscribe, unsubscribe } from './push.js'
-import { calendarRoutes, syncCalendars } from './calendar.js'
+import { calendarRoutes, externalEvents, externalRespond, syncCalendars } from './calendar.js'
+import { handleMcp } from './mcp/server.ts'
+import { authenticate, corsHeaders as oauthCors, metadata, oauthRoutes } from './mcp/oauth.ts'
 
 const CODE_TTL = 15 * 60 // сек — сколько живут ссылка и код из письма
 const SESSION_DAYS = 90
@@ -27,10 +31,23 @@ const MEMBERS_TTL_MS = 60 * 1000
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url)
+    // MCP и OAuth: открыты для любых клиентов (CORS *), защищены токеном
+    if (url.pathname === '/mcp' || url.pathname.startsWith('/oauth/') || url.pathname.startsWith('/.well-known/')) {
+      try {
+        if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: oauthCors })
+        const meta = metadata(url.origin, url.pathname)
+        if (meta) return meta
+        if (url.pathname.startsWith('/oauth/')) return await oauthRoutes(request, env, url, oauthDeps)
+        if (url.pathname === '/mcp') return withHeaders(await handleMcp(request, env, mcpDeps), oauthCors)
+        return withHeaders(json({ error: 'not_found' }, 404), oauthCors)
+      } catch (e) {
+        return withHeaders(json({ error: 'server_error', message: String(e && e.message ? e.message : e) }, 500), oauthCors)
+      }
+    }
     const cors = corsHeaders(request, env)
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
     try {
-      const url = new URL(request.url)
       let res
       if (url.pathname === '/auth/request' && request.method === 'POST') res = await requestLogin(request, env)
       else if (url.pathname === '/auth/verify' && request.method === 'POST') res = await verifyLogin(request, env)
@@ -78,17 +95,27 @@ async function pushSubscribe(request, env, fn) {
 
 async function requestLogin(request, env) {
   const body = await request.json().catch(() => ({}))
-  const email = normEmail(body.email)
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'bad_email', message: 'Введите адрес почты' }, 400)
+  const r = await sendLoginCode(env, body.email, true)
+  return r.reqId ? json({ reqId: r.reqId }) : json({ error: r.error, message: r.message }, r.status)
+}
+
+/**
+ * Письмо со входом: код (и ссылка в приложение, если withLink). Для ассистента
+ * (OAuth) — только код: его вводят на странице подтверждения доступа.
+ * Возвращает { reqId } или { error, message, status }.
+ */
+async function sendLoginCode(env, rawEmail, withLink) {
+  const email = normEmail(rawEmail)
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'bad_email', message: 'Введите адрес почты', status: 400 }
   const member = (await loadMembers(env, true)).get(email)
   if (!member) {
-    return json({ error: 'not_member', message: 'Этого адреса нет в списке участников. Попросите владельца добавить его в настройках.' }, 403)
+    return { error: 'not_member', message: 'Этого адреса нет в списке участников. Попросите владельца добавить его в настройках.', status: 403 }
   }
 
   // Не больше нескольких писем на адрес за 15 минут
   const rlKey = `rl:${email}`
   const sent = Number((await env.AUTH_KV.get(rlKey)) || 0)
-  if (sent >= MAX_REQUESTS_PER_EMAIL) return json({ error: 'too_many', message: 'Слишком много писем подряд. Попробуйте через 15 минут.' }, 429)
+  if (sent >= MAX_REQUESTS_PER_EMAIL) return { error: 'too_many', message: 'Слишком много писем подряд. Попробуйте через 15 минут.', status: 429 }
   await env.AUTH_KV.put(rlKey, String(sent + 1), { expirationTtl: CODE_TTL })
 
   const reqId = randomHex(16)
@@ -96,26 +123,74 @@ async function requestLogin(request, env) {
   const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000))
   const rec = { memberId: member.id, email, code, link, attempts: 0 }
   await env.AUTH_KV.put(`req:${reqId}`, JSON.stringify(rec), { expirationTtl: CODE_TTL })
-  await env.AUTH_KV.put(`link:${link}`, reqId, { expirationTtl: CODE_TTL })
+  if (withLink) await env.AUTH_KV.put(`link:${link}`, reqId, { expirationTtl: CODE_TTL })
 
   const appUrl = env.APP_URL
-  const href = `${appUrl}${appUrl.includes('?') ? '&' : '?'}login=${link}`
+  const href = withLink ? `${appUrl}${appUrl.includes('?') ? '&' : '?'}login=${link}` : ''
   const sendRes = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       from: env.MAIL_FROM || 'Задачи <onboarding@resend.dev>',
       to: [email],
-      subject: `Вход в «Задачи»: код ${code}`,
-      html: emailHtml(member.name, href, code),
-      text: `Здравствуйте, ${member.name}!\n\nЧтобы войти в «Задачи», откройте ссылку:\n${href}\n\nИли введите код: ${code}\n\nСсылка и код действуют 15 минут. Если вы не запрашивали вход — просто удалите письмо.`,
+      subject: withLink ? `Вход в «Задачи»: код ${code}` : `Доступ ассистента к «Задачам»: код ${code}`,
+      html: withLink ? emailHtml(member.name, href, code) : assistantEmailHtml(member.name, code),
+      text: withLink
+        ? `Здравствуйте, ${member.name}!\n\nЧтобы войти в «Задачи», откройте ссылку:\n${href}\n\nИли введите код: ${code}\n\nСсылка и код действуют 15 минут. Если вы не запрашивали вход — просто удалите письмо.`
+        : `Здравствуйте, ${member.name}!\n\nКод для подключения ИИ-ассистента к «Задачам»: ${code}\n\nАссистент получит полный доступ к вашим задачам от вашего имени. Код действует 15 минут. Если вы ничего не подключали — просто удалите письмо.`,
     }),
   })
   if (!sendRes.ok) {
     const detail = await sendRes.text().catch(() => '')
-    return json({ error: 'mail_failed', message: `Не удалось отправить письмо (Resend ${sendRes.status}). ${detail.slice(0, 200)}` }, 502)
+    return { error: 'mail_failed', message: `Не удалось отправить письмо (Resend ${sendRes.status}). ${detail.slice(0, 200)}`, status: 502 }
   }
-  return json({ reqId })
+  return { reqId }
+}
+
+/** Проверка кода из письма: { memberId, email, name } или { error, message } */
+async function checkLoginCode(env, reqId, rawCode) {
+  if (!/^[0-9a-f]{32}$/.test(reqId)) return { error: 'expired', message: 'Код устарел. Запросите новое письмо.' }
+  const raw = await env.AUTH_KV.get(`req:${reqId}`)
+  if (!raw) return { error: 'expired', message: 'Код устарел или уже использован. Запросите новое письмо.' }
+  const rec = JSON.parse(raw)
+  const code = String(rawCode || '').replace(/\D/g, '')
+  if (code !== rec.code) {
+    rec.attempts += 1
+    if (rec.attempts >= MAX_CODE_ATTEMPTS) {
+      await env.AUTH_KV.delete(`req:${reqId}`)
+      await env.AUTH_KV.delete(`link:${rec.link}`)
+      return { error: 'expired', message: 'Слишком много неверных попыток. Запросите новое письмо.' }
+    }
+    await env.AUTH_KV.put(`req:${reqId}`, JSON.stringify(rec), { expirationTtl: CODE_TTL })
+    return { error: 'bad_code', message: 'Неверный код' }
+  }
+  await env.AUTH_KV.delete(`req:${reqId}`)
+  await env.AUTH_KV.delete(`link:${rec.link}`)
+  const member = (await loadMembers(env, true)).get(rec.email)
+  if (!member || member.id !== rec.memberId) return { error: 'not_member', message: 'Доступ закрыт владельцем.' }
+  return { memberId: member.id, email: rec.email, name: member.name }
+}
+
+async function memberActive(env, memberId, email) {
+  let member = (await loadMembers(env, false)).get(email)
+  if (!member || member.id !== memberId) member = (await loadMembers(env, true)).get(email)
+  return !!member && member.id === memberId
+}
+
+const oauthDeps = {
+  sign: (env, p) => signSession(env, p),
+  verify: (env, t) => verifySession(env, t),
+  sendCode: (env, email) => sendLoginCode(env, email, false),
+  checkCode: (env, reqId, code) => checkLoginCode(env, reqId, code),
+  memberActive,
+}
+
+const mcpDeps = {
+  authenticate: (request, env) => authenticate(request, env, oauthDeps),
+  external: (env, memberId) => ({
+    events: (fromIso, toIso) => externalEvents(env, memberId, fromIso, toIso),
+    respond: (body) => externalRespond(env, memberId, body),
+  }),
 }
 
 async function verifyLogin(request, env) {
@@ -166,7 +241,8 @@ async function authorize(request, env) {
   const h = request.headers.get('Authorization') || ''
   const token = h.startsWith('Bearer ') ? h.slice(7) : ''
   const s = token ? await verifySession(env, token) : null
-  if (!s) return json({ error: 'unauthorized', message: 'Войдите заново' }, 401)
+  // Токены ассистента (OAuth, поле t) — только для /mcp, не для приложения
+  if (!s || s.t) return json({ error: 'unauthorized', message: 'Войдите заново' }, 401)
   let member = (await loadMembers(env, false)).get(s.e)
   if (!member || member.id !== s.m) member = (await loadMembers(env, true)).get(s.e) // свежий список
   if (!member || member.id !== s.m) return json({ error: 'unauthorized', message: 'Доступ закрыт владельцем' }, 401)
@@ -323,6 +399,16 @@ function withHeaders(res, extra) {
 
 function esc(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+}
+
+function assistantEmailHtml(name, code) {
+  return `<!doctype html><html><body style="margin:0;background:#f1f2f4;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172b4d">
+<div style="max-width:440px;margin:32px auto;background:#fff;border-radius:12px;padding:28px">
+<h1 style="font-size:20px;margin:0 0 12px">Доступ ассистента к «Задачам»</h1>
+<p style="margin:0 0 20px;line-height:1.5">Здравствуйте, ${esc(name)}! Введите этот код на странице подключения ИИ-ассистента:</p>
+<p style="margin:0 0 24px;font-size:28px;letter-spacing:6px;font-weight:700">${esc(code)}</p>
+<p style="margin:0;color:#626f86;font-size:13px">Ассистент получит полный доступ к вашим задачам от вашего имени. Код действует 15 минут. Если вы ничего не подключали — просто удалите письмо.</p>
+</div></body></html>`
 }
 
 function emailHtml(name, href, code) {
