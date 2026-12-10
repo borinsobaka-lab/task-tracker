@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T16:37:20.960Z",
+  "generatedAt": "2026-12-10T16:39:13.031Z",
   "items": [
     {
       "id": "022d32c7-58d7-40f3-a693-2a303bb6ceb1",
@@ -422,6 +422,7 @@
       "id": "4bf533dc-e78b-4e15-8ceb-5aca3d542d77",
       "title": "Оплата Полина таргет",
       "date": "2026-12-10",
+      "done": true,
       "boardId": "46bf91ca-ca0b-4ba5-91cc-bce21aace816",
       "members": [
         {
