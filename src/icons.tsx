@@ -78,6 +78,8 @@ import {
   Reply,
   CreditCard,
   History,
+  Maximize2,
+  Unlink,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { SOLAR } from './solarIcons'
@@ -147,6 +149,8 @@ export const IcoMirror = lucide(Copy)
 export const IcoZap = lucide(Zap)
 export const IcoComment = lucide(MessageSquare)
 export const IcoNotes = lucide(NotebookPen)
+export const IcoExpand = lucide(Maximize2)
+export const IcoUnlink = lucide(Unlink)
 export const IcoCompose = lucide(SquarePen)
 export const IcoPencil = lucide(Pencil)
 export const IcoPin = lucide(Pin)

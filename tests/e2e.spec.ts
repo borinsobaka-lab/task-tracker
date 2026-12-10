@@ -2182,3 +2182,93 @@ test('быстрое добавление на телефоне: тап мимо
   await page.getByRole('button', { name: 'Продолжить' }).click()
   await expect(sheet.getByLabel('Название задачи')).toHaveValue('Не потерять')
 })
+
+test('заметки в задаче: новая и прикреплённая, правка здесь, переходы задача ↔ заметка', async ({ page }) => {
+  await createIdentity(page)
+  // Заметка, созданная в разделе «Заметки»
+  await page.locator('.view-tabs button', { hasText: 'Заметки' }).click()
+  await page.locator('.notes-compose').click()
+  await page.keyboard.type('Материалы к встрече')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Цифры за квартал')
+  await page.waitForTimeout(900)
+
+  // Задача
+  await page.locator('.view-tabs button', { hasText: 'Доска' }).click()
+  await page.getByText('Добавить карточку').first().click()
+  await page.locator('textarea').first().fill('Созвон с партнёром')
+  await page.keyboard.press('Enter')
+  await page.getByText('Созвон с партнёром').click()
+  const section = page.locator('.cm-notes')
+  await expect(section).toBeVisible()
+
+  // Прикрепить существующую
+  await section.getByRole('button', { name: 'Прикрепить' }).click()
+  await page.getByPlaceholder('Найти заметку').fill('матер')
+  await page.locator('.cm-notes-option', { hasText: 'Материалы к встрече' }).click()
+  await expect(section.locator('.cm-note', { hasText: 'Материалы к встрече' })).toBeVisible()
+
+  // Новая заметка прямо в задаче
+  await section.getByRole('button', { name: 'Новая' }).click()
+  await expect(section.locator('.cm-note-title-input')).toBeFocused()
+  await page.keyboard.type('Протокол')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Договорились о сроках')
+  await page.waitForTimeout(900)
+
+  // Правка прикреплённой заметки прямо из задачи
+  // Порядок — как прикрепляли: «Материалы…» первая, «Протокол» (раскрыт) вторая
+  await section.locator('.cm-note').nth(0).locator('.cm-note-toggle').click()
+  await expect(section.locator('.cm-note').nth(0).locator('.cm-note-title-input')).toHaveValue('Материалы к встрече')
+  const ed = section.locator('.cm-note').nth(0).locator('.cm-note-content')
+  await ed.click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' и план')
+  await page.waitForTimeout(900)
+
+  // Открыть в «Заметках» — на весь экран
+  await section.locator('.cm-note').nth(1).getByRole('button', { name: 'Открыть в «Заметках»' }).click()
+  await expect(page.locator('.cm-notes')).toHaveCount(0)
+  await expect(page.locator('.note-title')).toHaveValue('Протокол')
+  await expect(page.locator('.note-editor .note-content')).toContainText('Договорились о сроках')
+  // У заметки видно, к какой задаче она прикреплена; в списке — тоже
+  const chip = page.locator('.note-card-chip', { hasText: 'Созвон с партнёром' })
+  await expect(chip).toBeVisible()
+  await expect(page.locator('.note-row', { hasText: 'Материалы к встрече' }).locator('.note-row-cards')).toHaveText('Созвон с партнёром')
+  await page.locator('.note-row', { hasText: 'Материалы к встрече' }).click()
+  await expect(page.locator('.note-editor .note-content')).toContainText('Цифры за квартал и план')
+
+  // Из заметки — в задачу
+  await page.locator('.note-card-open', { hasText: 'Созвон с партнёром' }).click()
+  await expect(page.locator('.cm-notes .cm-note')).toHaveCount(2)
+
+  // Открепить: заметка остаётся в разделе
+  await page.locator('.cm-note', { hasText: 'Протокол' }).getByRole('button', { name: 'Открепить от задачи' }).click()
+  await expect(page.locator('.cm-notes .cm-note')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.note-row', { hasText: 'Протокол' })).toBeVisible()
+  await expect(page.locator('.note-row', { hasText: 'Протокол' }).locator('.note-row-cards')).toHaveCount(0)
+
+  // Связь переживает перезагрузку
+  await page.waitForTimeout(1500)
+  await page.reload()
+  await page.locator('.note-row', { hasText: 'Материалы к встрече' }).click()
+  await expect(page.locator('.note-card-chip', { hasText: 'Созвон с партнёром' })).toBeVisible()
+})
+
+test('заметки во встрече: блок есть у встречи', async ({ page }) => {
+  await createIdentity(page)
+  await page.getByText('Добавить карточку').first().click()
+  await page.locator('textarea').first().fill('Планёрка')
+  await page.keyboard.press('Enter')
+  await page.getByText('Планёрка').click()
+  await page.locator('.cm-kind-toggle').getByRole('tab', { name: /Встреча/ }).click()
+  await expect(page.locator('.cm-notes')).toBeVisible()
+  await page.locator('.cm-notes').getByRole('button', { name: 'Новая' }).click()
+  await page.keyboard.type('Повестка')
+  await page.waitForTimeout(700)
+  await page.keyboard.press('Escape')
+  await page.locator('.view-tabs button', { hasText: 'Заметки' }).click()
+  await page.locator('.note-row', { hasText: 'Повестка' }).click()
+  await expect(page.locator('.note-card-chip', { hasText: 'Планёрка' })).toBeVisible()
+})

@@ -328,10 +328,20 @@ export interface Note {
   authorId?: ID
   /** Теги заметки (названия). Список всех тегов — объединение тегов видимых заметок. */
   tags?: string[]
+  /** К каким задачам и встречам прикреплена заметка. Каждая связь — со своей
+   *  отметкой времени (LWW по задаче), откреплённая — removed: надгробие для слияния. */
+  cardLinks?: NoteCardLink[]
   /** Надгробие для синхронизации удалений */
   deleted?: boolean
   createdAt: string
   updatedAt: string
+}
+
+/** Связь заметки с задачей (встречей) */
+export interface NoteCardLink {
+  cardId: ID
+  at: string
+  removed?: boolean
 }
 
 /** Вид события в уведомлении */

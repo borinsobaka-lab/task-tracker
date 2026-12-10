@@ -40,6 +40,8 @@ import { BoardAvatar } from './Avatar'
 import {
   IcoArrowLeft,
   IcoCamera,
+  IcoCard,
+  IcoMeeting,
   IcoCheck,
   IcoChecklist,
   IcoChevronDown,
@@ -75,9 +77,15 @@ function enqueueUpload<T>(fn: () => Promise<T>): Promise<T> {
 export function NotesView({
   composeRef,
   boardFilter,
+  openRequest,
+  onOpenCard,
 }: {
   composeRef: MutableRefObject<(() => void) | null>
   boardFilter: ReadonlySet<ID>
+  /** Открыть эту заметку (пришли из задачи по кнопке «Открыть в Заметках») */
+  openRequest?: { id: ID; seq: number } | null
+  /** Перейти к задаче, к которой прикреплена заметка */
+  onOpenCard?: (id: ID) => void
 }) {
   const store = useBoard()
   // Старые заметки (HTML) — один раз переводим в Markdown
@@ -217,6 +225,15 @@ export function NotesView({
       composeRef.current = null
     }
   })
+
+  // Пришли из задачи — открываем её заметку (сбросив поиск и тег, чтобы она была в списке)
+  useEffect(() => {
+    if (!openRequest || !store.note(openRequest.id)) return
+    setQuery('')
+    setTagFilter(null)
+    open(openRequest.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openRequest?.seq])
 
   // Десктоп: как в Apple Notes, сразу открыта самая свежая заметка
   useEffect(() => {
@@ -362,6 +379,7 @@ export function NotesView({
                       swiped={n.id === swipedId}
                       author={n.authorId ? memberById.get(n.authorId) : undefined}
                       project={n.boardId ? store.boards.find((b) => b.id === n.boardId) : undefined}
+                      linkedTo={store.cardsForNote(n.id).map((c) => c.title.trim() || 'Без названия').join(', ')}
                       actions={rowActions}
                     />
                   ))}
@@ -381,6 +399,7 @@ export function NotesView({
             onBack={close}
             onPin={() => togglePin(openNote)}
             onDelete={() => remove(openNote)}
+            onOpenCard={onOpenCard}
           />
         ) : (
           <div className="notes-editor-empty muted">
@@ -409,6 +428,7 @@ const NoteRow = memo(function NoteRow({
   swiped,
   author,
   project,
+  linkedTo,
   actions,
 }: {
   note: Note
@@ -416,6 +436,8 @@ const NoteRow = memo(function NoteRow({
   swiped: boolean
   author: Member | undefined
   project: CustomBoard | undefined
+  /** Названия задач, к которым прикреплена заметка (через запятую) */
+  linkedTo: string
   actions: RowActions
 }) {
   const onSwipe = (open: boolean) => actions.swipe(note.id, open)
@@ -519,6 +541,12 @@ const NoteRow = memo(function NoteRow({
               ))}
             </div>
           )}
+          {linkedTo && (
+            <div className="note-row-cards">
+              <IcoCard size={12} />
+              <span>{linkedTo}</span>
+            </div>
+          )}
           {(project || author) && (
             <div className="note-row-author">
               {project && (
@@ -571,12 +599,14 @@ function NoteEditor({
   onBack,
   onPin,
   onDelete,
+  onOpenCard,
 }: {
   note: Note
   autoFocus: boolean
   onBack: () => void
   onPin: () => void
   onDelete: () => void
+  onOpenCard?: (id: ID) => void
 }) {
   const store = useBoard()
   const storeRef = useRef(store)
@@ -773,6 +803,7 @@ function NoteEditor({
               {author ? ` · ${author.name}` : ''}
             </div>
             <NoteBoardPicker note={note} />
+            <NoteCardLinks note={note} onOpenCard={onOpenCard} />
             <NoteTagPicker note={note} />
             <textarea
               ref={titleRef}
@@ -1037,6 +1068,39 @@ function NoteTagPicker({ note }: { note: Note }) {
             {!q && options.length === 0 && <div className="note-tag-empty">Тегов пока нет — введите название нового</div>}
         </MenuPanel>
       )}
+    </div>
+  )
+}
+
+// ---------- Задачи, к которым прикреплена заметка ----------
+
+/** Чипы задач и встреч, к которым прикреплена заметка: нажатие открывает задачу */
+function NoteCardLinks({ note, onOpenCard }: { note: Note; onOpenCard?: (id: ID) => void }) {
+  const store = useBoard()
+  const cards = store.cardsForNote(note.id)
+  if (cards.length === 0) return null
+  return (
+    <div className="note-cards" aria-label="Прикреплена к задачам">
+      {cards.map((c) => {
+        const Icon = c.kind === 'meeting' ? IcoMeeting : IcoCard
+        return (
+          <span key={c.id} className={'note-card-chip' + (c.done ? ' done' : '')}>
+            <button type="button" className="note-card-open" onClick={() => onOpenCard?.(c.id)} title={c.kind === 'meeting' ? 'Перейти к встрече' : 'Перейти к задаче'}>
+              <Icon size={14} />
+              <span className="note-card-name">{c.title.trim() || 'Без названия'}</span>
+            </button>
+            <button
+              type="button"
+              className="note-card-x"
+              onClick={() => store.unlinkNote(note.id, c.id)}
+              title="Открепить"
+              aria-label={`Открепить от «${c.title.trim() || 'Без названия'}»`}
+            >
+              <IcoX size={12} />
+            </button>
+          </span>
+        )
+      })}
     </div>
   )
 }

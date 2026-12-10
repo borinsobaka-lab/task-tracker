@@ -1566,3 +1566,179 @@
     transform: none !important;
   }
 }
+
+/* ---------- Заметки задачи и встречи (из раздела «Заметки») ---------- */
+
+.cm-notes-head-actions {
+  display: flex;
+  gap: 6px;
+}
+.cm-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cm-note {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+.cm-note.open {
+  border-color: #f2dc8c;
+}
+.cm-note-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 6px;
+}
+.cm-note.open .cm-note-head {
+  background: #fdf6dc;
+}
+.cm-note-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px 8px 10px;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+}
+.cm-note-ico {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.cm-note-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cm-note-title {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm-note-preview {
+  font-size: 12.5px;
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm-note-chev {
+  display: inline-flex;
+  color: var(--text-faint);
+  transition: transform 0.15s;
+}
+.cm-note.open .cm-note-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-faint);
+}
+.cm-note.open .cm-note-chev {
+  transform: rotate(180deg);
+}
+.cm-note-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--border);
+}
+.cm-note-title-input {
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 2px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  outline: none;
+}
+.rte-content.note-content.cm-note-content {
+  padding: 10px 12px;
+  min-height: 120px;
+  max-height: 480px;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Поиск заметки для прикрепления */
+.popover.cm-notes-pop {
+  width: 320px;
+  padding: 0;
+}
+.cm-notes-picker {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.cm-notes-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-faint);
+}
+.cm-notes-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 14px;
+  color: var(--text);
+}
+.cm-notes-options {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+.cm-notes-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+}
+.cm-notes-option:hover,
+.cm-notes-option:focus-visible {
+  background: var(--fill);
+}
+.cm-notes-option-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm-notes-option-sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-faint);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cm-notes-none {
+  padding: 12px;
+  font-size: 13px;
+}

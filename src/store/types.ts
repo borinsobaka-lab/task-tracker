@@ -179,6 +179,13 @@ export interface NoteActions {
   uploadNoteAttachment(noteId: ID, file: File, meta: { id: ID; thumb?: string; w?: number; h?: number }): Promise<void>
   /** Уход из заметки: пустую удаляем, а вложения, убранные из текста, стираем вместе с файлами */
   cleanupNote(id: ID): void
+  /** Видимые заметки, прикреплённые к задаче (встрече), — в порядке прикрепления */
+  notesForCard(cardId: ID): Note[]
+  /** Задачи (видимые), к которым прикреплена заметка */
+  cardsForNote(noteId: ID): Card[]
+  /** Прикрепить заметку к задаче / открепить (сама заметка остаётся в «Заметках») */
+  linkNote(noteId: ID, cardId: ID): void
+  unlinkNote(noteId: ID, cardId: ID): void
 }
 
 /** Уведомления текущего участника */

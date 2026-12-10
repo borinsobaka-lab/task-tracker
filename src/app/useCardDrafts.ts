@@ -66,7 +66,7 @@ export function useCardDrafts(store: BoardStore | null) {
       setTimeout(() => {
         const s = storeRef.current
         const card = s?.card(id)
-        if (s && card && isEmptyDraft(card)) s.deleteCard(id)
+        if (s && card && isEmptyDraft(card) && s.notesForCard(id).length === 0) s.deleteCard(id)
       }, 60)
     }
   }
