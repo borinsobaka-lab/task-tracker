@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import type { CustomBoard, Member } from '../types'
+import type { CustomBoard, Member, Via } from '../types'
 import { initials } from '../utils'
 import { useMaybeBoard } from '../store'
 import { boardAccentOf } from '../boardBackgrounds'
@@ -46,6 +46,29 @@ export function Avatar({ member, size, title }: { member: Member; size?: 'xs' | 
       title={title ?? member.name}
     >
       {member.avatar ? <img className="avatar-img" src={member.avatar} alt="" draggable={false} /> : initials(member.name)}
+    </span>
+  )
+}
+
+/** ИИ-ассистент, действующий от имени участника (via: 'claude') */
+export const ASSISTANT_NAME = 'Claude'
+const ASSISTANT_COLOR = '#d97757'
+
+/** Имя того, кто сделал действие: Claude — если через ассистента */
+export function actorName(via: Via | undefined, member: Member | undefined, fallback?: string): string | undefined {
+  return via ? ASSISTANT_NAME : member?.name ?? fallback
+}
+
+/** Аватарка автора действия: у ассистента — своя, с подсказкой, за кого он действовал */
+export function AssistantAvatar({ onBehalfOf, size }: { onBehalfOf?: string; size?: 'xs' | 'sm' | 'lg' }) {
+  return (
+    <span
+      className={`avatar${size ? ' ' + size : ''}`}
+      style={{ background: ASSISTANT_COLOR }}
+      title={onBehalfOf ? `${ASSISTANT_NAME} — по поручению: ${onBehalfOf}` : ASSISTANT_NAME}
+      aria-label={ASSISTANT_NAME}
+    >
+      ✳
     </span>
   )
 }

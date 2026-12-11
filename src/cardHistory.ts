@@ -3,7 +3,7 @@
 // описание, доску, метки, прикрепил файл. Записывается рядом с уведомлениями —
 // сравнением данных до и после изменения (SyncEngine.update).
 
-import type { BoardData, Card, CardEvent, CardEventKind, ID } from './types'
+import type { BoardData, Card, CardEvent, CardEventKind, ID, Via } from './types'
 import { fmtDayMonth, parseDateKey, uid } from './utils'
 
 /** Сколько записей хранить у задачи */
@@ -30,12 +30,12 @@ export function dateText(c: Pick<Card, 'date' | 'endDate' | 'start'>): string {
 
 const same = (a: ID[] | undefined, b: ID[] | undefined) => (a ?? []).join() === (b ?? []).join()
 
-export function recordHistory(prev: BoardData, next: BoardData, draft: BoardData, actorId: ID | null, ts: string): void {
+export function recordHistory(prev: BoardData, next: BoardData, draft: BoardData, actorId: ID | null, ts: string, via?: Via): void {
   for (const [id, n] of Object.entries(next.cards)) {
     const p = prev.cards[id]
     if (n === p || n.deleted) continue
     const events: Omit<CardEvent, 'id' | 'at'>[] = []
-    const add = (kind: CardEventKind, extra: Partial<CardEvent> = {}) => events.push({ kind, ...(actorId ? { actorId } : {}), ...extra })
+    const add = (kind: CardEventKind, extra: Partial<CardEvent> = {}) => events.push({ kind, ...(actorId ? { actorId } : {}), ...(via ? { via } : {}), ...extra })
 
     if (!p || p.deleted) {
       // Экземпляры повторяющихся задач создаются автоматически — без истории
@@ -45,8 +45,10 @@ export function recordHistory(prev: BoardData, next: BoardData, draft: BoardData
       if (p.boardId !== n.boardId) add('board', { text: `${boardName(prev, p.boardId)} → ${boardName(next, n.boardId)}` })
       else if (p.columnId !== n.columnId) add('stage', { text: `${colTitle(prev, p.columnId)} → ${colTitle(next, n.columnId)}` })
       if (!!p.done !== !!n.done) add(n.done ? 'done' : 'undone')
-      for (const m of n.assigneeIds) if (!p.assigneeIds.includes(m)) add(m === actorId ? 'joined' : 'assigned', { memberId: m })
-      for (const m of p.assigneeIds) if (!n.assigneeIds.includes(m)) add(m === actorId ? 'left' : 'unassigned', { memberId: m })
+      // Ассистент не «присоединяется» сам — он добавляет участника
+      const self = (m: ID) => m === actorId && !via
+      for (const m of n.assigneeIds) if (!p.assigneeIds.includes(m)) add(self(m) ? 'joined' : 'assigned', { memberId: m })
+      for (const m of p.assigneeIds) if (!n.assigneeIds.includes(m)) add(self(m) ? 'left' : 'unassigned', { memberId: m })
       if (p.date !== n.date || p.start !== n.start || p.endDate !== n.endDate) add('date', { text: dateText(n) })
       // Название черновика задаётся сразу после создания — это не переименование
       if (p.title !== n.title && p.title.trim()) add('title', { text: n.title.trim() })
@@ -63,7 +65,7 @@ export function recordHistory(prev: BoardData, next: BoardData, draft: BoardData
     const now = Date.parse(ts)
     for (const e of events) {
       const last = list[list.length - 1]
-      if (last && COALESCED.includes(e.kind) && last.kind === e.kind && last.actorId === e.actorId && now - Date.parse(last.at) < COALESCE_MS) {
+      if (last && COALESCED.includes(e.kind) && last.kind === e.kind && last.actorId === e.actorId && last.via === e.via && now - Date.parse(last.at) < COALESCE_MS) {
         if (e.text !== undefined) last.text = e.text
         last.at = ts
         continue

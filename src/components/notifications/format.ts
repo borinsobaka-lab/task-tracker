@@ -31,7 +31,8 @@ export function notificationMessage(n: AppNotification, data: BoardData): { titl
   const card = data.cards[n.cardId]
   const actor = data.members.find((m) => m.id === n.actorId)
   const what = describeNotification(n, card?.kind === 'meeting')
-  const line = actor ? `${actor.name} ${what}` : what
+  const who = n.via ? 'Claude' : actor?.name
+  const line = who ? `${who} ${what}` : what
   return {
     title: (card?.title.trim() || n.cardTitle || 'Задача'),
     body: n.text ? `${line}: ${n.text}` : line,
