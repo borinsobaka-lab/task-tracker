@@ -846,6 +846,22 @@
 
 /* ---------- Линия текущего времени ---------- */
 
+/* Отрезок фокуса: полоска у правого края дня (помидор — сплошная, остановленный раньше — светлее) */
+.cal-focus {
+  position: absolute;
+  right: 0;
+  width: 5px;
+  border-radius: 3px 0 0 3px;
+  background: #f3b5b3;
+  z-index: 4;
+}
+.cal-focus.full {
+  background: #e5484d;
+}
+.cal-focus:hover {
+  width: 8px;
+}
+
 .cal-now {
   position: absolute;
   left: 0;

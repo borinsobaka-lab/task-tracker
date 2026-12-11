@@ -4,27 +4,15 @@
 // данные FocusRunner (он один знает про хранилище).
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import type { FocusSession, FocusSettings, ID } from '../types'
+import type { FocusLive, FocusRun, FocusSession, ID } from '../types'
+import { resolveSettings } from '../focusCore'
+import type { ResolvedSettings } from '../focusCore'
 import { toDateKey } from '../utils'
 
 export type FocusMode = 'pomo' | 'free'
-
-export interface FocusRun {
-  id: string
-  phase: 'work' | 'break'
-  mode: FocusMode
-  /** Длинный перерыв */
-  long?: boolean
-  cardId?: ID
-  /** Начало, мс */
-  startedAt: number
-  /** Плановая длина, мс (0 — секундомер) */
-  duration: number
-  pausedAt?: number
-  /** Сколько суммарно простояли на паузе */
-  pausedMs: number
-  distractions: number
-}
+export type { FocusRun }
+export { resolveSettings }
+export type { ResolvedSettings }
 
 export type FocusDraft = Omit<FocusSession, 'memberId' | 'updatedAt' | 'title'>
 
@@ -40,33 +28,8 @@ export interface FocusState {
   next?: 'work' | 'break'
   /** Отрезки, ещё не записанные в общие данные */
   pending: FocusDraft[]
-}
-
-export interface ResolvedSettings {
-  work: number
-  short: number
-  long: number
-  every: number
-  goal: number
-  autoBreak: boolean
-  autoWork: boolean
-  sound: boolean
-}
-
-const clamp = (v: number | undefined, def: number, min: number, max: number) =>
-  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : def
-
-export function resolveSettings(s?: FocusSettings): ResolvedSettings {
-  return {
-    work: clamp(s?.work, 25, 1, 180),
-    short: clamp(s?.short, 5, 1, 60),
-    long: clamp(s?.long, 15, 1, 90),
-    every: clamp(s?.every, 4, 2, 12),
-    goal: clamp(s?.goal, 8, 1, 30),
-    autoBreak: s?.autoBreak !== false,
-    autoWork: s?.autoWork === true,
-    sound: s?.sound !== false,
-  }
+  /** Когда состояние менялось последний раз, мс (для сверки с другими устройствами) */
+  at?: number
 }
 
 export type FocusEvent = { type: 'work-done' | 'break-done'; at: number; long?: boolean; cardId?: ID }
@@ -106,15 +69,33 @@ function commit(next: FocusState) {
   for (const f of subs) f()
 }
 
-/** Правка поверх свежего состояния (его могла изменить соседняя вкладка) */
-function mutate(fn: (s: FocusState) => FocusState | void) {
+/**
+ * Правка поверх свежего состояния (его могла изменить соседняя вкладка).
+ * at — момент изменения для сверки с другими устройствами; null — служебная
+ * правка, которую другим устройствам знать не нужно.
+ */
+function mutate(fn: (s: FocusState) => FocusState | void, at: number | null | (() => number) = Date.now()) {
   const fresh = read()
   const day = toDateKey(new Date())
   if (fresh.roundDay !== day && !fresh.run) {
     fresh.round = 0
     fresh.roundDay = day
   }
-  commit(fn(fresh) ?? fresh)
+  const next = fn(fresh) ?? fresh
+  const stamp = typeof at === 'function' ? at() : at
+  if (stamp !== null) next.at = Math.max(stamp, (next.at ?? 0) + 1)
+  commit(next)
+}
+
+/** Состояние для других устройств (без локальной очереди записи) */
+export function liveOf(s: FocusState): Omit<FocusLive, 'updatedAt'> {
+  return { run: s.run, ...(s.cardId ? { cardId: s.cardId } : {}), mode: s.mode, round: s.round, roundDay: s.roundDay, ...(s.next ? { next: s.next } : {}), at: s.at ?? 0 }
+}
+
+/** Принять состояние, которое пришло с другого устройства (оно новее нашего) */
+export function adoptFocus(live: Omit<FocusLive, 'updatedAt'>): void {
+  const cur = read()
+  commit({ run: live.run, ...(live.cardId ? { cardId: live.cardId } : {}), mode: live.mode, round: live.round, roundDay: live.roundDay, ...(live.next ? { next: live.next } : {}), pending: cur.pending, at: live.at })
 }
 
 if (typeof window !== 'undefined') {
@@ -263,7 +244,7 @@ export function clearPending(ids: string[]): void {
   if (!ids.length) return
   mutate((s) => {
     s.pending = s.pending.filter((p) => !ids.includes(p.id))
-  })
+  }, null)
 }
 
 /**
@@ -274,6 +255,8 @@ export function advanceFocus(set: ResolvedSettings, now = Date.now()): FocusEven
   const cur = state.run
   if (!cur || cur.pausedAt || !cur.duration || elapsedMs(cur, now) < cur.duration) return []
   const events: FocusEvent[] = []
+  // Момент изменения — конец отрезка: все устройства доводят таймер одинаково
+  // и не перезаписывают друг друга
   mutate((s) => {
     for (let guard = 0; guard < 6; guard++) {
       const run = s.run
@@ -301,7 +284,7 @@ export function advanceFocus(set: ResolvedSettings, now = Date.now()): FocusEven
         }
       }
     }
-  })
+  }, () => (events.length ? events[events.length - 1].at : Date.now()))
   return events
 }
 
