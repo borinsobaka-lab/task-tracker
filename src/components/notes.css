@@ -61,33 +61,6 @@
   height: 36px;
 }
 
-.notes-search {
-  position: relative;
-  margin: 6px 12px 8px;
-}
-.notes-search-ico {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  color: var(--text-faint);
-  pointer-events: none;
-}
-.notes-search-input {
-  width: 100%;
-  height: 34px;
-  padding: 0 12px 0 32px;
-  border: none;
-  border-radius: 9px;
-  background: var(--surface-2);
-  outline: none;
-}
-.notes-search-input:focus {
-  box-shadow: 0 0 0 2px var(--notes-soft);
-  background: var(--surface);
-}
-
 .notes-list {
   flex: 1;
   min-height: 0;
@@ -769,14 +742,6 @@
   .notes-list-head {
     display: none;
   }
-  .notes-search {
-    margin: 10px 16px 4px;
-  }
-  .notes-search-input {
-    height: 38px;
-    font-size: 16px; /* 16px — чтобы iOS не приближал страницу */
-    background: var(--surface);
-  }
   .notes-list {
     padding: 0 16px 28px;
   }
@@ -888,7 +853,7 @@
   }
 }
 
-/* Теги: фильтр под поиском */
+/* Теги: фильтр над списком */
 .notes-tags {
   display: flex;
   flex-wrap: wrap;
@@ -1041,9 +1006,6 @@
 /* ---------- Список заметок: серая колонка, заметки — белыми карточками ---------- */
 .notes-list-pane {
   background: var(--surface-2);
-}
-.notes-search input {
-  background: var(--surface);
 }
 .notes-list {
   padding: 0 10px 20px;

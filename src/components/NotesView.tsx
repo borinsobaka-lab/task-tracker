@@ -23,7 +23,6 @@ import {
   noteGroupLabel,
   noteHasTag,
   noteLongDate,
-  noteMatchesQuery,
   notePreview,
   noteShortDate,
   noteThumb,
@@ -54,7 +53,6 @@ import {
   IcoPaperclip,
   IcoPin,
   IcoPlus,
-  IcoSearch,
   IcoTrash,
   IcoX,
 } from '../icons'
@@ -93,7 +91,6 @@ export function NotesView({
     store.migrateNotesToMarkdown(htmlToMarkdown)
   }, [store])
   const [openId, setOpenId] = useState<ID | null>(null)
-  const [query, setQuery] = useState('')
   const [swipedId, setSwipedId] = useState<ID | null>(null)
   const [freshId, setFreshId] = useState<ID | null>(null) // только что созданная — фокус в название
   const openIdRef = useRef(openId)
@@ -105,13 +102,13 @@ export function NotesView({
     () => (boardFilter.size === 0 ? store.notes : store.notes.filter((n) => inBoardFilter(n.boardId, boardFilter))),
     [store.notes, boardFilter],
   )
-  // Теги под поиском: все теги видимых заметок; выбранный тег фильтрует список
+  // Теги над списком: все теги видимых заметок; выбранный тег фильтрует список
   const allTags = useMemo(() => collectNoteTags(notes), [notes])
   const [tagFilter, setTagFilter] = useState<string | null>(null)
   const activeTag = tagFilter && allTags.some((t) => t.name.toLowerCase() === tagFilter.toLowerCase()) ? tagFilter : null
   const visible = useMemo(
-    () => notes.filter((n) => noteMatchesQuery(n, query) && (!activeTag || noteHasTag(n, activeTag))),
-    [notes, query, activeTag],
+    () => (activeTag ? notes.filter((n) => noteHasTag(n, activeTag)) : notes),
+    [notes, activeTag],
   )
   const openNote = openId ? store.note(openId) : undefined
 
@@ -174,7 +171,6 @@ export function NotesView({
     // Выбран тег — новая заметка сразу с ним (иначе пропала бы из списка)
     if (activeTag) store.updateNote(id, { tags: [activeTag] })
     setFreshId(id)
-    setQuery('')
     open(id)
   }
 
@@ -226,10 +222,9 @@ export function NotesView({
     }
   })
 
-  // Пришли из задачи — открываем её заметку (сбросив поиск и тег, чтобы она была в списке)
+  // Пришли из задачи — открываем её заметку (сбросив тег, чтобы она была в списке)
   useEffect(() => {
     if (!openRequest || !store.note(openRequest.id)) return
-    setQuery('')
     setTagFilter(null)
     open(openRequest.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -305,19 +300,6 @@ export function NotesView({
             <IcoCompose size={22} color={NOTES_COLOR} />
           </button>
         </div>
-        <div className="notes-search">
-          <span className="notes-search-ico" aria-hidden>
-            <IcoSearch size={16} />
-          </span>
-          <input
-            type="search"
-            className="notes-search-input"
-            placeholder="Поиск"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Поиск заметок"
-          />
-        </div>
         {allTags.length > 0 && (
           <div className="notes-tags" role="toolbar" aria-label="Фильтр по тегам">
             <button
@@ -358,7 +340,7 @@ export function NotesView({
               </Button>
             </div>
           ) : visible.length === 0 ? (
-            <div className="notes-empty muted">{activeTag && !query.trim() ? `Нет заметок с тегом #${activeTag}` : 'Ничего не найдено'}</div>
+            <div className="notes-empty muted">Нет заметок с тегом #{activeTag}</div>
           ) : (
             groups.map((g) => (
               <section className="notes-group" key={g.label}>

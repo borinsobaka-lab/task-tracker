@@ -228,8 +228,8 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
     startTransition(() => setView('focus'))
   }
   keys.current = {
-    // «/» — в поле поиска раздела (в «Заметках» у них свой поиск)
-    search: () => document.querySelector<HTMLInputElement>(view === 'notes' ? '.notes-search-input' : '.header-search-input')?.focus(),
+    // «/» — в общее поле поиска в шапке
+    search: () => document.querySelector<HTMLInputElement>('.header-search-input')?.focus(),
     create: onCreate,
     view1: () => startTransition(() => setView('board')),
     view2: () => startTransition(() => setView('calendar')),
