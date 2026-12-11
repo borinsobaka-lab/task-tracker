@@ -19,6 +19,9 @@ AUTH_REPO = "task-tracker"
 APP_URL = "https://borinsobaka-lab.github.io/task-tracker/"
 ALLOWED_ORIGINS = "https://borinsobaka-lab.github.io"
 MAIL_FROM = "__MAIL_FROM__"
+# Владелец (id участника, через запятую): видит и меняет все данные. Остальным
+# участникам прокси отдаёт только их доски и не принимает правки чужих (dataProxy.ts)
+OWNER_MEMBER_IDS = "deb49f40-3c33-4f40-b63e-6822dc9172b0"
 # Часовой пояс дат и времени задач (минуты от UTC): Тбилиси — 240 (Москва — 180)
 TZ_OFFSET_MIN = "240"
 # Тот же пояс по имени — для событий Google/Яндекс Календаря

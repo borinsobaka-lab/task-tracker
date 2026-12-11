@@ -15,7 +15,8 @@
 // 3. /gh/* — прокси к GitHub API: ключ к репозиторию данных живёт только здесь
 //    (секрет DATA_TOKEN), браузер его не видит. Пускаем только с действующей
 //    сессией и только пока адрес участника есть в настройках: убрали почту или
-//    участника — доступ пропадает в течение минуты.
+//    участника — доступ пропадает в течение минуты. Участник, кроме владельца
+//    (OWNER_MEMBER_IDS), получает и меняет только свои доски (dataProxy.ts).
 //
 // Секреты: RESEND_API_KEY, DATA_TOKEN; для Google Календаря — GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET. Переменные: см. wrangler.toml.
 // Хранилище KV (AUTH_KV): одноразовые коды входа и ключ подписи сессий.
@@ -26,6 +27,7 @@ import { calendarRoutes, externalEvents, externalRespond, syncCalendars } from '
 import { handleMcp } from './mcp/server.ts'
 import { authenticate, corsHeaders as oauthCors, metadata, oauthRoutes } from './mcp/oauth.ts'
 import { buildTimeline } from '../../src/timelineData.ts'
+import { memberDataRequest } from './dataProxy.ts'
 
 const CODE_TTL = 15 * 60 // сек — сколько живут ссылка и код из письма
 const SESSION_DAYS = 90
@@ -265,6 +267,12 @@ async function proxy(request, env, url) {
   const dataRepo = `/repos/${env.DATA_OWNER}/${env.DATA_REPO}`
   const allowed = path === dataRepo || path.startsWith(dataRepo + '/')
   if (!allowed) return json({ error: 'forbidden', message: 'Недоступный путь' }, 403)
+  // Не владелец — только свои доски: board.json урезан, сохранение сливается
+  // с тем, чего он не видит, вложения чужих досок закрыты (dataProxy.ts)
+  if (!isOwnerMember(env, s.m)) {
+    const own = await memberDataRequest(request, env, path.slice(dataRepo.length) + url.search, s.m)
+    if (own) return own
+  }
 
   const headers = new Headers({
     Authorization: `Bearer ${env.DATA_TOKEN}`,
@@ -291,6 +299,11 @@ async function proxy(request, env, url) {
   }
   out.set('Cache-Control', 'no-store')
   return new Response(res.status === 304 ? null : res.body, { status: res.status, headers: out })
+}
+
+/** Владелец (OWNER_MEMBER_IDS в wrangler.toml) видит и меняет все данные, как раньше */
+function isOwnerMember(env, memberId) {
+  return (env.OWNER_MEMBER_IDS || '').split(',').map((x) => x.trim()).filter(Boolean).includes(memberId)
 }
 
 // ---------- Таймлайн для виджета и страницы #timeline ----------
