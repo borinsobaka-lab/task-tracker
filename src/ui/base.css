@@ -115,10 +115,9 @@ label:has(> input[type='radio']:not(:disabled)) {
   }  /* Поля, которым класс задал размер мельче 16 (найдены обходом экранов
      на ширине 390): выбор этапа в карточке, описание и комментарий, описание
      в листе добавления, вид календаря */
-  .cm-col-select,
+  .select,
   .rte-content:not(.note-content),
-  .qa-desc,
-  .cal-view-select {
+  .qa-desc {
     font-size: 16px !important;
   }
 }

@@ -50,23 +50,6 @@
   text-overflow: ellipsis;
 }
 
-.cal-view-select {
-  flex-shrink: 0;
-  /* своя стрелка — отодвинута от правого края, не «прилипает» */
-  appearance: none;
-  -webkit-appearance: none;
-  padding: 5px 30px 5px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background-color: var(--surface);
-  background-image: var(--chevron);
-  background-repeat: no-repeat;
-  background-position: right 9px center;
-  font-size: var(--fs-sm);
-  font-weight: 500; /* как у кнопки «Сегодня» слева */
-  color: var(--text);
-  cursor: pointer;
-}
 
 /* ---------- Корпус ---------- */
 

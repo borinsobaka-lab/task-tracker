@@ -186,12 +186,8 @@
 }
 .settings-sleep-select {
   width: auto;
-  padding: 3px 6px;
+  height: 28px;
   font-size: var(--fs-sm);
-}
-select.settings-sleep-select:not([multiple]) {
-  padding-right: 26px;
-  background-position: right 9px center;
 }
 
 @media (max-width: 720px) {
