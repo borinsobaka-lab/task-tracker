@@ -310,8 +310,9 @@ test('мобильная навигация: разделы в нижнем ме
   await expect(page.locator('.view-tabs')).toBeHidden()
   await expect(page.locator('.bottom-nav')).toBeVisible()
   await expect(page.locator('.bottom-nav-item:not(.bottom-nav-add)')).toHaveCount(5)
-  // В шапке — название текущего раздела
-  await expect(page.locator('.header-title-mobile')).toHaveText('Доска')
+  // В шапке на доске — кнопка выбора доски (вместо второго заголовка «Доска»)
+  await expect(page.locator('.header-title-mobile .board-pick-btn')).toContainText('Моя доска')
+  await expect(page.locator('.subheader .board-pick-btn')).toHaveCount(0)
   // Переключаемся на «Календарь» через нижнее меню
   await page.locator('.bottom-nav-item', { hasText: 'Календарь' }).click()
   await expect(page.getByLabel('Как показывать календарь')).toBeVisible()
@@ -911,7 +912,12 @@ test('фильтры: несколько досок сразу и запомин
   await expect(card('Задача Гаммы')).toHaveCount(0)
   await expect(tabs.getByRole('button', { name: 'Все' })).toHaveAttribute('aria-pressed', 'false')
 
-  await page.locator('.member-filter-btn[title^="Аня"]').click()
+  // Ответственные — в меню кнопки «Фильтры» справа на панели (как на доске)
+  const filters = page.locator('.cal-root .subheader .board-filters-btn')
+  const anya = page.locator('.board-filters-pop').getByRole('menuitemcheckbox', { name: 'Аня' })
+  await filters.click()
+  await anya.click()
+  await page.keyboard.press('Escape')
   await expect(page.locator('.cal-side-card')).toHaveCount(1)
   await expect(card('Задача Беты')).toBeVisible()
 
@@ -921,10 +927,12 @@ test('фильтры: несколько досок сразу и запомин
   await expect(tabs.getByRole('button', { name: 'Альфа' })).toHaveAttribute('aria-pressed', 'true')
   await expect(tabs.getByRole('button', { name: 'Бета' })).toHaveAttribute('aria-pressed', 'true')
   await expect(tabs.getByRole('button', { name: 'Гамма' })).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.locator('.member-filter-btn[title^="Аня"]')).toHaveClass(/active/)
+  await expect(filters).toContainText('1')
   await expect(page.locator('.cal-side-card')).toHaveCount(1)
 
-  await page.locator('.member-filter-btn[title^="Аня"]').click()
+  await filters.click()
+  await anya.click()
+  await page.keyboard.press('Escape')
   await expect(page.locator('.cal-side-card')).toHaveCount(2)
   await tabs.getByRole('button', { name: 'Все' }).click()
   await expect(page.locator('.cal-side-card')).toHaveCount(3)
