@@ -39,8 +39,30 @@
   --focus: #388bff;
   --danger: #c9372c;
   --danger-soft: #ffeceb;
+  --danger-hover: #ae2e24;
+  --danger-pressed: #8c2a22;
+  /* Красный текст на тёмном фоне (ошибка в шапке, просмотр картинки) */
+  --danger-on-dark: #fca5a5;
   --ok: #1f845a;
+  --ok-soft: #dcfff1;
+  --ok-strong: #16663f;
   --warn: #b38600;
+  --warn-soft: #fff7d6;
+  --warn-strong: #7a5200;
+  /* Янтарный — отметки «важно», полосы и стрелки диаграммы */
+  --amber: #f59e0b;
+  /* Томатный — «Фокус» (помидор), его бледные заливки */
+  --tomato: #e5484d;
+  --tomato-soft: #ffe9e8;
+  --tomato-muted: #f3b5b3;
+  /* Белый текст и значки на цветном или тёмном фоне (фон доски, кнопки, бейджи) */
+  --on-color: #ffffff;
+  /* Линии сетки календаря и диаграммы */
+  --grid-line: #d5dad2;
+  --grid-line-faint: #e3e7e0;
+  /* Рамка чекбоксов и переключателей */
+  --border-control: #8590a2;
+  --accent-soft-strong: #cce0ff;
   --radius: 14px;
   --radius-sm: 10px;
   --radius-btn: 8px;
@@ -60,8 +82,27 @@
   --note: #facc15;
   --note-hover: #eab308;
   --on-note: #422006;
+  /* Стрелка выпадающего списка: серая — на светлом, белая — на синей панели доски */
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  --chevron-on-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-opacity='0.9' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  --radius-2xs: 4px;
   --radius-xs: 6px;
   --radius-pill: 999px;
+  /* ШКАЛА ШРИФТА: только эти размеры (раньше было 30 разных, включая 12.5 и 13.5).
+     14 — основной текст, 13 и 12 — второстепенный и подписи, 11–10 — бейджи и
+     подсказки клавиш, 15–24 — заголовки. Крупнее 24 — только «витринные» цифры
+     (таймер фокуса), они задаются на месте. */
+  --fs-micro: 10px;
+  --fs-2xs: 11px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 15px;
+  --fs-xl: 16px;
+  --fs-2xl: 18px;
+  --fs-3xl: 20px;
+  --fs-4xl: 22px;
+  --fs-5xl: 24px;
   --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Ubuntu, Roboto, 'Helvetica Neue', Arial, sans-serif;
   --header-h: 56px;
 
@@ -101,7 +142,7 @@
 }
 
 /* Телефон: шапка ниже — меньше пустого места под строкой состояния */
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   :root {
     --header-h: 44px;
   }

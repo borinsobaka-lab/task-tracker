@@ -1,5 +1,5 @@
 // Кнопка «Фильтры» справа на панели доски: показать задачи выбранных ответственных.
-// На телефоне та же кнопка (только иконка) заменяет ряд аватарок в календаре и «Повторе».
+// Та же кнопка — в календаре и «Повторе» (SubHeader); на телефоне там только значок.
 
 import { useBoard } from '../../store'
 import type { ID, Member } from '../../types'
@@ -45,9 +45,9 @@ export function BoardFilters({
         aria-haspopup="menu"
         aria-expanded={pop.isOpen}
         aria-label={iconOnly ? 'Фильтр по ответственным' : undefined}
-        title={iconOnly ? 'Фильтр по ответственным' : undefined}
+        title="Фильтр по ответственным"
       >
-        {iconOnly ? null : 'Фильтры'}
+        {iconOnly ? null : <span className="board-filters-label">Фильтры</span>}
         {count ? <span className="board-filters-count">{count}</span> : null}
       </Button>
       {pop.pos && (

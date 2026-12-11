@@ -57,7 +57,7 @@ import {
   IcoX,
 } from '../icons'
 import './notes.css'
-import { Button, IconButton, alertDialog, confirmDialog, MenuPanel } from '../ui'
+import { Button, EmptyState, IconButton, alertDialog, confirmDialog, MenuPanel } from '../ui'
 
 /** Загрузки файлов идут по одной: параллельные коммиты в одну ветку GitHub конфликтуют. */
 let uploadQueue: Promise<unknown> = Promise.resolve()
@@ -329,18 +329,22 @@ export function NotesView({
         )}
         <div className="notes-list" onScroll={() => swipedId && setSwipedId(null)}>
           {notes.length === 0 ? (
-            <div className="notes-empty">
-              <div className="notes-empty-ico" aria-hidden>
-                <IcoNotes size={44} color={NOTES_COLOR} />
-              </div>
-              <div className="notes-empty-title">{boardFilter.size ? 'На выбранных досках заметок пока нет' : 'Заметок пока нет'}</div>
-              <div className="muted">Записывайте мысли, списки, фото и файлы — всё сохранится само.</div>
-              <Button variant="primary" className="notes-empty-btn" onClick={compose}>
-                Новая заметка
-              </Button>
-            </div>
+            <EmptyState
+              className="notes-empty"
+              icon={<IcoNotes size={44} color={NOTES_COLOR} />}
+              title={boardFilter.size ? 'На выбранных досках заметок пока нет' : 'Заметок пока нет'}
+              action={
+                <Button variant="primary" className="notes-empty-btn" onClick={compose}>
+                  Новая заметка
+                </Button>
+              }
+            >
+              Записывайте мысли, списки, фото и файлы — всё сохранится само.
+            </EmptyState>
           ) : visible.length === 0 ? (
-            <div className="notes-empty muted">Нет заметок с тегом #{activeTag}</div>
+            <EmptyState className="notes-empty" title="Ничего не найдено">
+              Нет заметок с тегом #{activeTag}
+            </EmptyState>
           ) : (
             groups.map((g) => (
               <section className="notes-group" key={g.label}>
@@ -384,9 +388,8 @@ export function NotesView({
             onOpenCard={onOpenCard}
           />
         ) : (
-          <div className="notes-editor-empty muted">
-            {notes.length ? 'Выберите заметку слева' : 'Создайте первую заметку'}
-          </div>
+          // Заметок нет — пусто: призыв создать первую уже есть в списке слева
+          <div className="notes-editor-empty muted">{notes.length ? 'Выберите заметку слева' : null}</div>
         )}
       </section>
     </div>

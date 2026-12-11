@@ -3,7 +3,8 @@ import { useBoard } from '../../store'
 import type { Card, ID, Member } from '../../types'
 import { addDays, clamp, parseDateKey, toDateKey } from '../../utils'
 import { AvatarStack, BoardAvatar } from '../Avatar'
-import { IcoMeeting } from '../../icons'
+import { IcoCalendarDays, IcoMeeting } from '../../icons'
+import { EmptyState } from '../../ui'
 import './gantt.css'
 
 /** Диаграмма Ганта: строки-задачи слева (доска + ответственный + название),
@@ -312,7 +313,11 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
     const totalH = rows.length * ROW_PITCH
 
     if (rows.length === 0) {
-      return <div className="gantt-empty muted">Нет запланированных задач — добавьте задачам даты, и они появятся на диаграмме.</div>
+      return (
+        <EmptyState className="gantt-empty" icon={<IcoCalendarDays size={40} color="#f97316" />} title="Нет запланированных задач">
+          Добавьте задачам даты — и они появятся на диаграмме.
+        </EmptyState>
+      )
     }
 
     // Ортогональный маршрут «финиш → старт»: короткий выступ вправо от финиша

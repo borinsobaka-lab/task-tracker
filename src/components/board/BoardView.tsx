@@ -2,7 +2,8 @@
 // Колонки — этапы открытой доски: их можно добавлять, переименовывать,
 // переставлять и удалять. Перетаскивание карточек — useBoardDnd.
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { DndContext, DragOverlay, MeasuringStrategy } from '@dnd-kit/core'
 import { useBoard, useViewActive } from '../../store'
 import { useHotkeys } from '../../hotkeys'
@@ -19,6 +20,7 @@ import { useBoardDnd } from './useBoardDnd'
 import { ArchiveModal } from './ArchiveModal'
 import { IcoArchive } from '../../icons'
 import { IconButton } from '../../ui'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import './board.css'
 
 const MEASURING = { droppable: { strategy: MeasuringStrategy.Always } }
@@ -36,8 +38,17 @@ export function BoardView({
   const columns = store.columnsOf(boardId)
   const { seenAt } = useCommentsSeen()
   const [archiveOpen, setArchiveOpen] = useState(false)
+  // Телефон: выбор доски — в шапке вместо слова «Доска» (раньше были два заголовка
+  // подряд: «Доска» и под ним «Моя доска»). Место в шапке — .header-title-mobile.
+  const phone = useMediaQuery('(max-width: 720px)')
+  const active = useViewActive()
+  const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    setTitleSlot(phone && active ? document.querySelector<HTMLElement>('.app-header .header-board-slot') : null)
+  }, [phone, active])
+  const picker = <BoardPicker value={boardId} onChange={onBoardSelChange} />
   // Горячие клавиши доски: A — архив и корзина, F — фильтры
-  useHotkeys(useViewActive(), {
+  useHotkeys(active, {
     KeyA: boardId ? () => setArchiveOpen(true) : undefined,
     KeyF: () => document.querySelector<HTMLElement>('.subheader-board .board-filters-btn')?.click(),
   })
@@ -73,9 +84,10 @@ export function BoardView({
           />
         }
       >
-        <BoardPicker value={boardId} onChange={onBoardSelChange} />
+        {!titleSlot && picker}
         {boardId && <IconButton icon={IcoArchive} label="Архив и корзина (A)" className="board-archive-btn" onClick={() => setArchiveOpen(true)} />}
       </SubHeader>
+      {titleSlot && createPortal(picker, titleSlot)}
       {archiveOpen && <ArchiveModal boardId={boardId} onOpenCard={onOpenCard} onClose={() => setArchiveOpen(false)} />}
       <DndContext measuring={MEASURING} {...dndProps}>
         <div className="board">

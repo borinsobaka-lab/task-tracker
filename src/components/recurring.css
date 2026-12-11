@@ -19,14 +19,9 @@
   gap: 8px;
 }
 
-.rec-empty {
-  padding: 24px 4px;
-  text-align: center;
-}
-
 .rec-sep {
   margin: 14px 0 2px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -58,7 +53,7 @@
   border: 2px solid var(--border-strong);
   background: var(--surface);
   color: transparent;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -73,7 +68,7 @@
 .rec-check.on {
   background: var(--ok);
   border-color: var(--ok);
-  color: #fff;
+  color: var(--on-color);
 }
 /* Выполненную регулярную задачу можно вернуть — при наведении показываем «отжатие» */
 .rec-check.on:hover {
@@ -92,7 +87,7 @@
   padding: 2px 0;
 }
 .rec-title {
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 500;
   word-break: break-word;
 }
@@ -102,7 +97,7 @@
 /* Описание задачи — одной строкой под названием, лишнее обрезаем «…» */
 .rec-desc {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-soft);
   white-space: nowrap;
   overflow: hidden;
@@ -116,7 +111,7 @@
   flex-wrap: wrap;
   gap: 4px 8px;
   margin-top: 3px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-soft);
 }
 .rec-date {
@@ -147,7 +142,7 @@
   border-radius: var(--radius-pill);
   background: var(--surface);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 .rec-member.on {
@@ -179,7 +174,7 @@
   border-radius: var(--radius-sm);
   background: var(--surface);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   text-transform: lowercase;
 }
 .rec-wd.on {
@@ -216,7 +211,7 @@
   border-radius: var(--radius-sm);
   background: var(--surface);
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 .rec-md.on {
   background: var(--accent);
@@ -228,7 +223,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--text-soft);
   cursor: pointer;
 }
@@ -242,7 +237,7 @@
   flex: 1;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .rec-monthdays {
     grid-template-columns: repeat(6, 1fr);
   }
