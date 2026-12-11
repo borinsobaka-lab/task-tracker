@@ -764,3 +764,79 @@
     columns: 1;
   }
 }
+
+/* ---------- Результаты поиска: значок доски слева и цветная плашка вида ---------- */
+.search-result {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+}
+.search-result-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.search-result-board {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.search-result .search-board-icon,
+.search-result .search-board-ph {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+.search-result .search-board-icon {
+  object-fit: contain;
+  padding: 2px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+}
+.search-result .search-board-none {
+  background: var(--type-bg);
+  color: var(--type-fg);
+}
+.search-result-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px 1px 5px;
+  border-radius: var(--radius-pill);
+  background: var(--type-bg);
+  color: var(--type-fg);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.search-result.type-task {
+  --type-bg: #e9f2ff;
+  --type-fg: #0c55c7;
+}
+.search-result.type-meeting {
+  --type-bg: #f3e8ff;
+  --type-fg: #6b2fb5;
+}
+.search-result.type-recurring {
+  --type-bg: #dcfff1;
+  --type-fg: #16663f;
+}
+.search-result.type-note {
+  --type-bg: #fff3c4;
+  --type-fg: #7a5200;
+}
+.search-result-tags {
+  gap: 5px 8px;
+}
+.search-result-date {
+  white-space: nowrap;
+}
+.search-result-date::before {
+  content: '·';
+  margin-right: 8px;
+}

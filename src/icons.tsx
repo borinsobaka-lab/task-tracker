@@ -56,6 +56,7 @@ import {
   ListOrdered,
   Lock,
   MessageSquare,
+  SquareCheck,
   NotebookPen,
   Paperclip,
   Pin,
@@ -163,6 +164,7 @@ export const IcoCompose = lucide(SquarePen)
 export const IcoPencil = lucide(Pencil)
 export const IcoPin = lucide(Pin)
 export const IcoChecklist = lucide(ListChecks)
+export const IcoCheckSquare = lucide(SquareCheck)
 export const IcoGallery = lucide(Image)
 export const IcoFile = lucide(FileText)
 export const IcoPlus = lucide(Plus)
