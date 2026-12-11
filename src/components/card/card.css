@@ -237,31 +237,7 @@
   padding: 5px 12px;
 }
 
-/* Переключатель тип карточки: Задача / Встреча */
-.cm-kind-toggle {
-  display: inline-flex;
-  flex-shrink: 0;
-  background: var(--surface-2);
-  border-radius: var(--radius-sm);
-  padding: 3px;
-  gap: 2px;
-}
-.cm-kind-toggle button {
-  border: none;
-  background: transparent;
-  padding: 5px 12px;
-  border-radius: var(--radius-btn);
-  cursor: pointer;
-  font-weight: 600;
-  font-size: var(--fs-sm);
-  color: var(--text-soft);
-  white-space: nowrap;
-}
-.cm-kind-toggle button.active {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-sm);
-}
+/* Переключатель типа карточки: Задача / Встреча / Блок — общий <Tabs> (ui/components.css) */
 
 .cm-meeting-url {
   display: flex;

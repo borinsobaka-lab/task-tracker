@@ -2618,7 +2618,7 @@ test('фокус: секундомер и настройки длительно�
   await page.getByRole('button', { name: 'Открыть фокус-таймер' }).click()
   const fx = page.locator('.fx-root')
   // Быстрый выбор длины помидора
-  await fx.getByRole('button', { name: '45 мин' }).click()
+  await fx.getByRole('tab', { name: '45 мин' }).click()
   await expect(fx.getByRole('timer')).toHaveText('45:00')
   // Настройки: цель на день
   await fx.getByRole('button', { name: 'Настройки таймера' }).click()

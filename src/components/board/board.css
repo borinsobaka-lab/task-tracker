@@ -722,28 +722,8 @@
 
 /* ---------- Настройки доски: вкладки и автоматизация ---------- */
 .board-editor-tabs {
-  display: flex;
-  gap: 4px;
+  align-self: flex-start;
   margin: 0 0 14px;
-  border-bottom: 1px solid var(--border);
-}
-.board-editor-tab {
-  border: none;
-  background: none;
-  padding: 8px 12px;
-  font: inherit;
-  font-weight: 600;
-  color: var(--text-soft);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.board-editor-tab.on {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
 }
 .board-editor-dup {
   margin-top: 16px;
