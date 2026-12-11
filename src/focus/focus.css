@@ -363,19 +363,17 @@
   gap: 8px;
   height: 36px;
   padding: 0 10px;
-  border: 1px solid var(--field-border);
   border-radius: var(--field-radius);
+  background: var(--field-bg);
+  box-shadow: var(--field-shadow);
   color: var(--text-faint);
-  transition:
-    border-color var(--dur-hover) ease,
-    box-shadow var(--dur-hover) ease;
+  transition: box-shadow var(--dur-hover) ease;
 }
 .fx-search:hover:not(:focus-within) {
-  border-color: var(--field-border-hover);
+  box-shadow: var(--field-shadow-hover);
 }
 .fx-search:focus-within {
-  border-color: var(--field-focus-border);
-  box-shadow: var(--field-focus-ring);
+  box-shadow: var(--field-shadow-focus);
 }
 .fx-search input {
   flex: 1;

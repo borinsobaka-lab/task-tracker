@@ -19,20 +19,17 @@
   gap: 8px;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--field-border);
   border-radius: var(--field-radius);
-  background: var(--surface);
+  background: var(--field-bg);
+  box-shadow: var(--field-shadow);
   color: var(--text-soft);
-  transition:
-    border-color var(--dur-hover) ease,
-    box-shadow var(--dur-hover) ease;
+  transition: box-shadow var(--dur-hover) ease;
 }
 .bsw-search:hover:not(:focus-within) {
-  border-color: var(--field-border-hover);
+  box-shadow: var(--field-shadow-hover);
 }
 .bsw-search:focus-within {
-  border-color: var(--field-focus-border);
-  box-shadow: var(--field-focus-ring);
+  box-shadow: var(--field-shadow-focus);
 }
 .bsw-search input {
   flex: 1;

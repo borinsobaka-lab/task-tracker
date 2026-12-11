@@ -85,13 +85,24 @@
   /* Стрелка выпадающего списка: серая — на светлом, белая — на синей панели доски */
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   --chevron-on-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-opacity='0.9' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-  /* ПОЛЕ ВВОДА — один вид у всех (название, описание, чек-лист, поиск, комментарий):
-     светлая рамка, скругление 10, в фокусе — синяя рамка и мягкое кольцо */
-  --field-border: var(--border-strong);
-  --field-border-hover: var(--border-control);
-  --field-radius: 10px;
-  --field-focus-border: var(--accent);
-  --field-focus-ring: 0 0 0 3px var(--accent-soft);
+  /* ПОЛЕ ВВОДА — один вид у всех (название, описание, чек-лист, поиск, комментарий),
+     по образцу Lovable: поле чуть «утоплено» — две внутренние тени сверху, едва
+     заметный градиент сверху вниз, белый блик под нижним краем и тонкая серая
+     рамка-тень (не border, чтобы не толстела). Под курсором рамка темнеет,
+     в фокусе — синяя, без кольца. Порядок теней не менять: первая — поверх. */
+  --field-ring: oklch(0.55 0.002 107 / 0.4);
+  --field-ring-hover: oklch(0.5674 0.002 107 / 0.8);
+  --field-ring-focus: oklch(0.5243 0.2396 264.41);
+  --field-ring-w: 0.5px;
+  --field-radius: 8px;
+  --field-gradient: linear-gradient(rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0));
+  --field-bg: var(--field-gradient), var(--surface);
+  --field-depth: inset 0 2px 2px -1px rgba(0, 0, 0, 0.04), inset 0 4px 4px -2px rgba(0, 0, 0, 0.02), 0 0.5px 0 0 rgb(255, 255, 255);
+  --field-shadow: var(--field-depth), inset 0 0 0 var(--field-ring-w) var(--field-ring);
+  --field-shadow-hover: var(--field-depth), inset 0 0 0 var(--field-ring-w) var(--field-ring-hover);
+  --field-shadow-focus: var(--field-depth), inset 0 0 0 var(--field-ring-w) var(--field-ring-focus);
+  --field-shadow-error: var(--field-depth), inset 0 0 0 var(--field-ring-w) var(--danger);
+  --field-placeholder: oklch(0.5 0.001 107);
   --radius-2xs: 4px;
   --radius-xs: 6px;
   --radius-pill: 999px;
@@ -146,6 +157,14 @@
   --z-dialog: 500; /* подтверждение, сообщение, ввод — поверх всего */
   --z-mention: 1000; /* подсказка упоминаний в редакторе */
   --z-confetti: 2000; /* конфетти — поверх всего, мимо мыши */
+}
+
+/* Обычный (не ретина) экран: полпикселя рамки там размыто и почти не видно —
+   рисуем целый пиксель */
+@media (max-resolution: 1.5dppx) {
+  :root {
+    --field-ring-w: 1px;
+  }
 }
 
 /* Телефон: шапка ниже — меньше пустого места под строкой состояния */

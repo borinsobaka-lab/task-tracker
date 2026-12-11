@@ -155,6 +155,11 @@
   border-color: transparent;
   color: var(--on-color);
 }
+/* «Утопленный» вид поля (тени, блик, рамка) — для белого фона; на панели
+   поверх фона доски поле остаётся плоской полупрозрачной плашкой */
+.subheader-board .subheader-controls .input:is(*, :hover, :focus) {
+  box-shadow: none;
+}
 /* Стрелка списка — белая: серая на синем была почти не видна */
 .subheader-board .subheader-controls select:not([multiple]) {
   background-image: var(--chevron-on-dark);
