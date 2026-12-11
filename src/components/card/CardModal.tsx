@@ -108,10 +108,10 @@ function CardModalInner({ card, onClose, onOpenCard, onOpenNote }: Omit<CardModa
             <RichTextEditor value={card.description} onChange={(html) => store.updateCard(card.id, { description: html })} placeholder="Добавьте описание…" images={images} />
           </section>
 
+          {/* Заметки — у задач и встреч (материалы к встрече, протокол…); идут перед чеклистом */}
+          {!isBlock && <NotesSection card={card} onOpenNote={onOpenNote} />}
           {isTask && <ChecklistSection card={card} />}
           {isTask && <AttachmentsSection card={card} uploads={uploads} onFiles={(f) => void upload(f)} fileInputRef={fileInputRef} />}
-          {/* Заметки — у задач и встреч (материалы к встрече, протокол…) */}
-          {!isBlock && <NotesSection card={card} onOpenNote={onOpenNote} />}
 
         </div>
         {isTask && <CommentsPanel card={card} images={images} />}
