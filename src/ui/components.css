@@ -209,9 +209,6 @@
 
   font-weight: 400;
 }
-.input::placeholder {
-  color: var(--field-placeholder);
-}
 /* Рамка темнеет под курсором — поле объявляет, что в него можно писать */
 .input:hover:not(:focus):not(:disabled) {
   box-shadow: var(--field-shadow-hover);

@@ -403,7 +403,7 @@
   color: var(--text);
 }
 .note-title::placeholder {
-  color: var(--text-faint);
+  font-weight: inherit; /* заголовок — жирный и в подсказке; цвет — общий (base.css) */
 }
 
 .rte-content.note-content {

@@ -311,8 +311,7 @@
   box-shadow: var(--field-shadow-focus);
 }
 .cm-title::placeholder {
-  color: var(--text-faint);
-  font-weight: 700;
+  font-weight: inherit; /* заголовок — жирный и в подсказке; цвет — общий (base.css) */
 }
 
 .cm-subline {
@@ -982,8 +981,7 @@
 
 /* Placeholder (расширение @tiptap/extension-placeholder) */
 .rte-content p.is-editor-empty:first-child::before {
-  content: attr(data-placeholder);
-  color: var(--text-faint);
+  content: attr(data-placeholder); /* цвет и начертание — общие (base.css) */
   float: left;
   height: 0;
   pointer-events: none;
@@ -1403,16 +1401,16 @@
   min-height: 40px;
   padding: 8px 12px;
   border: none;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-  color: var(--text-soft);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
+  box-shadow: var(--field-shadow);
   font-size: var(--fs-md);
   text-align: left;
   cursor: text;
+  transition: box-shadow var(--dur-hover) ease;
 }
 .comment-placeholder:hover {
-  background: var(--fill-subtle);
+  box-shadow: var(--field-shadow-hover);
 }
 .comment-new {
   display: flex;

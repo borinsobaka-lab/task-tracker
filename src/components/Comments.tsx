@@ -241,7 +241,7 @@ function NewComment({
   if (!expanded) {
     return (
       <button type="button" className="comment-placeholder" onClick={() => setOpen(true)}>
-        Напишите комментарий…
+        <span className="placeholder">Напишите комментарий…</span>
       </button>
     )
   }

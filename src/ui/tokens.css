@@ -102,7 +102,10 @@
   --field-shadow-hover: var(--field-depth), inset 0 0 0 var(--field-ring-w) var(--field-ring-hover);
   --field-shadow-focus: var(--field-depth), inset 0 0 0 var(--field-ring-w) var(--field-ring-focus);
   --field-shadow-error: var(--field-depth), inset 0 0 0 var(--field-ring-w) var(--danger);
+  /* ПОДСКАЗКА В ПУСТОМ ПОЛЕ (placeholder) — одна на всё приложение: цвет и
+     начертание. Правило — в base.css (.placeholder и ::placeholder) */
   --field-placeholder: oklch(0.5 0.001 107);
+  --field-placeholder-weight: 400;
   --radius-2xs: 4px;
   --radius-xs: 6px;
   --radius-pill: 999px;
