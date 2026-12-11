@@ -245,3 +245,51 @@
 .app-shell.bg-light .subheader-board .member-filter-btn {
   border-color: rgba(9, 30, 66, 0.2);
 }
+
+/* Телефон: аватарки участников свёрнуты в кнопку фильтра с меню (SubHeader) */
+.subheader .subheader-right .board-filters-btn.subheader-members-mobile {
+  display: none;
+}
+@media (max-width: 720px) {
+  .subheader:not(.subheader-compact) .subheader-members {
+    display: none;
+  }
+  .subheader .subheader-right .board-filters-btn.subheader-members-mobile {
+    display: inline-flex;
+  }
+}
+.board-filters-btn.icon-only {
+  padding: 0 8px;
+  gap: 4px;
+}
+.subheader:not(.subheader-board) .board-filters-btn.icon-only.active {
+  background: var(--accent-soft, #e9f2ff);
+  color: var(--accent);
+}
+
+/* Подпись кнопки: полная — на широком экране, короткая — на телефоне */
+.label-narrow {
+  display: none;
+}
+@media (max-width: 720px) {
+  .label-wide {
+    display: none;
+  }
+  .label-narrow {
+    display: inline;
+  }
+  /* Панель раздела на телефоне — плотнее, чтобы всё помещалось без прокрутки */
+  .subheader {
+    gap: 6px;
+  }
+  .subheader-controls {
+    gap: 6px;
+  }
+  /* Список — по ширине выбранного пункта, а не самого длинного */
+  .subheader .cal-view-select {
+    field-sizing: content;
+    padding-left: 10px;
+    padding-right: 24px;
+    background-position: right 7px center;
+  }
+}

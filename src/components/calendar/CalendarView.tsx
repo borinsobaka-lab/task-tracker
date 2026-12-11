@@ -7,7 +7,7 @@ import { useBoard, useViewActive } from '../../store'
 import { getCalDays, getCalPanelOpen, getCalGantt, isMobileViewport, setCalDays, setCalPanelOpen, setCalGantt } from '../../config'
 import type { Card, Member } from '../../types'
 import type { ViewProps } from '../../viewProps'
-import { IcoArrowLeft, IcoArrowRight, IcoCalendarSync } from '../../icons'
+import { IcoArrowLeft, IcoArrowRight, IcoCalendar, IcoCalendarSync } from '../../icons'
 import { SubHeader } from '../SubHeader'
 import { boardAccentOf } from '../../boardBackgrounds'
 import { describeRule } from '../../recurrence'
@@ -94,7 +94,7 @@ export function CalendarView({
   const ganttRef = useRef<GanttHandle>(null)
   const [anchor, setAnchor] = useState<Date>(() => new Date())
   // На телефоне запоминаем состояние панели «Без даты»; на десктопе всегда открыта.
-  const [panelOpen, setPanelOpen] = useState<boolean>(() => (isMobileViewport() ? getCalPanelOpen() : true))
+  const [panelOpen, setPanelOpen] = useState<boolean>(() => (isMobileViewport() ? getCalPanelOpen(false) : true))
   const togglePanel = (open: boolean) => {
     setPanelOpen(open)
     if (isMobileViewport()) setCalPanelOpen(open)
@@ -292,7 +292,7 @@ export function CalendarView({
 
   return (
     <div
-      className={`cal-root${d?.moved ? ' is-dragging' : ''}`}
+      className={`cal-root${nDays > 1 ? ' multi-day' : ''}${d?.moved ? ' is-dragging' : ''}`}
       style={{ ['--cal-days' as string]: String(nDays), ['--cal-gutter-w' as string]: `${gutterW}px` }}
     >
       <SubHeader
@@ -300,8 +300,12 @@ export function CalendarView({
         memberFilter={memberFilter}
         onMemberFilterChange={onMemberFilterChange}
       >
-        <Button size="sm" onClick={() => (gantt ? ganttRef.current?.scrollToToday() : setAnchor(new Date()))}>
-          Сегодня
+        <Button size="sm" className="cal-today-btn" onClick={() => (gantt ? ganttRef.current?.scrollToToday() : setAnchor(new Date()))} aria-label="Сегодня" title="Сегодня">
+          {/* Телефон: значок вместо слова — иначе панель не помещается в ширину */}
+          <span className="label-wide">Сегодня</span>
+          <span className="label-narrow cal-today-ico" aria-hidden>
+            <IcoCalendar size={17} />
+          </span>
         </Button>
         <select
           className="cal-view-select"
@@ -317,7 +321,7 @@ export function CalendarView({
           title="Как показывать календарь"
           aria-label="Как показывать календарь"
         >
-          <option value="1">Сегодня</option>
+          <option value="1">День</option>
           <option value="3">3 дня</option>
           <option value="7">Неделя</option>
           <option value="gantt">Гант</option>

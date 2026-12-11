@@ -1,19 +1,28 @@
 // Кнопка «Фильтры» справа на панели доски: показать задачи выбранных ответственных.
+// На телефоне та же кнопка (только иконка) заменяет ряд аватарок в календаре и «Повторе».
 
 import { useBoard } from '../../store'
-import type { ID } from '../../types'
+import type { ID, Member } from '../../types'
 import { IcoFilter } from '../../icons'
 import { Avatar } from '../Avatar'
 import { Button, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../../ui'
 
 export function BoardFilters({
   boardId,
+  members,
   memberFilter,
   onMemberFilterChange,
+  iconOnly,
+  className,
 }: {
-  boardId: ID | undefined
+  boardId?: ID
+  /** Кого показывать в списке; нет — участники доски boardId */
+  members?: Member[]
   memberFilter: ReadonlySet<ID>
   onMemberFilterChange: (f: ReadonlySet<ID>) => void
+  /** Только иконка фильтра (и число выбранных) — для узкой панели на телефоне */
+  iconOnly?: boolean
+  className?: string
 }) {
   const store = useBoard()
   const pop = useAnchoredPopover(260)
@@ -31,17 +40,20 @@ export function BoardFilters({
       <Button
         ref={pop.anchorRef}
         icon={IcoFilter}
-        className={'board-filters-btn' + (count ? ' active' : '')}
+        className={'board-filters-btn' + (count ? ' active' : '') + (iconOnly ? ' icon-only' : '') + (className ? ' ' + className : '')}
         onClick={pop.toggle}
         aria-haspopup="menu"
         aria-expanded={pop.isOpen}
+        aria-label={iconOnly ? 'Фильтр по ответственным' : undefined}
+        title={iconOnly ? 'Фильтр по ответственным' : undefined}
       >
-        Фильтры{count ? <span className="board-filters-count">{count}</span> : null}
+        {iconOnly ? null : 'Фильтры'}
+        {count ? <span className="board-filters-count">{count}</span> : null}
       </Button>
       {pop.pos && (
         <Popover ref={pop.panelRef} pos={pop.pos} className="board-filters-pop">
           <PopoverLabel>Ответственные</PopoverLabel>
-          {store.membersOfBoard(boardId).map((m) => (
+          {(members ?? store.membersOfBoard(boardId)).map((m) => (
             <PopoverRow
               key={m.id}
               role="menuitemcheckbox"

@@ -190,8 +190,11 @@ export function setCommentsSeen(map: Record<string, string>): void {
  * Свёрнута ли панель «Без даты» в календаре. Запоминаем только на телефоне —
  * на десктопе панель всегда открыта (это состояние не читается на десктопе).
  */
-export function getCalPanelOpen(): boolean {
-  return localStorage.getItem('tt.calPanel') !== '0' // по умолчанию открыта
+/** Открыта ли панель «Без даты»; не выбирали — defaultOpen (на телефоне свёрнута:
+ *  иначе она забирает треть ширины, и колонки дней становятся слишком узкими) */
+export function getCalPanelOpen(defaultOpen = true): boolean {
+  const v = localStorage.getItem('tt.calPanel')
+  return v === null ? defaultOpen : v !== '0'
 }
 export function setCalPanelOpen(open: boolean): void {
   localStorage.setItem('tt.calPanel', open ? '1' : '0')
