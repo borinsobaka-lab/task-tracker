@@ -446,7 +446,18 @@ final class ClaudeUsage {
         if (w.resetsAt <= 0) return "ещё не начат";
         long left = w.resetsAt - now;
         if (left <= 0) return "сбрасывается…";
-        return "сброс через " + duration(left) + " · " + clock(w.resetsAt, now);
+        return "сброс через " + resetShort(w, now);
+    }
+
+    /** Для виджета, где срок стоит рядом с заголовком: «2 ч 14 мин · 15:00»;
+     *  особые случаи — как в {@link #resetText}. */
+    static String resetBrief(Window w, long now) {
+        if (!w.known() || w.resetsAt <= 0 || w.resetsAt - now <= 0) return resetText(w, now);
+        return resetShort(w, now);
+    }
+
+    private static String resetShort(Window w, long now) {
+        return duration(w.resetsAt - now) + " · " + clock(w.resetsAt, now);
     }
 
     static String duration(long ms) {

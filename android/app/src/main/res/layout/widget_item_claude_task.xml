@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Строка виджета «Задачи Claude»: точка статуса, название, статус и когда,
-     под ними — что сделано / о чём спрашивает. Отступ между строками — divider списка. -->
+     под ними — что сделано / о чём спрашивает (одной строкой). Отступ между строками — divider списка. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/ct_root"
     android:layout_width="match_parent"
@@ -71,7 +71,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:paddingStart="18dp"
-        android:maxLines="2"
+        android:maxLines="1"
+        android:singleLine="true"
         android:ellipsize="end"
         android:textColor="#4B5563"
         android:textSize="12sp"

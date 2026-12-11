@@ -117,7 +117,7 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
     @Override public int getCount() { return rows.size(); }
     @Override public long getItemId(int position) { return position; }
     @Override public boolean hasStableIds() { return false; }
-    @Override public int getViewTypeCount() { return 4; }
+    @Override public int getViewTypeCount() { return 5; }
     @Override public RemoteViews getLoadingView() { return null; }
 
     @Override
@@ -328,7 +328,10 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
             return dv;
         }
 
-        RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_item_task);
+        // Без времени (на весь день) — компактная однострочная плашка с иконками поменьше
+        boolean allDay = it.start == null || it.start.isEmpty();
+        RemoteViews rv = new RemoteViews(ctx.getPackageName(),
+                allDay ? R.layout.widget_item_task_allday : R.layout.widget_item_task);
 
         // Плашка: встреча — синяя целиком, неподтверждённая — серая в синей обводке,
         // задача — лёгкий тон цвета доски (без доски — белая)
