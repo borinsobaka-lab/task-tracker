@@ -1,0 +1,22 @@
+<!-- Фон иконки — как у доски «Космос» 👽: градиент #505f79 → #172b4d по диагонали
+     (слева сверху вправо вниз, как linear-gradient(135deg) на сайте) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0 h108 v108 h-108 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108">
+                <item android:offset="0" android:color="#FF505F79" />
+                <item android:offset="1" android:color="#FF172B4D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

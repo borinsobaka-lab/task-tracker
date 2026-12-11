@@ -4,9 +4,9 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <!-- Два столбика, как на фавиконе сайта (левый высокий, правый короче, оба от верха),
-         по центру безопасной зоны 66dp, тёмно-зелёным -->
-    <path android:fillColor="#163300"
+         по центру безопасной зоны 66dp, белыми, на фоне доски «Космос» -->
+    <path android:fillColor="#FFFFFF"
         android:pathData="M37.5,33 h9 a4.5,4.5 0 0 1 4.5,4.5 v33 a4.5,4.5 0 0 1 -4.5,4.5 h-9 a4.5,4.5 0 0 1 -4.5,-4.5 v-33 a4.5,4.5 0 0 1 4.5,-4.5 z" />
-    <path android:fillColor="#163300"
+    <path android:fillColor="#FFFFFF"
         android:pathData="M61.5,33 h9 a4.5,4.5 0 0 1 4.5,4.5 v17.5 a4.5,4.5 0 0 1 -4.5,4.5 h-9 a4.5,4.5 0 0 1 -4.5,-4.5 v-17.5 a4.5,4.5 0 0 1 4.5,-4.5 z" />
 </vector>
