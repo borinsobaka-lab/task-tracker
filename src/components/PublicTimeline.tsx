@@ -1,28 +1,42 @@
 import { useEffect, useState } from 'react'
 import type { TLItem } from '../timelineShare'
-import { rawTimelineUrl } from '../timelineShare'
+import { timelineApiUrl } from '../timelineShare'
+import { getIdentity, getSession, getToken } from '../config'
 import { TimelineView } from './TimelineView'
 import './calendar/calendar.css'
 import { fetchWithTimeout } from '../net'
 
-const REFRESH_MS = 60_000 // как часто перечитывать публичный timeline.json
+const REFRESH_MS = 60_000 // как часто перечитывать таймлайн
 
 /**
- * Публичная страница-демонстрация таймлайна: только просмотр, без авторизации,
- * без возможности нажимать/редактировать. Два режима:
- *  - live: сама подтягивает актуальный timeline.json и обновляется (для виджета);
+ * Страница таймлайна: только просмотр, без возможности нажимать/редактировать.
+ * Два режима:
+ *  - live: сама подтягивает задачи у воркера и обновляется — только после входа
+ *    в приложение на этом устройстве и только с досок вошедшего;
  *  - снимок: показывает переданный items (старые одноразовые ссылки).
  */
 export function PublicTimeline({ items, live }: { items?: TLItem[]; live?: boolean }) {
   const [data, setData] = useState<TLItem[] | null>(items ?? null)
-  const [status, setStatus] = useState<'loading' | 'ok' | 'error'>(items ? 'ok' : 'loading')
+  const [status, setStatus] = useState<'loading' | 'ok' | 'error' | 'login'>(items ? 'ok' : 'loading')
 
   useEffect(() => {
     if (!live) return
     let stopped = false
     const load = async () => {
       try {
-        const res = await fetchWithTimeout(`${rawTimelineUrl()}?t=${Date.now()}`, { cache: 'no-store' })
+        // Вход по почте — сессия; вход владельца ключом — ключ (воркер проверит его сам)
+        const session = getSession()
+        const token = session?.token ?? getToken()
+        const url = session ? timelineApiUrl() : timelineApiUrl(null, getIdentity())
+        if (!token || !url) {
+          if (!stopped) setStatus('login')
+          return
+        }
+        const res = await fetchWithTimeout(url, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } })
+        if (res.status === 401) {
+          if (!stopped) setStatus('login')
+          return
+        }
         if (!res.ok) throw new Error(String(res.status))
         const json = await res.json()
         if (stopped) return
@@ -46,8 +60,10 @@ export function PublicTimeline({ items, live }: { items?: TLItem[]; live?: boole
     <div className="public-tl public-tl-widget">
       {data ? (
         <TimelineView items={data} interactive={false} variant="widget" />
+      ) : status === 'login' ? (
+        <div className="tl-empty muted">Таймлайн виден только после входа. Откройте приложение на этом устройстве и войдите.</div>
       ) : status === 'error' ? (
-        <div className="tl-empty muted">Не удалось загрузить таймлайн. Он появится после первой публикации.</div>
+        <div className="tl-empty muted">Не удалось загрузить таймлайн. Проверьте интернет.</div>
       ) : (
         <div className="tl-empty muted">Загрузка…</div>
       )}

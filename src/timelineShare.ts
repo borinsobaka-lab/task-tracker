@@ -1,7 +1,8 @@
-// Данные и кодирование ссылки на публичный (только для просмотра) таймлайн.
-// Ссылка самодостаточна: снимок задач кладётся прямо в hash — без бэкенда,
-// без доступа к приватным данным. Любой, у кого есть ссылка, видит таймлайн,
-// но ничего не может нажимать/редактировать.
+// Таймлайн только для просмотра (страница #timeline и виджет на телефоне): данные
+// и адрес, откуда их брать. Живая страница берёт задачи у воркера по сессии —
+// только с досок вошедшего. Старые одноразовые ссылки (#tl=…) несут снимок в hash.
+
+import { getCachedAuthApi } from './config'
 
 export interface TLMember {
   /** id участника — по нему виджет отбирает «мои» задачи. У старых снимков его нет. */
@@ -19,12 +20,14 @@ export interface TLItem {
   durationMin?: number
   kind?: string // 'meeting' — встреча
   done?: boolean
+  /** Цвет приоритета (точка в виджете) */
+  priorityColor?: string
   /** Доска задачи — виджет подкрашивает плашку её цветом и показывает её иконку */
   boardId?: string
   members: TLMember[]
 }
 
-/** Доска в публичном таймлайне: только цвет, буква-заглушка и иконка (без названия) */
+/** Доска в таймлайне: только цвет, буква-заглушка и иконка (без названия) */
 export interface TLBoard {
   color: string
   letter: string
@@ -35,7 +38,7 @@ export interface TLBoard {
 const PREFIX = '#tl='
 const LIVE_HASH = '#timeline'
 
-/** Стабильная «живая» ссылка на публичный таймлайн (сам обновляется). */
+/** Стабильная «живая» ссылка на таймлайн (сам обновляется; задачи видны после входа). */
 export function buildLiveTimelineUrl(): string {
   return `${location.origin}${location.pathname}${LIVE_HASH}`
 }
@@ -45,17 +48,15 @@ export function isLiveTimelineHash(hash: string): boolean {
   return hash === LIVE_HASH || hash === LIVE_HASH + '/'
 }
 
-/** URL публичного timeline.json (raw.githubusercontent) — выводится из адреса Pages. */
-export function rawTimelineUrl(): string {
-  let owner = 'borinsobaka-lab'
-  let repo = 'task-tracker'
-  const host = location.hostname
-  if (host.endsWith('.github.io')) {
-    owner = host.split('.')[0] || owner
-    const seg = location.pathname.split('/').filter(Boolean)[0]
-    if (seg) repo = seg
-  }
-  return `https://raw.githubusercontent.com/${owner}/${repo}/app-config/timeline.json`
+/**
+ * Адрес таймлайна в воркере входа по почте (GET /timeline): задачи только с досок,
+ * которые видит вошедший. apiBase — прокси воркера (…/gh) при входе по почте;
+ * без него — последний известный адрес воркера. me — кто «я» при входе ключом владельца.
+ */
+export function timelineApiUrl(apiBase?: string | null, me?: string | null): string | null {
+  const base = apiBase ? apiBase.replace(/\/gh\/?$/, '') : getCachedAuthApi()
+  if (!base) return null
+  return `${base.replace(/\/+$/, '')}/timeline${me ? `?me=${encodeURIComponent(me)}` : ''}`
 }
 
 /** UTF-8-safe base64 в hash (устаревший снимок; актуальная ссылка — живая, см. buildLiveTimelineUrl). */
