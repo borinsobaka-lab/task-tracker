@@ -3,11 +3,11 @@ import type { ComponentType, CSSProperties } from 'react'
 import type { ViewKind } from '../viewProps'
 import { useBoard } from '../store'
 import type { ID } from '../types'
-import { NO_BOARD } from '../utils'
+import { NO_BOARD, fmtDayMonth, parseDateKey } from '../utils'
 import { highlightParts, searchAll } from '../search'
 import type { SearchHit } from '../search'
 import { HOTKEY_GROUPS, KbdHint, getKbdHints, setKbdHints } from '../hotkeys'
-import { IcoCheckCircle, IcoChevronDown, IcoKeyboard, IcoNotes, IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavRecurring, IcoNone, IcoPlus, IcoSearch, IcoSettings, IcoSwitchBoard } from '../icons'
+import { IcoCheckCircle, IcoCheckSquare, IcoMeeting, IcoRecurring, IcoChevronDown, IcoKeyboard, IcoNotes, IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavRecurring, IcoNone, IcoPlus, IcoSearch, IcoSettings, IcoSwitchBoard } from '../icons'
 import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
 import './header.css'
@@ -352,6 +352,14 @@ function SearchOverlay({ onClose, children }: { onClose: () => void; children: R
 }
 
 /** Общий поиск по задачам, встречам и заметкам: поле на десктопе, кнопка+полноэкранный оверлей на телефоне. */
+/** Вид результата поиска: подпись и значок плашки (цвет — в header.css, .type-*) */
+const SEARCH_TYPES = {
+  task: { label: 'Задача', Icon: IcoCheckSquare },
+  meeting: { label: 'Встреча', Icon: IcoMeeting },
+  recurring: { label: 'Повтор', Icon: IcoRecurring },
+  note: { label: 'Заметка', Icon: IcoNotes },
+} as const
+
 function SearchBox({ onOpenCard, onOpenNote }: { onOpenCard: (id: ID) => void; onOpenNote: (id: ID) => void }) {
   const store = useBoard()
   const [query, setQuery] = useState('')
@@ -362,6 +370,7 @@ function SearchBox({ onOpenCard, onOpenNote }: { onOpenCard: (id: ID) => void; o
   const q = useDeferredValue(query)
 
   const results = useMemo(() => searchAll(store, q), [q, store])
+  const boardById = useMemo(() => new Map(store.boards.map((b) => [b.id, b])), [store.boards])
 
   // Клик вне и Escape — закрыть выпадашку на десктопе (на телефоне Escape
   // закрывает полноэкранный поиск — он верхний слой)
@@ -404,28 +413,50 @@ function SearchBox({ onOpenCard, onOpenNote }: { onOpenCard: (id: ID) => void; o
       {results.length === 0 ? (
         <div className="search-empty muted">{query.trim() ? 'Ничего не найдено' : 'Название, описание, комментарий, пункт чек-листа или заметка'}</div>
       ) : (
-        results.map((h) => (
-          <button key={h.kind + h.id} type="button" className={'search-result' + (h.done ? ' done' : '')} role="option" onClick={() => pick(h)}>
-            <span className="search-result-title">
-              {h.kind === 'note' && <IcoNotes size={14} className="search-result-ico" />}
-              {h.done && <IcoCheckCircle size={14} className="search-result-ico ok" />}
-              <span>{mark(h.title)}</span>
-            </span>
-            {h.snippet && (
-              <span className="search-result-snippet">
-                {h.field && <b>{h.field}: </b>}
-                {mark(h.snippet)}
+        results.map((h) => {
+          const t = SEARCH_TYPES[h.type]
+          const board = h.boardId ? boardById.get(h.boardId) : undefined
+          return (
+            <button key={h.kind + h.id} type="button" className={`search-result type-${h.type}` + (h.done ? ' done' : '')} role="option" onClick={() => pick(h)}>
+              <span className="search-result-board" title={board?.name} aria-hidden>
+                {board ? (
+                  board.icon ? <img className="search-board-icon" src={board.icon} alt="" /> : <BoardInitial board={board} className="search-board-ph" />
+                ) : (
+                  <span className="search-board-ph search-board-none"><t.Icon size={15} /></span>
+                )}
               </span>
-            )}
-            <span className="search-result-tags">
-              <span className="search-result-status">
-                {h.dot && <span className="search-status-dot" style={{ background: h.dot }} />}
-                {h.where}
+              <span className="search-result-main">
+                <span className="search-result-title">
+                  {h.done && <IcoCheckCircle size={14} className="search-result-ico ok" />}
+                  <span>{mark(h.title)}</span>
+                </span>
+                {h.snippet && (
+                  <span className="search-result-snippet">
+                    {h.field && <b>{h.field}: </b>}
+                    {mark(h.snippet)}
+                  </span>
+                )}
+                <span className="search-result-tags">
+                  <span className="search-result-type">
+                    <t.Icon size={12} />
+                    {t.label}
+                  </span>
+                  <span className="search-result-status">
+                    {h.dot && <span className="search-status-dot" style={{ background: h.dot }} />}
+                    {h.where}
+                  </span>
+                  {h.date && (
+                    <span className="search-result-date">
+                      {fmtDayMonth(parseDateKey(h.date))}
+                      {h.time ? `, ${h.time}` : ''}
+                    </span>
+                  )}
+                  {h.archived && <span className="search-result-archived">в архиве</span>}
+                </span>
               </span>
-              {h.archived && <span className="search-result-archived">в архиве</span>}
-            </span>
-          </button>
-        ))
+            </button>
+          )
+        })
       )}
     </div>
   )
