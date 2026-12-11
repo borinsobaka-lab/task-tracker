@@ -691,10 +691,10 @@
     flex-shrink: 0;
     background: var(--surface);
     border-top: 1px solid var(--border);
-    /* Симметричные вертикальные отступы, чтобы иконки+подписи стояли по центру
-       полосы (снизу учитываем ещё системную зону жестов через safe-area). */
+    /* Снизу почти без отступа: под меню и так белая системная полоса жестов
+       (Android) или зона safe-area (iPhone) — пункты стоят ниже, меню короче. */
     padding-top: 4px;
-    padding-bottom: calc(env(safe-area-inset-bottom) + 4px);
+    padding-bottom: env(safe-area-inset-bottom);
     /* чтобы приподнятая кнопка «+» была поверх контента */
     position: relative;
     z-index: 20;
@@ -708,7 +708,7 @@
     gap: 3px;
     border: none;
     background: none;
-    padding: 6px 2px;
+    padding: 6px 2px 2px;
     cursor: pointer;
     color: var(--text-faint);
     -webkit-tap-highlight-color: transparent;
