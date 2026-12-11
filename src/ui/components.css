@@ -85,7 +85,7 @@
 }
 .btn-primary .spinner {
   border-color: rgba(255, 255, 255, 0.45);
-  border-top-color: #fff;
+  border-top-color: var(--on-color);
 }
 
 .btn-ghost {
@@ -109,18 +109,18 @@
 .btn-danger-solid {
   background: var(--danger);
   border-color: var(--danger);
-  color: #fff;
+  color: var(--on-color);
 }
 .btn-danger-solid:hover {
-  background: #ae2e24;
+  background: var(--danger-hover);
 }
 .btn-danger-solid:active:not(:disabled) {
-  background: #8c2a22;
+  background: var(--danger-pressed);
 }
 
 .btn-sm {
   padding: 4px 10px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 
 .icon-btn {
@@ -143,68 +143,114 @@
 
 /* ---------- Поля ввода ---------- */
 
+/* Вид — токены --field-* (tokens.css): рамка нарисована тенью, border нет,
+   поэтому отступ на 1px больше — высота поля прежняя */
 .input {
   width: 100%;
-  padding: 8px 11px;
-  border: 1px solid #8590a2;
-  border-radius: var(--radius-btn);
-  background: var(--surface);
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
+  box-shadow: var(--field-shadow);
+  caret-color: var(--text);
   outline: none;
-  transition:
-    border-color var(--dur-hover) ease,
-    box-shadow var(--dur-hover) ease,
-    background-color var(--dur-hover) ease;
+  transition: box-shadow var(--dur-hover) ease;
 
   font-weight: 500;
 }
 /* Рамка темнеет под курсором — поле объявляет, что в него можно писать */
 .input:hover:not(:focus):not(:disabled) {
-  border-color: #626f86;
+  box-shadow: var(--field-shadow-hover);
 }
-.input:focus {
-  border-color: var(--focus);
-  box-shadow: inset 0 0 0 1px var(--focus);
+.input:focus,
+.input:focus-visible {
+  outline: none;
+  box-shadow: var(--field-shadow-focus);
 }
 .input:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 /* Поле с ошибкой: красная рамка; подпись — у поля (.field-error) */
-.input[aria-invalid='true'] {
-  border-color: var(--danger);
-}
+.input[aria-invalid='true'],
+.input[aria-invalid='true']:hover,
 .input[aria-invalid='true']:focus {
-  box-shadow: inset 0 0 0 1px var(--danger);
+  box-shadow: var(--field-shadow-error);
 }
 .field-error {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--danger);
 }
 .field-ok {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--ok);
 }
-/* Выпадающие списки: своя стрелка с отступом от правого края — системная
-   (особенно в Safari) прилипает к рамке. :not([multiple]) поднимает специфичность,
-   чтобы правый отступ не перебивали локальные padding у .input. */
-select.input:not([multiple]) {
+/* ---------- Выпадающий список (ui/Select.tsx) ----------
+   Системный <select> в виде поля ввода: вид — токены --select-* (tokens.css).
+   Стрелка — фоновая картинка справа (у <select> нет ::after), затемнение
+   под курсором — ещё один слой фона. Справа отступ под стрелку: 8 + 16 + 4. */
+.select {
   appearance: none;
   -webkit-appearance: none;
-  padding-right: 36px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 14px center;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 28px 0 10px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--field-radius);
+  font-family: inherit;
+  font-size: var(--fs-md);
+  line-height: 21px;
+  font-weight: 500;
+  color: var(--text);
   text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
+  outline: none;
+  background-color: var(--select-bg);
+  background-image: var(--select-chevron), var(--select-gradient);
+  background-repeat: no-repeat;
+  background-position: right 8px center, 0 0;
+  background-size: 12px 12px, 100% 100%;
+  box-shadow: var(--select-shadow);
+}
+.select:hover:not(:disabled) {
+  background-image: var(--select-chevron-hover), var(--select-hover-layer), var(--select-gradient);
+  background-position: right 8px center, 0 0, 0 0;
+  background-size: 12px 12px, 100% 100%, 100% 100%;
+  box-shadow: var(--select-shadow-hover);
+}
+/* С клавиатуры — общее синее кольцо фокуса, как у кнопок */
+.select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.select-sm {
+  height: 28px;
+}
+.select-inline {
+  display: inline-block;
+  width: auto;
+  flex-shrink: 0;
+}
+/* Пункты списка — обычным цветом текста (на тёмной панели у самого поля белый) */
+.select option {
+  color: var(--text);
 }
 
 .field-label {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-soft);
   margin: 0 0 5px;
@@ -219,8 +265,8 @@ select.input:not([multiple]) {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  color: #fff;
-  font-size: 11px;
+  color: var(--on-color);
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.02em;
   flex-shrink: 0;
@@ -256,7 +302,7 @@ select.input:not([multiple]) {
 .avatar.lg {
   width: 40px;
   height: 40px;
-  font-size: 15px;
+  font-size: var(--fs-lg);
 }
 
 /* Аватарка проекта — скруглённый квадрат с логотипом (или буквой) */
@@ -266,12 +312,12 @@ select.input:not([multiple]) {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 9px;
+  border-radius: var(--radius-btn);
   background: var(--surface-2);
   border: 1px solid var(--border);
   overflow: hidden;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   color: var(--text-soft);
   user-select: none;
@@ -291,14 +337,14 @@ select.input:not([multiple]) {
 .project-avatar.sm {
   width: 22px;
   height: 22px;
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   font-size: 9px;
 }
 .project-avatar.lg {
   width: 40px;
   height: 40px;
-  border-radius: 9px;
-  font-size: 15px;
+  border-radius: var(--radius-btn);
+  font-size: var(--fs-lg);
 }
 
 .avatar-stack {
@@ -460,7 +506,7 @@ select.input:not([multiple]) {
   border-radius: var(--radius-btn);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--text-soft);
   cursor: pointer;
   user-select: none;
@@ -523,7 +569,7 @@ select.input:not([multiple]) {
 }
 .modal-head h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--fs-2xl);
 }
 .modal-close {
   display: inline-flex;
@@ -573,7 +619,7 @@ select.input:not([multiple]) {
 }
 .popover-label {
   padding: 8px 8px 4px;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -587,10 +633,10 @@ select.input:not([multiple]) {
   text-align: left;
   border: none;
   background: none;
-  border-radius: 8px;
+  border-radius: var(--radius-btn);
   padding: 6px 8px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--text);
   font-weight: 500;
 }
@@ -644,7 +690,7 @@ select.input:not([multiple]) {
   margin-bottom: 4px;
 }
 .menu-title {
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text-soft);
 }
@@ -656,7 +702,7 @@ select.input:not([multiple]) {
   height: 32px;
 }
 .menu-label {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-soft);
   padding: 8px 0 6px;
@@ -672,7 +718,7 @@ select.input:not([multiple]) {
   border: none;
   background: none;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--text);
   font-weight: 500;
 }
@@ -713,7 +759,7 @@ select.input:not([multiple]) {
   height: 22px;
   padding: 0;
   border: none;
-  border-radius: 11px;
+  border-radius: var(--radius-sm);
   background: var(--border-strong);
   cursor: pointer;
   transition:
@@ -721,7 +767,7 @@ select.input:not([multiple]) {
     scale 160ms var(--ease-out);
 }
 .switch.on {
-  background: #1f845a;
+  background: var(--ok);
 }
 .switch-knob {
   position: absolute;
@@ -730,7 +776,7 @@ select.input:not([multiple]) {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   transition: transform 200ms var(--ease-in-out);
 }
@@ -757,7 +803,7 @@ select.input:not([multiple]) {
 }
 .tt-dialog-title {
   margin: 0 0 8px;
-  font-size: 17px;
+  font-size: var(--fs-2xl);
   line-height: 1.3;
 }
 .tt-dialog-text {
@@ -783,5 +829,113 @@ select.input:not([multiple]) {
     flex: 1;
     padding-top: 10px;
     padding-bottom: 10px;
+  }
+}
+
+/* ---------- Пустой экран раздела (ui/EmptyState.tsx) ---------- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 48px 20px;
+  text-align: center;
+}
+.empty-state-ico {
+  display: inline-flex;
+  margin-bottom: 4px;
+}
+.empty-state-title {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--text);
+}
+.empty-state-text {
+  font-size: var(--fs-md);
+  color: var(--text-faint);
+}
+.empty-state-action {
+  margin-top: 10px;
+}
+
+/* ---------- Табы (ui/Tabs.tsx): серая дорожка + белая плашка выбранного пункта ---------- */
+.tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  max-width: 100%;
+  height: var(--tabs-h);
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--radius-sm);
+  background-color: var(--fill);
+  --tabs-h: 34px;
+}
+.tabs-sm {
+  --tabs-h: 30px;
+}
+.tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: calc(var(--tabs-h) - 6px);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition: color 0.15s cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+.tabs-sm .tab {
+  padding: 0 11px;
+  font-size: var(--fs-sm);
+}
+.tab svg {
+  flex-shrink: 0;
+}
+.tab.is-active,
+.tab:hover:not(:disabled) {
+  color: var(--text);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.tabs-disabled .tab {
+  cursor: default;
+}
+.tabs-disabled .tab:not(.is-active) {
+  opacity: 0.5;
+}
+.tabs-indicator {
+  position: absolute;
+  top: 3px;
+  height: calc(var(--tabs-h) - 6px);
+  z-index: 0;
+  pointer-events: none;
+  border-radius: var(--radius-btn);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.tabs-indicator-anim {
+  transition:
+    left 0.25s cubic-bezier(0.215, 0.61, 0.355, 1),
+    width 0.25s cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabs-indicator-anim {
+    transition: none;
   }
 }

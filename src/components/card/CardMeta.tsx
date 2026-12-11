@@ -7,7 +7,7 @@ import type { BoardStore } from '../../store'
 import type { Card, ID, Member } from '../../types'
 import { fmtDayMonth, parseDateKey, toDateKey } from '../../utils'
 import { IcoCalendar, IcoCheck, IcoPlus } from '../../icons'
-import { Button, FieldLabel, useDismiss } from '../../ui'
+import { Button, FieldLabel, useDismiss, Select } from '../../ui'
 import { Avatar } from '../Avatar'
 import { DURATION_OPTIONS, durLabel } from './cardUtils'
 import { cardLabels } from '../../labels'
@@ -159,8 +159,7 @@ export function DatePicker({ card, onDone }: { card: Card; onDone: () => void })
           </div>
           <div>
             <FieldLabel>Длительность</FieldLabel>
-            <select
-              className="input"
+            <Select
               value={dur}
               onChange={(e) => {
                 setDur(e.target.value)
@@ -172,7 +171,7 @@ export function DatePicker({ card, onDone }: { card: Card; onDone: () => void })
                   {o.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
       )}

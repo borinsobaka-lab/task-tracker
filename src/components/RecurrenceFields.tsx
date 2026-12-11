@@ -1,6 +1,7 @@
 import type { RecurFreq } from '../types'
 import { WEEKDAYS, MONTHS, maxDayOfMonth } from '../recurrence'
 import './recurring.css'
+import { Select } from '../ui'
 
 const FREQ_LABEL: Record<RecurFreq, string> = {
   daily: 'Ежедневно',
@@ -50,8 +51,7 @@ export function RecurrenceFields({
 
       {freq === 'yearly' && (
         <div className="rec-yearly">
-          <select
-            className="input"
+          <Select
             value={day}
             onChange={(e) => setDay(Number(e.target.value))}
             aria-label="День"
@@ -61,9 +61,8 @@ export function RecurrenceFields({
                 {n}
               </option>
             ))}
-          </select>
-          <select
-            className="input"
+          </Select>
+          <Select
             value={month}
             onChange={(e) => {
               const m = Number(e.target.value)
@@ -78,7 +77,7 @@ export function RecurrenceFields({
                 {m.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
 

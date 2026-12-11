@@ -12,7 +12,7 @@ body,
 body {
   margin: 0;
   font-family: var(--font);
-  font-size: 14px;
+  font-size: var(--fs-md);
   line-height: 1.45;
   color: var(--text);
   background: var(--bg);
@@ -40,9 +40,17 @@ input,
 select {
   font-weight: 500;
 }
-input::placeholder,
-textarea::placeholder {
-  font-weight: 400;
+/* ПОДСКАЗКА В ПУСТОМ ПОЛЕ — один вид везде: обычные поля, описание и
+   комментарий (редактор), заметки, поиски. Размер — как у текста самого поля.
+   Для «поля-кнопки» (нажал — открылся редактор) — класс .placeholder.
+   :where() — нулевая специфичность: поле на тёмном фоне (поиск в шапке)
+   задаёт свой цвет. opacity: 1 — Firefox иначе бледнит подсказку. */
+:where(input, textarea)::placeholder,
+:where(.rte-content p.is-editor-empty:first-child)::before,
+:where(.placeholder) {
+  color: var(--field-placeholder);
+  font-weight: var(--field-placeholder-weight);
+  opacity: 1;
 }
 
 /* Иконки — ровное выравнивание по строке */
@@ -56,7 +64,7 @@ svg {
 }
 ::-webkit-scrollbar-thumb {
   background: rgba(9, 30, 66, 0.2);
-  border-radius: 8px;
+  border-radius: var(--radius-btn);
   border: 2px solid transparent;
   background-clip: content-box;
 }
@@ -107,10 +115,9 @@ label:has(> input[type='radio']:not(:disabled)) {
   }  /* Поля, которым класс задал размер мельче 16 (найдены обходом экранов
      на ширине 390): выбор этапа в карточке, описание и комментарий, описание
      в листе добавления, вид календаря */
-  .cm-col-select,
+  .select,
   .rte-content:not(.note-content),
-  .qa-desc,
-  .cal-view-select {
+  .qa-desc {
     font-size: 16px !important;
   }
 }

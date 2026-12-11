@@ -7,7 +7,7 @@ import { useBoard } from '../../store'
 import type { Card, CardKind } from '../../types'
 import type { IconProps } from '../../icons'
 import { IcoCheck, IcoChecklist, IcoChevronDown, IcoClock, IcoLabel, IcoMeeting, IcoPaperclip, IcoRecurring, IcoTimeBlock, IcoUserPlus } from '../../icons'
-import { CloseButton, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../../ui'
+import { CloseButton, Tabs, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, Select } from '../../ui'
 import { BoardAvatar } from '../Avatar'
 import { CardMenu } from './CardMenu'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
@@ -148,8 +148,9 @@ function StageSelect({ card }: { card: Card }) {
   const store = useBoard()
   return (
     <label className="cm-stage-chip" title="Этап">
-      <select
-        className="cm-col-select"
+      <Select
+        size="sm"
+        inline
         aria-label="Этап"
         value={card.columnId}
         onChange={(e) => {
@@ -162,7 +163,7 @@ function StageSelect({ card }: { card: Card }) {
             {c.title}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   )
 }
@@ -185,18 +186,14 @@ function KindToggle({ card }: { card: Card }) {
     else store.updateCard(card.id, { kind })
   }
   return (
-    <div className="cm-kind-toggle" role="tablist" aria-label="Тип">
-      {KINDS.map(({ kind, label, Icon }) => (
-        <button key={kind} type="button" role="tab" aria-selected={current === kind} className={current === kind ? 'active' : ''} onClick={() => setKind(kind)}>
-          {Icon && (
-            <span className="inline-ico">
-              <Icon size={14} />
-            </span>
-          )}
-          {label}
-        </button>
-      ))}
-    </div>
+    <Tabs
+      className="cm-kind-toggle"
+      size="sm"
+      label="Тип"
+      value={current}
+      onChange={setKind}
+      items={KINDS.map(({ kind, label, Icon }) => ({ value: kind, label, icon: Icon && <Icon size={14} /> }))}
+    />
   )
 }
 
