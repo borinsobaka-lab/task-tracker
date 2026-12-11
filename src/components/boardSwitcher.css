@@ -19,14 +19,17 @@
   gap: 8px;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid #8590a2;
-  border-radius: var(--radius-btn);
-  background: var(--surface);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
+  box-shadow: var(--field-shadow);
   color: var(--text-soft);
+  transition: box-shadow var(--dur-hover) ease;
+}
+.bsw-search:hover:not(:focus-within) {
+  box-shadow: var(--field-shadow-hover);
 }
 .bsw-search:focus-within {
-  border-color: var(--focus);
-  box-shadow: inset 0 0 0 1px var(--focus);
+  box-shadow: var(--field-shadow-focus);
 }
 .bsw-search input {
   flex: 1;
@@ -34,7 +37,7 @@
   border: none;
   outline: none;
   background: none;
-  font-size: 16px;
+  font-size: var(--fs-xl);
   color: var(--text);
 }
 .bsw-body {
@@ -46,7 +49,7 @@
   align-items: center;
   gap: 8px;
   margin: 18px 0 10px;
-  font-size: 16px;
+  font-size: var(--fs-xl);
   font-weight: 700;
   color: var(--text-soft);
 }
@@ -86,7 +89,7 @@
 }
 .bsw-tile-name {
   padding: 10px 12px;
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--text);
   overflow: hidden;
@@ -105,7 +108,7 @@
   border: none;
   border-radius: var(--radius-btn);
   background: rgba(9, 30, 66, 0.45);
-  color: #fff;
+  color: var(--on-color);
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.12s;
@@ -142,7 +145,7 @@
 .bsw-empty {
   margin: 24px 0;
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .modal.bsw {
     height: 92vh;
     max-height: 92vh;

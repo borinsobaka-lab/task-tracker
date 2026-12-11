@@ -77,8 +77,9 @@ export function CommentsPanel({ card, images }: { card: Card; images?: ImageHost
         <span className="field-label">
           <span className="inline-ico" aria-hidden><IcoComment size={16} /></span>Комментарии и события
         </span>
-        <Button size="sm" onClick={toggleDetails}>
-          {details ? 'Скрыть подробности' : 'Показать подробности'}
+        {/* Коротко — иначе кнопка съедала заголовок («Комментарии и событ…») */}
+        <Button size="sm" onClick={toggleDetails} title={details ? 'Скрыть события задачи' : 'Показать события задачи'}>
+          {details ? 'Скрыть события' : 'Показать события'}
         </Button>
       </div>
       <div ref={composerRef}>
@@ -240,7 +241,7 @@ function NewComment({
   if (!expanded) {
     return (
       <button type="button" className="comment-placeholder" onClick={() => setOpen(true)}>
-        Напишите комментарий…
+        <span className="placeholder">Напишите комментарий…</span>
       </button>
     )
   }

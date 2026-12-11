@@ -13,7 +13,7 @@
 }
 .settings-header h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--fs-2xl);
   letter-spacing: -0.01em;
   flex: 1;
 }
@@ -39,7 +39,7 @@
 
 .settings-hint {
   margin: 6px 0 0;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--text-faint);
 }
 
@@ -47,7 +47,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--text);
   cursor: pointer;
   user-select: none;
@@ -110,8 +110,8 @@
   justify-content: center;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.42);
-  color: #fff;
-  font-size: 14px;
+  color: var(--on-color);
+  font-size: var(--fs-md);
   opacity: 0;
   transition: opacity 0.12s;
 }
@@ -127,7 +127,7 @@
   border-radius: 50%;
   border: 1.5px solid var(--surface);
   background: var(--danger);
-  color: #fff;
+  color: var(--on-color);
   font-size: 9px;
   line-height: 1;
   display: inline-flex;
@@ -157,7 +157,7 @@
   display: block;
 }
 .settings-project-ph {
-  font-size: 18px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   color: var(--text-soft);
 }
@@ -180,21 +180,17 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-soft);
   white-space: nowrap;
 }
 .settings-sleep-select {
   width: auto;
-  padding: 3px 6px;
-  font-size: 12.5px;
-}
-select.settings-sleep-select:not([multiple]) {
-  padding-right: 26px;
-  background-position: right 9px center;
+  height: 28px;
+  font-size: var(--fs-sm);
 }
 
-@media (max-width: 560px) {
+@media (max-width: 720px) {
   .settings-member-row2 {
     padding-left: 0;
   }
@@ -211,7 +207,7 @@ select.settings-sleep-select:not([multiple]) {
   cursor: text;
   font-weight: 500;
   padding: 4px 7px;
-  border-radius: 8px;
+  border-radius: var(--radius-btn);
   overflow: hidden;
 }
 .settings-member-name .settings-name-text {
@@ -226,12 +222,12 @@ select.settings-sleep-select:not([multiple]) {
 .settings-name-input {
   flex: 1;
   min-width: 0;
-  padding: 4px 7px;
+  padding: 5px 8px;
 }
 
 .settings-you {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   color: var(--accent-strong);
   background: var(--accent-soft);
@@ -280,11 +276,11 @@ select.settings-sleep-select:not([multiple]) {
 
 .settings-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   padding: 1px 6px;
 }
 
@@ -303,7 +299,7 @@ select.settings-sleep-select:not([multiple]) {
   border: none;
   background: none;
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--text-soft);
 }
@@ -335,10 +331,10 @@ select.settings-sleep-select:not([multiple]) {
   margin: 0;
   padding: 9px 12px;
   border-radius: var(--radius-sm);
-  background: #fff7e8;
+  background: var(--warn-soft);
   border: 1px solid #f5dfb8;
   color: var(--warn);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   line-height: 1.5;
 }
 
@@ -362,7 +358,7 @@ select.settings-sleep-select:not([multiple]) {
   gap: 6px 10px;
   flex-wrap: wrap;
   padding-left: 42px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
 }
 .settings-member-email > span,
@@ -377,7 +373,7 @@ select.settings-sleep-select:not([multiple]) {
 }
 .settings-member-email em {
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-faint);
 }
 .settings-member-email em.settings-member-email-err {
@@ -398,7 +394,7 @@ select.settings-sleep-select:not([multiple]) {
   background: var(--surface);
   color: var(--text-faint);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   cursor: pointer;
   opacity: 0.6;
 }
@@ -411,7 +407,7 @@ select.settings-sleep-select:not([multiple]) {
 .settings-add .input[type='email'] {
   flex: 1;
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .settings-member-email,
   .settings-member-boards {
     padding-left: 0;

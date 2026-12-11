@@ -27,25 +27,6 @@
 .subheader-controls .cal-view-select {
   height: 32px;
 }
-
-.subheader-members {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-shrink: 0;
-}
-
-/* Кнопка «Сбросить» (появляется при активном фильтре) — красная: красный текст
-   и светло-красный полупрозрачный фон */
-.subheader-members .member-filter-reset {
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.12);
-  border: none;
-}
-.subheader-members .member-filter-reset:hover {
-  background: rgba(239, 68, 68, 0.2);
-}
-
 /* Правый слот второго хедера (например, кнопка «Ссылка» в таймлайне) */
 .subheader-right {
   margin-left: auto;
@@ -72,36 +53,28 @@
 .subheader.subheader-board {
   background: rgba(0, 0, 0, 0.34);
   border-bottom: none;
-  color: #ffffff;
+  color: var(--on-color);
 }
 .subheader-board .subheader-controls .btn,
 .subheader-board .subheader-controls .icon-btn {
   background: var(--fill-on-dark);
   border-color: transparent;
-  color: #ffffff;
+  color: var(--on-color);
 }
 .subheader-board .subheader-controls .btn:hover,
 .subheader-board .subheader-controls .icon-btn:hover {
   background: var(--fill-on-dark-hover);
 }
 .subheader-board .board-pick-btn {
-  font-size: 16px;
+  font-size: var(--fs-xl);
   font-weight: 700;
   background: transparent;
 }
 .subheader-board .board-pick-ph {
   background: rgba(255, 255, 255, 0.25);
   border-color: transparent;
-  color: #ffffff;
+  color: var(--on-color);
 }
-
-.subheader-board .member-filter-btn {
-  border-color: rgba(255, 255, 255, 0.6);
-}
-.subheader-board .member-filter-btn.active {
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 0 0 3px #ffffff;
-}
-
 /* ---------- Шапка доски в духе Trello ----------
    Слева — название доски крупным белым текстом со стрелкой и «⋯» настроек, справа —
    кнопка «Фильтры» (ответственные); фон — в настройках доски. */
@@ -117,17 +90,11 @@
   order: 0;
   height: 36px;
   padding: 0 8px;
-  font-size: 18px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   gap: 8px;
   max-width: 360px;
 }
-.subheader-board .subheader-members {
-  order: 1;
-  margin-left: auto;
-  margin-right: 6px;
-}
-
 .subheader-board .board-pick-settings {
   order: 1;
 }
@@ -136,14 +103,14 @@
   height: 32px;
   background: var(--fill-on-dark);
   border-color: transparent;
-  color: #ffffff;
+  color: var(--on-color);
   font-weight: 600;
 }
 .subheader-board .subheader-right .board-filters-btn:hover {
   background: var(--fill-on-dark-hover);
 }
 .subheader-board .subheader-right .board-filters-btn.active {
-  background: #ffffff;
+  background: var(--surface);
   color: var(--text);
 }
 .board-filters-count {
@@ -156,8 +123,8 @@
   padding: 0 5px;
   border-radius: var(--radius-pill);
   background: var(--accent);
-  color: #ffffff;
-  font-size: 11px;
+  color: var(--on-color);
+  font-size: var(--fs-2xs);
   font-weight: 700;
 }
 .subheader-board .subheader-controls .btn:not(.board-pick-btn),
@@ -169,12 +136,9 @@
 .subheader-board .subheader-controls .icon-btn:hover {
   background: var(--fill-on-dark);
 }
-.subheader-board .member-filter-btn {
-  margin-left: -4px;
-}
 @media (max-width: 720px) {
   .subheader-board .board-pick-btn {
-    font-size: 16px;
+    font-size: var(--fs-xl);
   }
 }
 .subheader-board .subheader-controls .btn.board-pick-btn {
@@ -183,32 +147,36 @@
 .subheader-board .subheader-controls .btn.board-pick-btn:hover {
   background: var(--fill-on-dark);
 }
-/* Телефон: значок и название доски — по одной линии с заголовком раздела в шапке (12px) */
-@media (max-width: 640px) {
-  .subheader-board .board-pick-btn {
-    margin-left: -12px;
-  }
-}
-@media (max-width: 720px) {
-  .subheader-board .subheader-members {
-    margin-left: 0;
-  }
-}
 
 /* Та же панель в календаре и «Повторе»: поля выбора и подписи — светлые на тёмном */
-.subheader-board .subheader-controls select,
 .subheader-board .subheader-controls .input {
   background-color: var(--fill-on-dark);
   border-color: transparent;
-  color: #ffffff;
+  color: var(--on-color);
 }
-.subheader-board .subheader-controls select option {
-  color: var(--text);
+/* Рамка поля — для белого фона; на панели
+   поверх фона доски поле остаётся плоской полупрозрачной плашкой */
+.subheader-board .subheader-controls .input:is(*, :hover, :focus) {
+  box-shadow: none;
+}
+/* Выпадающий список на фоне доски — плоская полупрозрачная плашка без бликов
+   и теней (они для белого фона), стрелка белая: серая на синем не видна */
+.subheader-board .subheader-controls .select {
+  background-color: var(--fill-on-dark);
+  background-image: var(--select-chevron-on-dark);
+  background-size: 12px 12px;
+  box-shadow: none;
+  color: var(--on-color);
+}
+.subheader-board .subheader-controls .select:hover:not(:disabled) {
+  background-color: var(--fill-on-dark-hover);
+  background-image: var(--select-chevron-on-dark);
+  background-size: 12px 12px;
 }
 .cal-root .subheader-board .subheader-controls .btn:not(.board-pick-btn),
 .rec-root .subheader-board .subheader-controls .btn:not(.board-pick-btn) {
   background: var(--fill-on-dark);
-  color: #ffffff;
+  color: var(--on-color);
   font-weight: 600;
 }
 .cal-root .subheader-board .subheader-controls .btn:not(.board-pick-btn):hover,
@@ -224,7 +192,7 @@
 }
 .subheader-board .subheader-controls > span,
 .subheader-board .subheader-controls .cal-title {
-  color: #ffffff;
+  color: var(--on-color);
 }
 /* В календаре и «Повторе» под панелью светлый раздел, а не фон доски —
    подкладываем фон доски (зафиксирован по окну — совпадает с шапкой) */
@@ -239,29 +207,36 @@
   background-attachment: fixed;
 }
 /* Светлый фон доски: поля выбора и подписи панели — тёмные */
-.app-shell.bg-light .subheader-board .subheader-controls select,
 .app-shell.bg-light .subheader-board .subheader-controls .input {
   background-color: var(--fill);
   color: var(--text);
+}
+/* Светлый фон доски: список — обычный, как на белом */
+.app-shell.bg-light .subheader-board .subheader-controls .select {
+  background-color: var(--select-bg);
+  background-image: var(--select-chevron), var(--select-gradient);
+  background-size: 12px 12px, 100% 100%;
+  box-shadow: var(--select-shadow);
+  color: var(--text);
+}
+.app-shell.bg-light .subheader-board .subheader-controls .select:hover:not(:disabled) {
+  background-color: var(--select-bg);
+  background-image: var(--select-chevron-hover), var(--select-hover-layer), var(--select-gradient);
+  background-size: 12px 12px, 100% 100%, 100% 100%;
+  box-shadow: var(--select-shadow-hover);
 }
 .app-shell.bg-light .subheader-board .subheader-controls > span,
 .app-shell.bg-light .subheader-board .subheader-controls .cal-title {
   color: var(--text);
 }
-.app-shell.bg-light .subheader-board .member-filter-btn {
-  border-color: rgba(9, 30, 66, 0.2);
-}
-
-/* Телефон: аватарки участников свёрнуты в кнопку фильтра с меню (SubHeader) */
-.subheader .subheader-right .board-filters-btn.subheader-members-mobile {
-  display: none;
-}
+/* Телефон: в календаре и «Повторе» у «Фильтров» только значок — панель узкая */
 @media (max-width: 720px) {
-  .subheader:not(.subheader-compact) .subheader-members {
+  .subheader-filters .board-filters-label {
     display: none;
   }
-  .subheader .subheader-right .board-filters-btn.subheader-members-mobile {
-    display: inline-flex;
+  .subheader .subheader-right .board-filters-btn.subheader-filters {
+    padding: 0 8px;
+    gap: 4px;
   }
 }
 .board-filters-btn.icon-only {
@@ -269,7 +244,7 @@
   gap: 4px;
 }
 .subheader:not(.subheader-board) .board-filters-btn.icon-only.active {
-  background: var(--accent-soft, #e9f2ff);
+  background: var(--accent-soft);
   color: var(--accent);
 }
 

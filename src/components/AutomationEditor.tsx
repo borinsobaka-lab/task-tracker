@@ -8,7 +8,7 @@ import { stageKey } from '../automation'
 import { uid } from '../utils'
 import { IcoArrowRight, IcoCheck, IcoPlus, IcoTrash, IcoX } from '../icons'
 import { BoardAvatar } from './Avatar'
-import { Button, FieldLabel, IconButton, confirmDialog } from '../ui'
+import { Button, FieldLabel, IconButton, confirmDialog, Select } from '../ui'
 
 const DONE_LABEL = '✓ Задача отмечена выполненной'
 
@@ -95,14 +95,14 @@ export function AutomationEditor({
             </div>
 
             <FieldLabel>Перенести в этап</FieldLabel>
-            <select className="input auto-select" value={r.to} onChange={(e) => updateDue({ to: e.target.value })} aria-label="Перенести в этап">
+            <Select className="auto-select" value={r.to} onChange={(e) => updateDue({ to: e.target.value })} aria-label="Перенести в этап">
               {!ownStages.some((c) => c.id === r.to) && <option value="">— выберите —</option>}
               {ownStages.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.title}
                 </option>
               ))}
-            </select>
+            </Select>
 
             <label className="auto-rule-toggle auto-due-time">
               <input type="checkbox" checked={!!r.requireTime} onChange={(e) => updateDue({ requireTime: e.target.checked || undefined })} />
@@ -183,14 +183,14 @@ export function AutomationEditor({
             </div>
 
             <FieldLabel>Где ответственный</FieldLabel>
-            <select className="input auto-select" value={r.assigneeId} onChange={(e) => update(r.id, { assigneeId: e.target.value })} aria-label="Ответственный">
+            <Select className="auto-select" value={r.assigneeId} onChange={(e) => update(r.id, { assigneeId: e.target.value })} aria-label="Ответственный">
               {store.visibleMembers.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
                   {m.id === store.identity?.id ? ' (я)' : ''}
                 </option>
               ))}
-            </select>
+            </Select>
 
             <FieldLabel>Соответствие этапов</FieldLabel>
             <div className="auto-stages">
@@ -203,7 +203,7 @@ export function AutomationEditor({
                 const options = s.from && s.from !== DONE_STAGE && !stageOptions.some((t) => stageKey(t) === stageKey(s.from)) ? [s.from, ...stageOptions] : stageOptions
                 return (
                   <div key={i} className="auto-stage-row">
-                    <select className="input auto-select" value={s.from} onChange={(e) => setStage(i, { from: e.target.value })} aria-label="Этап исходной доски">
+                    <Select className="auto-select" value={s.from} onChange={(e) => setStage(i, { from: e.target.value })} aria-label="Этап исходной доски">
                       {!s.from && <option value="">— выберите —</option>}
                       {options.map((t) => (
                         <option key={t} value={t}>
@@ -211,16 +211,16 @@ export function AutomationEditor({
                         </option>
                       ))}
                       <option value={DONE_STAGE}>{DONE_LABEL}</option>
-                    </select>
+                    </Select>
                     <span className="auto-arrow" aria-hidden><IcoArrowRight size={16} /></span>
-                    <select className="input auto-select" value={s.to} onChange={(e) => setStage(i, { to: e.target.value })} aria-label="Этап этой доски">
+                    <Select className="auto-select" value={s.to} onChange={(e) => setStage(i, { to: e.target.value })} aria-label="Этап этой доски">
                       {!ownStages.some((c) => c.id === s.to) && <option value="">— выберите —</option>}
                       {ownStages.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.title}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <IconButton icon={IcoX} size={16} label="Убрать соответствие" onClick={() => update(r.id, { stages: r.stages.filter((_, k) => k !== i) })} />
                   </div>
                 )
@@ -249,23 +249,23 @@ export function AutomationEditor({
                 const options = s.to && !stageOptions.some((t) => stageKey(t) === stageKey(s.to)) ? [s.to, ...stageOptions] : stageOptions
                 return (
                   <div key={i} className="auto-stage-row">
-                    <select className="input auto-select" value={s.from} onChange={(e) => setBack(i, { from: e.target.value })} aria-label="Этап зеркала">
+                    <Select className="auto-select" value={s.from} onChange={(e) => setBack(i, { from: e.target.value })} aria-label="Этап зеркала">
                       {!ownStages.some((c) => c.id === s.from) && <option value="">— выберите —</option>}
                       {ownStages.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.title}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <span className="auto-arrow" aria-hidden><IcoArrowRight size={16} /></span>
-                    <select className="input auto-select" value={s.to} onChange={(e) => setBack(i, { to: e.target.value })} aria-label="Этап задачи на исходной доске">
+                    <Select className="auto-select" value={s.to} onChange={(e) => setBack(i, { to: e.target.value })} aria-label="Этап задачи на исходной доске">
                       {!s.to && <option value="">— выберите —</option>}
                       {options.map((t) => (
                         <option key={t} value={t}>
                           {t}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <IconButton icon={IcoX} size={16} label="Убрать обратное соответствие" onClick={() => update(r.id, { back: back.filter((_, k) => k !== i) })} />
                   </div>
                 )
@@ -286,15 +286,15 @@ export function AutomationEditor({
             </p>
 
             <FieldLabel>Если задача больше не подходит</FieldLabel>
-            <select
-              className="input auto-select"
+            <Select
+              className="auto-select"
               value={r.onUnmatch}
               onChange={(e) => update(r.id, { onUnmatch: e.target.value as AutomationRule['onUnmatch'] })}
               aria-label="Если задача больше не подходит"
             >
               <option value="remove">Убрать зеркало с доски</option>
               <option value="keep">Оставить зеркало, где лежит</option>
-            </select>
+            </Select>
             <p className="muted board-editor-hint">Не подходит — сняли ответственного или задача ушла в этап без соответствия.</p>
           </section>
         )

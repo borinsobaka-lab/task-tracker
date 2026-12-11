@@ -45,7 +45,7 @@
   display: flex;
   align-items: center;
   padding: 0 12px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-soft);
 }
@@ -56,7 +56,7 @@
 }
 .gantt-month {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   color: var(--text-soft);
   display: flex;
@@ -79,7 +79,7 @@
   justify-content: center;
   padding: 3px 0;
   border-left: 1px solid var(--border);
-  background: #fff;
+  background: var(--surface);
 }
 .gantt-day-wd {
   color: var(--text-faint);
@@ -90,7 +90,7 @@
 .gantt-day-num {
   color: var(--text);
   font-weight: 600;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.3;
 }
 .gantt-day.weekend {
@@ -98,7 +98,7 @@
 }
 .gantt-day.today .gantt-day-num {
   background: var(--danger);
-  color: #fff;
+  color: var(--on-color);
   border-radius: 50%;
   width: 20px;
   height: 20px;
@@ -122,7 +122,7 @@
   height: 40px;
 }
 .gantt-task-title {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -149,8 +149,8 @@
   background-color: var(--bg);
   background-image: repeating-linear-gradient(
     to right,
-    #d5dad2 0,
-    #d5dad2 1px,
+    var(--grid-line) 0,
+    var(--grid-line) 1px,
     transparent 1px,
     transparent var(--gantt-day-w)
   );
@@ -180,9 +180,9 @@
   top: 8px;
   height: 24px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-btn);
   cursor: grab;
-  color: #fff;
+  color: var(--on-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -207,7 +207,7 @@
 }
 /* Встреча — чёрная, подпись белая */
 .gantt-bar.meeting {
-  color: #ffffff;
+  color: var(--on-color);
 }
 /* Готовая задача — зелёная со штриховкой поверх, чтобы точно читалась как выполненная */
 .gantt-bar.done {
@@ -236,7 +236,7 @@
   outline-offset: 1px;
 }
 .gantt-bar-label {
-  font-size: 10px;
+  font-size: var(--fs-micro);
   font-weight: 600;
   white-space: nowrap;
   padding: 0 4px;
@@ -247,7 +247,7 @@
   position: absolute;
   top: 0;
   line-height: 40px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
@@ -292,11 +292,11 @@
 }
 .gantt-conn {
   fill: none;
-  stroke: #f59e0b;
+  stroke: var(--amber);
   stroke-width: 1.6;
 }
 .gantt-conn.done {
-  stroke: #16a34a;
+  stroke: var(--ok);
   stroke-dasharray: 4 3;
 }
 /* Широкая невидимая дорожка для наведения/клика по связи (верхний слой) */
@@ -329,7 +329,7 @@
   pointer-events: auto;
 }
 .gantt-conn-x circle {
-  fill: #fff;
+  fill: var(--on-color);
   stroke: var(--danger);
   stroke-width: 1.5;
 }
@@ -359,8 +359,4 @@
   right: 0;
 }
 
-.gantt-empty {
-  padding: 40px 20px;
-  text-align: center;
-  font-size: 14px;
-}
+

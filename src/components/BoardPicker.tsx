@@ -11,7 +11,7 @@ import { imageFileToIcon } from '../utils'
 import { AUTO_ARCHIVE_DAYS } from '../merge'
 import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoMirror, IcoNone, IcoPlus, IcoMenu, IcoX, IcoZap } from '../icons'
 import { Avatar, BoardAvatar, BoardInitial } from './Avatar'
-import { Button, IconButton, Modal, ModalActions, ModalHeader, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, alertDialog, confirmDialog } from '../ui'
+import { Button, IconButton, Modal, ModalActions, Tabs, ModalHeader, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, alertDialog, confirmDialog, Select } from '../ui'
 
 /** value — id открытой доски */
 export function BoardPicker({ value, onChange }: { value: string; onChange: (sel: string) => void }) {
@@ -148,14 +148,16 @@ export function BoardEditor({
     <Modal onClose={onClose} className="dialog board-editor" label={board ? 'Настройки доски' : 'Новая доска'}>
         <ModalHeader title={board ? 'Настройки доски' : 'Новая доска'} onClose={onClose} />
         {board && (
-          <div className="board-editor-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={tab === 'main'} className={'board-editor-tab' + (tab === 'main' ? ' on' : '')} onClick={() => setTab('main')}>
-              Основное
-            </button>
-            <button type="button" role="tab" aria-selected={tab === 'auto'} className={'board-editor-tab' + (tab === 'auto' ? ' on' : '')} onClick={() => setTab('auto')}>
-              <IcoZap size={15} /> Автоматизация{automations.length + dueRules.length ? ` · ${automations.length + dueRules.length}` : ''}
-            </button>
-          </div>
+          <Tabs
+            className="board-editor-tabs"
+            label="Разделы настроек доски"
+            value={tab}
+            onChange={setTab}
+            items={[
+              { value: 'main', label: 'Основное' },
+              { value: 'auto', icon: <IcoZap size={15} />, label: `Автоматизация${automations.length + dueRules.length ? ` · ${automations.length + dueRules.length}` : ''}` },
+            ]}
+          />
         )}
         {tab === 'auto' && board ? (
           <AutomationEditor board={board} rules={automations} onChange={setAutomations} dueRules={dueRules} onDueChange={setDueRules} />
@@ -254,13 +256,13 @@ export function BoardEditor({
               Архив выполненных
             </label>
             <div className="board-editor-archive">
-              <select id="board-archive-days" value={archiveDays} onChange={(e) => setArchiveDays(Number(e.target.value))}>
+              <Select id="board-archive-days" value={archiveDays} onChange={(e) => setArchiveDays(Number(e.target.value))}>
                 <option value={7}>Через 7 дней в «Готово»</option>
                 <option value={14}>Через 14 дней в «Готово»</option>
                 <option value={30}>Через 30 дней в «Готово»</option>
                 <option value={90}>Через 90 дней в «Готово»</option>
                 <option value={0}>Не убирать в архив</option>
-              </select>
+              </Select>
               <span className="muted board-editor-hint" style={{ margin: 0 }}>Архив — кнопка-коробка на панели доски.</span>
             </div>
           </>

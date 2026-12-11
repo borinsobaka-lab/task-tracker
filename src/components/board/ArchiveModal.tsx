@@ -8,7 +8,7 @@ import type { Card, ID } from '../../types'
 import { TRASH_TTL_MS } from '../../merge'
 import { cardMatchesQuery, fmtDayMonth } from '../../utils'
 import { IcoArchive, IcoRestore, IcoSearch, IcoTrash } from '../../icons'
-import { Button, IconButton, Modal, ModalHeader, confirmDialog } from '../../ui'
+import { Button, IconButton, Modal, ModalHeader, Tabs, confirmDialog } from '../../ui'
 
 type Tab = 'archive' | 'trash'
 
@@ -62,14 +62,16 @@ export function ArchiveModal({
   return (
     <Modal onClose={onClose} className="dialog archive-modal" label="Архив и корзина">
       <ModalHeader title="Архив и корзина" onClose={onClose} />
-      <div className="board-editor-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'archive'} className={'board-editor-tab' + (tab === 'archive' ? ' on' : '')} onClick={() => setTab('archive')}>
-          <IcoArchive size={15} /> Архив{countOf(archived) ? ` · ${countOf(archived)}` : ''}
-        </button>
-        <button type="button" role="tab" aria-selected={tab === 'trash'} className={'board-editor-tab' + (tab === 'trash' ? ' on' : '')} onClick={() => setTab('trash')}>
-          <IcoTrash size={15} /> Корзина{countOf(trashed) ? ` · ${countOf(trashed)}` : ''}
-        </button>
-      </div>
+      <Tabs
+        className="board-editor-tabs"
+        label="Архив и корзина"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: 'archive', icon: <IcoArchive size={15} />, label: `Архив${countOf(archived) ? ` · ${countOf(archived)}` : ''}` },
+          { value: 'trash', icon: <IcoTrash size={15} />, label: `Корзина${countOf(trashed) ? ` · ${countOf(trashed)}` : ''}` },
+        ]}
+      />
 
       <div className="archive-tools">
         <label className="archive-search">
