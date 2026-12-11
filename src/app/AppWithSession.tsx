@@ -8,6 +8,7 @@ import { LocalAdapter } from '../storage/local'
 import { DEFAULT_DATA_REPO, getDataRepoConfig } from '../config'
 import { CommentsSeenProvider } from '../components/commentsSeen'
 import { TimelinePublisher } from './TimelinePublisher'
+import { IconSlimmer } from './IconSlimmer'
 import { Shell } from './Shell'
 import { reportSyncSourceToNative } from '../nativeBridge'
 
@@ -38,6 +39,7 @@ export function AppWithSession({
   return (
     <BoardProvider adapter={adapter}>
       {adapterKind === 'github' && token && <TimelinePublisher token={token} apiBase={apiBase} />}
+      {adapterKind === 'github' && <IconSlimmer />}
       <CommentsSeenProvider>
         <Shell onLogout={onLogout} />
       </CommentsSeenProvider>
