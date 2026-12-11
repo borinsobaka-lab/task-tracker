@@ -53,10 +53,25 @@ export function FocusRunner({ baseTitle }: { baseTitle: string }) {
     }
     tick()
     const t = setInterval(tick, 1000)
+    // Фоновую вкладку браузер «усыпляет»: её таймеры срабатывают раз в минуту, и
+    // время в заголовке вкладки застывало бы. Таймер в отдельном потоке не
+    // усыпляется — он и будит счёт каждую секунду.
+    let worker: Worker | null = null
+    try {
+      const src = URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},1000)'], { type: 'text/javascript' }))
+      worker = new Worker(src)
+      URL.revokeObjectURL(src)
+      worker.onmessage = () => {
+        if (document.visibilityState !== 'visible') tick()
+      }
+    } catch {
+      /* нет фоновых потоков — остаётся обычный таймер */
+    }
     const unsub = subscribeFocus(tick)
     document.addEventListener('visibilitychange', tick)
     return () => {
       clearInterval(t)
+      worker?.terminate()
       unsub()
       document.removeEventListener('visibilitychange', tick)
     }
