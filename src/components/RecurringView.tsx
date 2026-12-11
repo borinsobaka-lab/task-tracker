@@ -71,8 +71,10 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
         memberFilter={memberFilter}
         onMemberFilterChange={onMemberFilterChange}
       >
-        <Button variant="primary" size="sm" onClick={() => setEditing('new')}>
-          + Регулярная задача
+        <Button variant="primary" size="sm" onClick={() => setEditing('new')} title="Новая регулярная задача">
+          {/* На телефоне короче — иначе панель не помещается в ширину экрана */}
+          <span className="label-wide">+ Регулярная задача</span>
+          <span className="label-narrow">+ Добавить</span>
         </Button>
         <select
           className="cal-view-select"
@@ -94,7 +96,12 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
           <div className="rec-empty muted">
             {emptyByFilter
               ? 'Нет регулярных задач с выбранным повторением.'
-              : 'Пока нет регулярных задач. Нажмите «+ Регулярная задача».'}
+              : (
+                <>
+                  Пока нет регулярных задач. Нажмите «<span className="label-wide">+ Регулярная задача</span>
+                  <span className="label-narrow">+ Добавить</span>».
+                </>
+              )}
           </div>
         )}
 

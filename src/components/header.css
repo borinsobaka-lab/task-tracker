@@ -543,3 +543,66 @@
     margin-left: 0;
   }
 }
+
+/* ---------- Фильтр по доскам на телефоне: кнопка с меню вместо ряда логотипов ---------- */
+.board-filter-menu-btn {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 8px 0 10px;
+  border: none;
+  border-radius: var(--radius-btn);
+  background: var(--hdr-fill, rgba(255, 255, 255, 0.14));
+  color: var(--hdr-fg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.board-filter-menu-btn.active {
+  padding-left: 5px;
+}
+.board-filter-menu-logos {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.board-filter-menu-logo {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.board-filter-menu-logo .project-tab-icon,
+.board-filter-menu-logo .project-tab-ph {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.board-filter-menu-more {
+  margin-left: 4px;
+  font-size: 12px;
+}
+/* Меню лежит в тёмной шапке, но само светлое */
+.app-header .board-filter-menu-pop {
+  color: var(--text);
+}
+.app-header .board-filter-menu-pop .project-tab-ph {
+  background: var(--border);
+  color: var(--text-soft);
+}
+
+@media (max-width: 720px) {
+  .app-header .project-tabs {
+    display: none;
+  }
+  .board-filter-menu-btn {
+    display: inline-flex;
+    order: 1;
+    margin-left: auto;
+  }
+  .app-header:not(:has(.board-filter-menu-btn)) .header-right {
+    margin-left: auto;
+  }
+}

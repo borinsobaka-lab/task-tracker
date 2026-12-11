@@ -450,3 +450,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Узкий экран: переключатель не уходит за край — подпись переносится */
+.notif-panel-title {
+  flex-shrink: 0;
+}
+.notif-unread-only {
+  min-width: 0;
+}
+@media (max-width: 380px) {
+  .notif-panel-head {
+    gap: 8px;
+    padding: 14px 12px 10px 16px;
+  }
+  .notif-panel-title {
+    font-size: 18px;
+  }
+  .notif-unread-only {
+    gap: 6px;
+    font-size: 12px;
+  }
+}
