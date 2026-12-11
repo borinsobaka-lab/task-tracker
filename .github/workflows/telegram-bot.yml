@@ -1,0 +1,106 @@
+name: Telegram-бот (Cloudflare Worker)
+
+# Разворачивает integrations/telegram-bot на Cloudflare, кладёт секреты
+# и регистрирует вебхук в Telegram. Пока не заданы секреты — ничего не делает.
+#
+# Секреты репозитория (Settings → Secrets and variables → Actions → Secrets):
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID — уже есть (их же использует вход по почте)
+#   TELEGRAM_BOT_TOKEN — токен бота от @BotFather
+#   ANTHROPIC_API_KEY  — ключ API Anthropic (platform.claude.com → API Keys)
+#   MCP_TOKEN          — личный токен трекера: <адрес воркера входа>/oauth/personal-token
+#   ALLOWED_USER_ID    — необязательно сразу: ваш Telegram id (бот сам подскажет его
+#                        в ответ на первое сообщение, пока секрет не задан)
+# MCP_URL берётся из app-config/auth-api.json (адрес воркера входа + /mcp),
+# TELEGRAM_WEBHOOK_SECRET генерируется при каждом развёртывании.
+
+on:
+  push:
+    branches:
+      - main
+      - claude/task-tracker-service-lpv708
+    paths:
+      - 'integrations/telegram-bot/**'
+      - '.github/workflows/telegram-bot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-bot
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/telegram-bot
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      MCP_TOKEN: ${{ secrets.MCP_TOKEN }}
+      ALLOWED_USER_ID: ${{ secrets.ALLOWED_USER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Зависимости, проверка типов и тесты
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+
+      - name: Проверка секретов
+        id: check
+        run: |
+          missing=""
+          for v in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID TELEGRAM_BOT_TOKEN ANTHROPIC_API_KEY MCP_TOKEN; do
+            [ -z "${!v}" ] && missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Telegram-бот не развёрнут: не заданы секреты:$missing"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Адрес MCP
+        if: steps.check.outputs.ready == 'true'
+        id: mcp
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(gh api "repos/${{ github.repository }}/contents/auth-api.json?ref=app-config" --jq .content | base64 -d | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).url||""))')
+          [ -n "$base" ] || { echo "Нет адреса воркера входа (app-config/auth-api.json)"; exit 1; }
+          echo "url=${base%/}/mcp" >> "$GITHUB_OUTPUT"
+          echo "::notice::Личный токен для MCP_TOKEN: ${base%/}/oauth/personal-token"
+
+      - name: Развёртывание и вебхук
+        if: steps.check.outputs.ready == 'true'
+        env:
+          MCP_URL: ${{ steps.mcp.outputs.url }}
+        run: |
+          npx wrangler deploy | tee deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          [ -n "$url" ] || { echo "Не нашёл адрес воркера в выводе"; exit 1; }
+          export TELEGRAM_WEBHOOK_SECRET=$(openssl rand -hex 32)
+          node -e 'const e=process.env,s={TELEGRAM_BOT_TOKEN:e.TELEGRAM_BOT_TOKEN,TELEGRAM_WEBHOOK_SECRET:e.TELEGRAM_WEBHOOK_SECRET,ANTHROPIC_API_KEY:e.ANTHROPIC_API_KEY,MCP_URL:e.MCP_URL,MCP_TOKEN:e.MCP_TOKEN};if(e.ALLOWED_USER_ID)s.ALLOWED_USER_ID=e.ALLOWED_USER_ID.trim();console.log(JSON.stringify(s))' > secrets.json
+          npx wrangler secret bulk secrets.json
+          rm secrets.json
+          sleep 5
+          curl -fsS "$url/" && echo
+          curl -fsS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
+            --data-urlencode "url=$url/telegram/webhook" \
+            --data-urlencode "secret_token=$TELEGRAM_WEBHOOK_SECRET" \
+            --data-urlencode 'allowed_updates=["message"]' \
+            -d max_connections=10 | grep -q '"ok":true' || { echo "setWebhook не удался"; exit 1; }
+          curl -fsS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setMyCommands" \
+            --data-urlencode 'commands=[{"command":"new","description":"Начать разговор заново"},{"command":"help","description":"Что умеет бот"}]' > /dev/null || true
+          echo "::notice::Бот развёрнут: $url (вебхук зарегистрирован)"
+          [ -n "$ALLOWED_USER_ID" ] || echo "::warning::ALLOWED_USER_ID не задан — напишите боту, он пришлёт ваш id; добавьте его в секреты и перезапустите workflow"
