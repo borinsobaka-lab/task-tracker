@@ -92,6 +92,16 @@ export async function deleteDataFile(env: Env, path: string): Promise<void> {
   }
 }
 
+/** Новые комментарии участника в этой правке написал ассистент — помечаем */
+function markNewComments(prev: BoardData, draft: BoardData, memberId: ID): void {
+  for (const [id, card] of Object.entries(draft.cards)) {
+    const before = prev.cards[id]
+    if (!card.comments?.length || card.comments === before?.comments) continue
+    const had = new Set((before?.comments ?? []).map((c) => c.id))
+    for (const c of card.comments) if (!had.has(c.id) && c.authorId === memberId) c.via = 'claude'
+  }
+}
+
 /** Движок одного запроса: данные в памяти, правки копятся и пишутся одним коммитом */
 export class HeadlessEngine {
   changed = false
@@ -107,6 +117,7 @@ export class HeadlessEngine {
     const prev = this.data
     const next = produce(prev, (draft) => {
       mutator(draft)
+      markNewComments(prev, draft, this.identityId)
       applyDueRules(draft, prev)
       applyAutomations(draft)
     })
@@ -115,8 +126,9 @@ export class HeadlessEngine {
     this.data = produce(next, (draft) => {
       draft.updatedAt = ts
       if (!opts.quiet) {
-        recordNotifications(prev, next, draft, this.identityId, ts)
-        recordHistory(prev, next, draft, this.identityId, ts)
+        // Действия ассистента в истории и уведомлениях — от имени Claude
+        recordNotifications(prev, next, draft, this.identityId, ts, 'claude')
+        recordHistory(prev, next, draft, this.identityId, ts, 'claude')
       }
     })
     this.changed = true

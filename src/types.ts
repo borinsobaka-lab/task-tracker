@@ -47,6 +47,10 @@ export interface Attachment {
   h?: number
 }
 
+/** Кто сделал действие за участника: 'claude' — ИИ-ассистент через MCP
+ *  (actorId/authorId — участник, от имени которого он работает) */
+export type Via = 'claude'
+
 /** Комментарий к задаче. HTML из редактора (санитизируется при выводе). */
 export interface Comment {
   id: ID
@@ -62,6 +66,8 @@ export interface Comment {
   updatedAt: string
   /** Проставляется, если комментарий редактировали после создания. */
   editedAt?: string
+  /** Написал ИИ-ассистент от имени автора */
+  via?: Via
   /** Ответ на комментарий: на чей и кусок его текста */
   replyTo?: { id: ID; authorId?: ID; authorName: string; excerpt: string }
   /** Надгробие для синхронизации удалений. */
@@ -95,6 +101,8 @@ export interface CardEvent {
   memberId?: ID
   /** Подробность: «Запланировано → Нужно сделать», новый срок, имя файла… */
   text?: string
+  /** Сделал ИИ-ассистент от имени actorId */
+  via?: Via
   at: string
 }
 
@@ -358,6 +366,8 @@ export interface AppNotification {
   kind: NotifKind
   /** Кто сделал изменение */
   actorId?: ID
+  /** Сделал ИИ-ассистент от имени actorId */
+  via?: Via
   recipientIds: ID[]
   /** Подробность: «В работе → Готово», текст комментария и т.п. */
   text?: string
