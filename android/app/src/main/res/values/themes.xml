@@ -4,5 +4,7 @@
         <!-- Строка состояния — в цвет тёмной шапки приложения, значки на ней светлые -->
         <item name="android:statusBarColor">#000000</item>
         <item name="android:windowLightStatusBar">false</item>
+        <!-- Полоса жестов внизу — белая, как нижнее меню (тёмная полоса-«черта» — с Android 8.1, values-v27) -->
+        <item name="android:navigationBarColor">#FFFFFF</item>
     </style>
 </resources>
