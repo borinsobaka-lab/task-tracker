@@ -805,25 +805,32 @@
 /* ---------- Редактор описания ---------- */
 
 .rte {
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius);
   background: var(--surface);
-  transition: border-color 0.12s, box-shadow 0.12s;
+  transition:
+    border-color var(--dur-hover) ease,
+    box-shadow var(--dur-hover) ease;
+}
+.rte:hover:not(:focus-within) {
+  border-color: var(--field-border-hover);
 }
 .rte:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-color: var(--field-focus-border);
+  box-shadow: var(--field-focus-ring);
 }
 
 /* Описание в окне задачи: панель форматирования — только пока его редактируют,
    в покое текст читается без лишнего ряда кнопок. Появляется сразу, а прячется
    через 300 мс: иначе при клике по кнопке ниже описание теряло фокус уже на
    нажатии, всё сдвигалось вверх и клик попадал мимо. */
-.cm-desc .rte > .rte-toolbar {
+.cm-desc .rte > .rte-toolbar,
+.rec-editor .rte > .rte-toolbar {
   max-height: 120px;
   transition: max-height 0s, padding 0s, border-width 0s;
 }
-.cm-desc .rte:not(:focus-within) > .rte-toolbar {
+.cm-desc .rte:not(:focus-within) > .rte-toolbar,
+.rec-editor .rte:not(:focus-within) > .rte-toolbar {
   max-height: 0;
   padding-top: 0;
   padding-bottom: 0;
