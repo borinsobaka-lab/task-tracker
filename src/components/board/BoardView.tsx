@@ -2,9 +2,10 @@
 // Колонки — этапы открытой доски: их можно добавлять, переименовывать,
 // переставлять и удалять. Перетаскивание карточек — useBoardDnd.
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { DndContext, DragOverlay, MeasuringStrategy } from '@dnd-kit/core'
-import { useBoard } from '../../store'
+import { useBoard, useViewActive } from '../../store'
+import { useHotkeys } from '../../hotkeys'
 import type { Card } from '../../types'
 import type { ViewProps } from '../../viewProps'
 import { SubHeader } from '../SubHeader'
@@ -15,6 +16,9 @@ import { CardContent, cardClassName, cardInfo } from './BoardCard'
 import { useCommentsSeen } from '../commentsSeen'
 import { AddColumn } from './Composers'
 import { useBoardDnd } from './useBoardDnd'
+import { ArchiveModal } from './ArchiveModal'
+import { IcoArchive } from '../../icons'
+import { IconButton } from '../../ui'
 import './board.css'
 
 const MEASURING = { droppable: { strategy: MeasuringStrategy.Always } }
@@ -31,6 +35,12 @@ export function BoardView({
   const boardId = boardSel
   const columns = store.columnsOf(boardId)
   const { seenAt } = useCommentsSeen()
+  const [archiveOpen, setArchiveOpen] = useState(false)
+  // Горячие клавиши доски: A — архив и корзина, F — фильтры
+  useHotkeys(useViewActive(), {
+    KeyA: boardId ? () => setArchiveOpen(true) : undefined,
+    KeyF: () => document.querySelector<HTMLElement>('.subheader-board .board-filters-btn')?.click(),
+  })
   // Участники — тот же массив, пока они не менялись (карточки мемоизированы по нему)
   const membersList = store.members
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -64,7 +74,9 @@ export function BoardView({
         }
       >
         <BoardPicker value={boardId} onChange={onBoardSelChange} />
+        {boardId && <IconButton icon={IcoArchive} label="Архив и корзина (A)" className="board-archive-btn" onClick={() => setArchiveOpen(true)} />}
       </SubHeader>
+      {archiveOpen && <ArchiveModal boardId={boardId} onOpenCard={onOpenCard} onClose={() => setArchiveOpen(false)} />}
       <DndContext measuring={MEASURING} {...dndProps}>
         <div className="board">
           {columns.map((col, i) => (
@@ -78,6 +90,7 @@ export function BoardView({
               onOpenCard={onOpenCard}
               index={i}
               total={columns.length}
+              onOpenArchive={() => setArchiveOpen(true)}
             />
           ))}
           {boardId && <AddColumn boardId={boardId} />}

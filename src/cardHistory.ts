@@ -37,14 +37,17 @@ export function recordHistory(prev: BoardData, next: BoardData, draft: BoardData
     const events: Omit<CardEvent, 'id' | 'at'>[] = []
     const add = (kind: CardEventKind, extra: Partial<CardEvent> = {}) => events.push({ kind, ...(actorId ? { actorId } : {}), ...(via ? { via } : {}), ...extra })
 
-    if (!p || p.deleted) {
+    if (p?.deleted && p.trashedAt) {
+      add('restored')
+    } else if (!p || p.deleted) {
       // Экземпляры повторяющихся задач создаются автоматически — без истории
       if (!n.seriesId) add('created', { text: colTitle(next, n.columnId) })
     } else {
       if (n.seriesId && p.columnId === n.columnId && !!p.done === !!n.done) continue // авто-синхронизация серии
       if (p.boardId !== n.boardId) add('board', { text: `${boardName(prev, p.boardId)} → ${boardName(next, n.boardId)}` })
-      else if (p.columnId !== n.columnId) add('stage', { text: `${colTitle(prev, p.columnId)} → ${colTitle(next, n.columnId)}` })
+      else if (p.columnId !== n.columnId && !p.archivedAt) add('stage', { text: `${colTitle(prev, p.columnId)} → ${colTitle(next, n.columnId)}` })
       if (!!p.done !== !!n.done) add(n.done ? 'done' : 'undone')
+      if (!!p.archivedAt !== !!n.archivedAt) add(n.archivedAt ? 'archived' : 'unarchived')
       // Ассистент не «присоединяется» сам — он добавляет участника
       const self = (m: ID) => m === actorId && !via
       for (const m of n.assigneeIds) if (!p.assigneeIds.includes(m)) add(self(m) ? 'joined' : 'assigned', { memberId: m })

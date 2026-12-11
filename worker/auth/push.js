@@ -125,7 +125,7 @@ async function sendPush(env, sub, message) {
 }
 
 /** cache — подписки участников в пределах одного запуска cron (несколько уведомлений одному участнику — одно чтение KV) */
-async function pushToMember(env, memberId, message, cache) {
+export async function pushToMember(env, memberId, message, cache) {
   let subs = cache.get(memberId)
   if (!subs) {
     subs = JSON.parse((await env.AUTH_KV.get(`subs:${memberId}`)) || '[]')
@@ -191,7 +191,7 @@ function startMs(env, date, time) {
 function upcoming(env, data, now) {
   const out = []
   for (const c of Object.values(data.cards || {})) {
-    if (c.deleted || c.done || c.kind === 'block' || !c.date || !c.start || !c.assigneeIds?.length) continue
+    if (c.deleted || c.archivedAt || c.done || c.kind === 'block' || !c.date || !c.start || !c.assigneeIds?.length) continue
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date) || !/^\d{1,2}:\d{2}$/.test(c.start)) continue
     const at = startMs(env, c.date, c.start)
     if (at < now - 60000 || at > now + 26 * 3600 * 1000) continue

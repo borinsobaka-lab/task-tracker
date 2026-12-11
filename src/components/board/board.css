@@ -1014,3 +1014,159 @@
     opacity: 1;
   }
 }
+
+/* ---------- Окно «Архив и корзина» ---------- */
+.archive-modal {
+  width: min(640px, 100%);
+  display: flex;
+  flex-direction: column;
+  max-height: min(720px, calc(100dvh - 40px));
+}
+.archive-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.archive-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-soft);
+  background: var(--surface);
+}
+.archive-search:focus-within {
+  border-color: var(--accent);
+}
+.archive-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font: inherit;
+  color: var(--text);
+}
+.archive-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.archive-hint {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.archive-list {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+  margin: 0 -8px;
+  padding: 0 8px;
+}
+.archive-empty {
+  padding: 32px 0;
+  text-align: center;
+}
+.archive-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.archive-row:last-child {
+  border-bottom: none;
+}
+.archive-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.archive-row-main.static {
+  cursor: default;
+}
+button.archive-row-main:hover {
+  background: var(--surface-hover, rgba(9, 30, 66, 0.06));
+}
+.archive-row-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.archive-row-sub {
+  font-size: 12px;
+  color: var(--text-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.archive-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+}
+.subheader-board .board-archive-btn {
+  order: 1;
+}
+/* Плашка в окне задачи: «В архиве» */
+.cm-archived {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: #fff7d6;
+  color: #533f04;
+  font-size: 14px;
+}
+.cm-archived span {
+  flex: 1;
+}
+.board-editor-archive {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.board-editor-archive select {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font: inherit;
+  color: var(--text);
+}
+/* Узкий телефон: кнопка архива должна помещаться в полосу доски */
+@media (max-width: 400px) {
+  .subheader.subheader-board {
+    padding-left: 6px;
+    padding-right: 6px;
+    gap: 4px;
+  }
+  .subheader-board .subheader-controls,
+  .subheader-board .subheader-right {
+    gap: 4px;
+  }
+}

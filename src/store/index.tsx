@@ -8,6 +8,7 @@ import type { SyncStatus, StoreSnapshot } from './syncEngine'
 import type { BoardItem, BoardStore } from './types'
 import type { StorageAdapter } from '../storage/adapter'
 import { makeScope } from './context'
+import { inTrash } from '../merge'
 import { membersActions } from './membersActions'
 import { boardsActions } from './boardsActions'
 import { columnsActions } from './columnsActions'
@@ -155,7 +156,7 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
         const mirror = data.mirrors?.[id]
         if (mirror) {
           const card = data.cards[mirror.cardId]
-          if (!mirror.deleted && card && !card.deleted) items.push({ id, card, mirror })
+          if (!mirror.deleted && card && !card.deleted && !card.archivedAt) items.push({ id, card, mirror })
         } else {
           const card = getCard(id)
           if (card) items.push({ id, card })
@@ -163,8 +164,16 @@ function buildStore(engine: SyncEngine, snap: StoreSnapshot): BoardStore {
       }
       return items
     },
-    liveCards: () => Object.values(data.cards).filter((c) => !c.deleted && cardVisible(c)),
-    allLiveCards: () => Object.values(data.cards).filter((c) => !c.deleted),
+    liveCards: () => Object.values(data.cards).filter((c) => !c.deleted && !c.archivedAt && cardVisible(c)),
+    allLiveCards: () => Object.values(data.cards).filter((c) => !c.deleted && !c.archivedAt),
+    archivedCards: () =>
+      Object.values(data.cards)
+        .filter((c) => !c.deleted && !!c.archivedAt && cardVisible(c))
+        .sort((a, b) => b.archivedAt!.localeCompare(a.archivedAt!)),
+    trashedCards: () =>
+      Object.values(data.cards)
+        .filter((c) => inTrash(c) && cardVisible(c))
+        .sort((a, b) => b.trashedAt!.localeCompare(a.trashedAt!)),
     identity,
     setIdentity: (id) => engine.setIdentity(id),
     flush: () => engine.flush(),

@@ -5,7 +5,8 @@ import { startTransition, useEffect, useRef, useState } from 'react'
 import { KeepAlive, useMaybeBoard, useSyncMeta } from '../store'
 import type { BoardStore } from '../store'
 import { getBoardSel, getNotifyOn, getSavedView, OWNER_PASSWORD, setBoardSel, setSavedView } from '../config'
-import { Header, BottomNav, viewLabel } from '../components/Header'
+import { Header, BottomNav, HotkeysModal, viewLabel } from '../components/Header'
+import { applyKbdHints, useHotkeys } from '../hotkeys'
 import { boardBackgroundOf } from '../boardBackgrounds'
 import { setFavicon } from './favicon'
 import { Confetti } from '../components/Confetti'
@@ -42,6 +43,7 @@ function useShellEffects(store: BoardStore | null, view: ViewKind) {
     if (store?.fresh && !toppedUp.current) {
       toppedUp.current = true
       store.topUpMeetings()
+      store.autoArchive() // выполненные, залежавшиеся в «Готово», — в архив
     }
   }, [store])
 
@@ -92,6 +94,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   const [boardSel, changeBoardSel] = useSaved<string>(getBoardSel, setBoardSel)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [quickAddOpen, setQuickAddOpen] = useState(false)
+  const [hotkeysOpen, setHotkeysOpen] = useState(false)
   // Окно выбора доски: 'center' — повторным нажатием на «Доску», 'docked' — над панелью разделов
   const [switcherOpen, setSwitcherOpen] = useState<false | 'center' | 'docked'>(false)
   // «+» в разделе «Заметки» создаёт заметку (функцию кладёт NotesView)
@@ -141,6 +144,20 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
     document.title = `${head} | Задачи`
   }, [view, boardName])
 
+  // Горячие клавиши (десктоп): работают после входа, когда не открыто окно и курсор не в поле
+  const keys = useRef<Record<string, () => void>>({})
+  useHotkeys(!!store?.identity, {
+    Slash: () => keys.current.search?.(),
+    KeyN: () => keys.current.create?.(),
+    Digit1: () => keys.current.view1?.(),
+    Digit2: () => keys.current.view2?.(),
+    Digit3: () => keys.current.view3?.(),
+    Digit4: () => keys.current.view4?.(),
+    KeyB: () => setSwitcherOpen('center'),
+    'Shift+Slash': () => setHotkeysOpen(true),
+  })
+  useEffect(applyKbdHints, [])
+
   if (!store) {
     if (status !== 'error') return <BootScreen text="Загружаем задачи…" />
     return (
@@ -186,6 +203,21 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   // Черновик с пустым заголовком (курсор сразу в поле)
   const createDraft: ViewProps['onCreateDraft'] = (schedule) => void cards.createDraft(newTaskBoard, { schedule })
 
+  const openNote = (id: string) => {
+    setNoteRequest((r) => ({ id, seq: (r?.seq ?? 0) + 1 }))
+    startTransition(() => setView('notes'))
+  }
+  const onCreate = () => (view === 'notes' ? composeNoteRef.current?.() : createDraft())
+  keys.current = {
+    // «/» — в поле поиска раздела (в «Заметках» у них свой поиск)
+    search: () => document.querySelector<HTMLInputElement>(view === 'notes' ? '.notes-search-input' : '.header-search-input')?.focus(),
+    create: onCreate,
+    view1: () => startTransition(() => setView('board')),
+    view2: () => startTransition(() => setView('calendar')),
+    view3: () => startTransition(() => setView('notes')),
+    view4: () => startTransition(() => setView('recurring')),
+  }
+
   const shared: ViewProps = {
     memberFilter: filters.memberFilter,
     onMemberFilterChange: filters.setMemberFilter,
@@ -205,7 +237,9 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
         onSwitchBoard={() => setSwitcherOpen('docked')}
         onOpenSettings={openSettings}
         onOpenCard={cards.openCard}
-        onCreate={() => (view === 'notes' ? composeNoteRef.current?.() : createDraft())}
+        onOpenNote={openNote}
+        onOpenHotkeys={() => setHotkeysOpen(true)}
+        onCreate={onCreate}
         boardFilter={filters.boardFilter}
         onBoardFilterChange={filters.setBoardFilter}
       />
@@ -246,8 +280,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
             onOpenCard={cards.openCard}
             onOpenNote={(id) => {
               cards.closeCard()
-              setNoteRequest((r) => ({ id, seq: (r?.seq ?? 0) + 1 }))
-              startTransition(() => setView('notes'))
+              openNote(id)
             }}
           />
         )}
@@ -265,6 +298,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
         )}
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} onLogout={onLogout} />}
       </Lazy>
+      {hotkeysOpen && <HotkeysModal onClose={() => setHotkeysOpen(false)} />}
       {quickAddOpen && <QuickAddSheet boardId={newTaskBoard} onClose={() => setQuickAddOpen(false)} />}
       <Confetti />
       <TaskStartChime />

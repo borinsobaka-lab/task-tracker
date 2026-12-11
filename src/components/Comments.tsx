@@ -209,6 +209,12 @@ function eventText(e: CardEvent, card: Card, memberName?: string): string {
       return 'изменил(а) метки карточки'
     case 'attachment':
       return `прикрепил(а) к этой карточке вложение ${t ?? ''}`
+    case 'archived':
+      return 'убрал(а) карточку в архив'
+    case 'unarchived':
+      return 'вернул(а) карточку из архива'
+    case 'restored':
+      return 'восстановил(а) карточку из корзины'
     case 'kind':
       return t === 'meeting' ? 'сделал(а) карточку встречей' : t === 'block' ? 'сделал(а) карточку блоком времени' : 'сделал(а) карточку задачей'
   }

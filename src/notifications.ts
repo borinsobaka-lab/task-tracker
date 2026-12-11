@@ -44,6 +44,7 @@ export function recordNotifications(prev: BoardData, next: BoardData, draft: Boa
   for (const [id, n] of Object.entries(next.cards)) {
     const p = prev.cards[id]
     if (n === p || n.deleted || n.kind === 'block') continue
+    if (p?.deleted && p.trashedAt) continue // вернули из корзины — не новость
     if (!p || p.deleted) {
       // Новая задача: экземпляры серий создаются автоматически — о них не сообщаем
       if (!n.seriesId) add(n, 'assigned', n.assigneeIds)
@@ -71,7 +72,17 @@ export function recordNotifications(prev: BoardData, next: BoardData, draft: Boa
     }
     if (auto) continue
 
-    if (p.columnId !== n.columnId) add(n, 'stage', watchers, `${colTitle(prev, p.columnId)} → ${colTitle(next, n.columnId)}`)
+    // Подзадачи: пункт чек-листа назначили участнику (или назначенному поставили/сменили срок)
+    const was = new Map(p.checklist.map((i) => [i.id, i]))
+    for (const i of n.checklist) {
+      if (!i.assigneeId || i.done) continue
+      const o = was.get(i.id)
+      if (o && o.assigneeId === i.assigneeId && o.date === i.date) continue
+      const due = i.date ? ` · срок ${fmtDayMonth(parseDateKey(i.date))}` : ''
+      add(n, 'subtask', [i.assigneeId], i.text + due)
+    }
+
+    if (p.columnId !== n.columnId && !p.archivedAt && !n.archivedAt) add(n, 'stage', watchers, `${colTitle(prev, p.columnId)} → ${colTitle(next, n.columnId)}`)
     if (!!p.done !== !!n.done) add(n, 'done', watchers, n.done ? 'Выполнена' : 'Снова не выполнена')
     // Начало нового описания — чтобы было видно, что поменялось
     if (p.description !== n.description) add(n, 'description', watchers, mdToPlain(n.description, 140) || 'описание очищено')
@@ -152,5 +163,7 @@ export function eventLine(n: Pick<AppNotification, 'kind' | 'text' | 'from'>, me
     }
     case 'reminder':
       return { line: meeting ? 'Встреча скоро начнётся' : 'Задача скоро начнётся' }
+    case 'subtask':
+      return { line: 'Вам назначена подзадача', quote: t }
   }
 }

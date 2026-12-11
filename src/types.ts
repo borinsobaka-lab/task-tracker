@@ -18,6 +18,9 @@ export interface Member {
   filters?: { members?: ID[]; boards?: ID[] }
   /** Отмеченные звёздочкой доски (в окне выбора доски — сверху) */
   starredBoards?: ID[]
+  /** Утренняя сводка в 9:00 (сегодня, просрочено, встречи): push — по умолчанию
+   *  включён (если на устройстве включены системные уведомления), письмо — выключено. */
+  digest?: { push?: boolean; email?: boolean }
   archived?: boolean
   createdAt: string // ISO
   updatedAt: string
@@ -27,6 +30,10 @@ export interface ChecklistItem {
   id: ID
   text: string
   done: boolean
+  /** Подзадача: ответственный за пункт (участник доски задачи) */
+  assigneeId?: ID
+  /** Подзадача: срок пункта YYYY-MM-DD — пункт виден в календаре и в утренней сводке */
+  date?: string
   /** Для слияния правок двух участников на уровне пункта (LWW). Может
    *  отсутствовать у пунктов, созданных ранними версиями — тогда «самый старый». */
   updatedAt?: string
@@ -91,6 +98,9 @@ export type CardEventKind =
   | 'attachment'
   | 'labels'
   | 'kind'
+  | 'archived'
+  | 'unarchived'
+  | 'restored'
 
 /** Запись истории задачи: кто, что и когда сделал (показывается рядом с комментариями) */
 export interface CardEvent {
@@ -206,8 +216,16 @@ export interface Card {
   /** Длительность в минутах (по умолчанию 60, когда задано start) */
   durationMin?: number
   done?: boolean
+  /** В архиве с этого момента (ISO): задача снята с доски и из календаря, но
+   *  открывается из окна «Архив» и поиска; вернуть можно в любой момент. */
+  archivedAt?: string
   /** Надгробие для синхронизации удалений */
   deleted?: boolean
+  /** Удалена в корзину (ISO): содержимое надгробия хранится TRASH_TTL дней —
+   *  всё это время задачу можно восстановить. Нет поля — удалена насовсем. */
+  trashedAt?: string
+  /** Кто удалил в корзину */
+  trashedBy?: ID
   createdAt: string
   updatedAt: string
 }
@@ -245,6 +263,9 @@ export interface CustomBoard {
   dueRules?: DueRule[]
   /** Метки задач этой доски */
   labels?: BoardLabel[]
+  /** Через сколько дней выполненные задачи из «Готово» уходят в архив.
+   *  Нет поля — 30 дней; 0 — не архивировать. */
+  autoArchiveDays?: number
   deleted?: boolean
   createdAt: string
   updatedAt: string
@@ -353,7 +374,7 @@ export interface NoteCardLink {
 }
 
 /** Вид события в уведомлении */
-export type NotifKind = 'reply' | 'assigned' | 'stage' | 'done' | 'comment' | 'mention' | 'description' | 'title' | 'date' | 'reminder'
+export type NotifKind = 'reply' | 'assigned' | 'stage' | 'done' | 'comment' | 'mention' | 'description' | 'title' | 'date' | 'reminder' | 'subtask'
 
 /**
  * Уведомление о событии в задаче. Создаёт его устройство того, кто сделал

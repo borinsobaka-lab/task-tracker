@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentType, CSSProperties } from 'react'
 import type { ViewKind } from '../viewProps'
 import { useBoard } from '../store'
 import type { ID } from '../types'
-import { cardMatchesQuery, NO_BOARD } from '../utils'
-import { IcoChevronDown, IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavRecurring, IcoNone, IcoPlus, IcoSearch, IcoSettings, IcoSwitchBoard } from '../icons'
+import { NO_BOARD } from '../utils'
+import { highlightParts, searchAll } from '../search'
+import type { SearchHit } from '../search'
+import { HOTKEY_GROUPS, KbdHint, getKbdHints, setKbdHints } from '../hotkeys'
+import { IcoCheckCircle, IcoChevronDown, IcoKeyboard, IcoNotes, IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavRecurring, IcoNone, IcoPlus, IcoSearch, IcoSettings, IcoSwitchBoard } from '../icons'
 import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
 import './header.css'
-import { Button, IconButton, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, useDismiss, useMenuKeys, useEscape, useFocusTrap, useGhostExit } from '../ui'
+import { Button, IconButton, Modal, ModalHeader, Switch, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, useDismiss, useMenuKeys, useEscape, useFocusTrap, useGhostExit } from '../ui'
 import { NotificationBell } from './notifications/NotificationBell'
 import { BoardInitial } from './Avatar'
 
@@ -43,6 +46,8 @@ export function Header({
   onSwitchBoard,
   onOpenSettings,
   onOpenCard,
+  onOpenNote,
+  onOpenHotkeys,
   onCreate,
   boardFilter,
   onBoardFilterChange,
@@ -53,6 +58,10 @@ export function Header({
   onSwitchBoard: () => void
   onOpenSettings: () => void
   onOpenCard: (id: ID) => void
+  /** Открыть заметку из поиска (в разделе «Заметки») */
+  onOpenNote: (id: ID) => void
+  /** Окно «Горячие клавиши» */
+  onOpenHotkeys: () => void
   /** «Создать»: задача, а в «Заметках» — заметка */
   onCreate: () => void
   boardFilter: ReadonlySet<ID>
@@ -74,16 +83,18 @@ export function Header({
 
       <div className="header-center">
         {/* Поиск задач к заметкам не относится — у них свой поиск */}
-        {!isNotes && <SearchBox onOpenCard={onOpenCard} />}
+        {!isNotes && <SearchBox onOpenCard={onOpenCard} onOpenNote={onOpenNote} />}
         <button
           type="button"
           className={'fab header-create' + (isNotes ? ' fab-note' : '')}
           onClick={onCreate}
-          title={isNotes ? 'Создать заметку' : 'Создать задачу'}
+          title={isNotes ? 'Создать заметку (N)' : 'Создать задачу (N)'}
+          aria-keyshortcuts="N"
           aria-label={isNotes ? 'Создать заметку' : 'Создать задачу'}
         >
           <span className="fab-plus" aria-hidden><IcoPlus size={16} strokeWidth={2.4} /></span>
           <span className="fab-text">Создать</span>
+          <KbdHint k="N" />
         </button>
       </div>
 
@@ -95,18 +106,20 @@ export function Header({
           <span className="sync-dot" />
           {status.text}
         </span>
+        <IconButton icon={IcoKeyboard} size={20} label="Горячие клавиши (?)" className="header-hotkeys-btn" onClick={onOpenHotkeys} />
         <NotificationBell onOpenCard={onOpenCard} />
         <IconButton icon={IcoSettings} size={20} label="Настройки" onClick={onOpenSettings} />
       </div>
 
       {/* Плавающая панель разделов снизу по центру (как в Trello) */}
       <nav className="view-tabs" aria-label="Вид">
-        {VIEWS.map((v) => (
+        {VIEWS.map((v, i) => (
           <button
             key={v.key}
             className={v.key === view ? 'active' : ''}
             onClick={() => onViewChange(v.key)}
-            title={v.label}
+            title={`${v.label} (${i + 1})`}
+            aria-keyshortcuts={String(i + 1)}
             aria-current={v.key === view ? 'page' : undefined}
             style={{ '--section-color': v.color } as CSSProperties}
           >
@@ -114,14 +127,16 @@ export function Header({
               <v.Icon size={18} color={v.color} />
             </span>
             <span className="view-tab-label">{v.label}</span>
+            <KbdHint k={String(i + 1)} />
           </button>
         ))}
         <span className="view-tabs-sep" aria-hidden />
-        <button type="button" className="view-tabs-switch" onClick={onSwitchBoard} title="Выбрать другую доску">
+        <button type="button" className="view-tabs-switch" onClick={onSwitchBoard} title="Выбрать другую доску (B)" aria-keyshortcuts="B">
           <span className="view-ico" aria-hidden>
             <IcoSwitchBoard size={18} />
           </span>
           <span className="view-tab-label">Выбрать другую доску</span>
+          <KbdHint k="B" />
         </button>
       </nav>
     </header>
@@ -336,26 +351,17 @@ function SearchOverlay({ onClose, children }: { onClose: () => void; children: R
   )
 }
 
-/** Глобальный поиск задач: поле на десктопе, кнопка+полноэкранный оверлей на телефоне. */
-function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
+/** Общий поиск по задачам, встречам и заметкам: поле на десктопе, кнопка+полноэкранный оверлей на телефоне. */
+function SearchBox({ onOpenCard, onOpenNote }: { onOpenCard: (id: ID) => void; onOpenNote: (id: ID) => void }) {
   const store = useBoard()
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const boxRef = useRef<HTMLDivElement>(null)
+  // Поиск идёт по текстам всех задач — набор в поле не должен его ждать
+  const q = useDeferredValue(query)
 
-  const results = useMemo(() => {
-    const q = query.trim()
-    if (!q) return []
-    const cols = new Map(store.columns.map((c) => [c.id, c]))
-    // Ищем задачи на доске (у них есть статус-колонка); встречи и регулярные вне доски пропускаем.
-    // Блоки (сон, спорт…) — не задачи, в поиске им не место.
-    return store
-      .liveCards()
-      .filter((c) => c.kind !== 'block' && cols.has(c.columnId) && cardMatchesQuery(c, q))
-      .slice(0, 30)
-      .map((c) => ({ card: c, column: cols.get(c.columnId)! }))
-  }, [query, store])
+  const results = useMemo(() => searchAll(store, q), [q, store])
 
   // Клик вне и Escape — закрыть выпадашку на десктопе (на телефоне Escape
   // закрывает полноэкранный поиск — он верхний слой)
@@ -363,21 +369,27 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
   useDismiss(dropOpen, [boxRef], () => setFocused(false))
   const listRef = useRef<HTMLDivElement>(null)
   useMenuKeys(dropOpen, listRef, { autoFocus: false })
-  /** Стрелка вниз из поля — к первому результату */
-  const toResults = (e: React.KeyboardEvent) => {
-    if (e.key !== 'ArrowDown') return
-    const first = (e.currentTarget.closest('.header-search, .search-overlay') as HTMLElement | null)?.querySelector<HTMLElement>('.search-result')
-    if (first) {
-      e.preventDefault()
-      first.focus()
+  /** Стрелка вниз из поля — к первому результату; Enter — открыть первый; Escape в пустом поле — убрать фокус */
+  const onInputKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape' && !query) {
+      e.currentTarget.blur()
+      return
     }
+    if (e.key !== 'ArrowDown' && e.key !== 'Enter') return
+    const first = (e.currentTarget.closest('.header-search, .search-overlay') as HTMLElement | null)?.querySelector<HTMLElement>('.search-result')
+    if (!first) return
+    e.preventDefault()
+    if (e.key === 'Enter') first.click()
+    else first.focus()
   }
 
-  const pick = (id: ID) => {
-    onOpenCard(id)
+  const pick = (h: SearchHit) => {
+    if (h.kind === 'note') onOpenNote(h.id)
+    else onOpenCard(h.id)
     setQuery('')
     setFocused(false)
     setMobileOpen(false)
+    ;(document.activeElement as HTMLElement | null)?.blur?.()
   }
 
   const closeMobile = () => {
@@ -385,19 +397,32 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
     setQuery('')
   }
 
+  const mark = (text: string) => highlightParts(text, q).map((p, i) => (p.hit ? <mark key={i}>{p.text}</mark> : p.text))
+
   const list = (
-    <div ref={listRef} className={'search-results' + (mobileOpen ? '' : ' pop-in')} role="listbox" aria-label="Найденные задачи">
+    <div ref={listRef} className={'search-results' + (mobileOpen ? '' : ' pop-in')} role="listbox" aria-label="Результаты поиска">
       {results.length === 0 ? (
-        <div className="search-empty muted">{query.trim() ? 'Ничего не найдено' : 'Начните вводить название задачи'}</div>
+        <div className="search-empty muted">{query.trim() ? 'Ничего не найдено' : 'Название, описание, комментарий, пункт чек-листа или заметка'}</div>
       ) : (
-        results.map(({ card, column }) => (
-          <button key={card.id} type="button" className="search-result" role="option" onClick={() => pick(card.id)}>
-            <span className="search-result-title">{card.title}</span>
-            <span className="search-result-tags">
-              <span className="search-result-status" title="Статус">
-                {column.color && <span className="search-status-dot" style={{ background: column.color }} />}
-                {column.title}
+        results.map((h) => (
+          <button key={h.kind + h.id} type="button" className={'search-result' + (h.done ? ' done' : '')} role="option" onClick={() => pick(h)}>
+            <span className="search-result-title">
+              {h.kind === 'note' && <IcoNotes size={14} className="search-result-ico" />}
+              {h.done && <IcoCheckCircle size={14} className="search-result-ico ok" />}
+              <span>{mark(h.title)}</span>
+            </span>
+            {h.snippet && (
+              <span className="search-result-snippet">
+                {h.field && <b>{h.field}: </b>}
+                {mark(h.snippet)}
               </span>
+            )}
+            <span className="search-result-tags">
+              <span className="search-result-status">
+                {h.dot && <span className="search-status-dot" style={{ background: h.dot }} />}
+                {h.where}
+              </span>
+              {h.archived && <span className="search-result-archived">в архиве</span>}
             </span>
           </button>
         ))
@@ -415,14 +440,16 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
         <input
           className="header-search-input"
           type="search"
-          placeholder="Поиск задач"
+          placeholder="Поиск задач и заметок"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setFocused(true)}
-          onKeyDown={toResults}
-          aria-label="Поиск задач"
+          onKeyDown={onInputKey}
+          aria-label="Поиск задач и заметок"
           aria-expanded={dropOpen}
+          aria-keyshortcuts="/"
         />
+        {!query && <KbdHint k="/" className="header-search-kbd" />}
         {focused && query.trim() && list}
       </div>
 
@@ -437,12 +464,12 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
             <input
               className="search-overlay-input"
               type="search"
-              placeholder="Поиск задач"
+              placeholder="Поиск задач и заметок"
               value={query}
               autoFocus
               onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={toResults}
-              aria-label="Поиск задач"
+              onKeyDown={onInputKey}
+              aria-label="Поиск задач и заметок"
             />
             <Button variant="ghost" size="sm" onClick={closeMobile}>
               Отмена
@@ -452,5 +479,47 @@ function SearchBox({ onOpenCard }: { onOpenCard: (id: ID) => void }) {
         </SearchOverlay>
       )}
     </div>
+  )
+}
+
+/** Окно «Горячие клавиши»: список сочетаний и переключатель подсказок в интерфейсе */
+export function HotkeysModal({ onClose }: { onClose: () => void }) {
+  const [hints, setHints] = useState(getKbdHints)
+  return (
+    <Modal onClose={onClose} className="dialog hotkeys-modal" label="Горячие клавиши">
+      <ModalHeader title="Горячие клавиши" onClose={onClose} />
+      <p className="muted hotkeys-note">Работают, когда курсор не в поле ввода и не открыто окно. Раскладка (рус/англ) не важна.</p>
+      <div className="hotkeys-groups">
+        {HOTKEY_GROUPS.map((g) => (
+          <section key={g.title} className="hotkeys-group">
+            <h4>{g.title}</h4>
+            {g.items.map((it) => (
+              <div key={it.text} className="hotkeys-row">
+                <span className="hotkeys-keys">
+                  {it.keys.map((k, i) => (
+                    <span key={k}>
+                      {i > 0 && <span className="hotkeys-plus">{it.combo ? '+' : '/'}</span>}
+                      <kbd>{k}</kbd>
+                    </span>
+                  ))}
+                </span>
+                <span className="hotkeys-text">{it.text}</span>
+              </div>
+            ))}
+          </section>
+        ))}
+      </div>
+      <label className="hotkeys-hints">
+        <span>Показывать подсказки клавиш на кнопках</span>
+        <Switch
+          checked={hints}
+          onChange={(v) => {
+            setKbdHints(v)
+            setHints(v)
+          }}
+          label="Показывать подсказки клавиш на кнопках"
+        />
+      </label>
+    </Modal>
   )
 }
