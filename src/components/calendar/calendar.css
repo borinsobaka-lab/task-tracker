@@ -888,13 +888,26 @@
   }
   .cal-sidebar-list {
     padding: 2px 7px 8px;
+    scrollbar-width: none;
+  }
+  .cal-sidebar-list::-webkit-scrollbar {
+    display: none;
+  }
+  /* Скроллбар календаря не занимает ширину — прокрутка пальцем */
+  .cal-scroll {
+    scrollbar-width: none;
+    scrollbar-gutter: auto;
+  }
+  .cal-scroll::-webkit-scrollbar {
+    display: none;
   }
   .cal-sidebar-hint {
     display: none;
   }
   .cal-hour-label {
     font-size: 9.5px;
-    right: 4px;
+    right: 3px;
+    padding: 0;
   }
   .cal-title {
     font-size: 13.5px;

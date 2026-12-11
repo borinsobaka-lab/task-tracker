@@ -130,7 +130,15 @@ export function CalendarView({
     () => (nDays === 7 ? startOfWeek(anchor) : new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate())),
     [anchor, nDays],
   )
-  const gutterW = nDays === 7 ? 56 : 44
+  // Телефон: колонка времени впритык к меткам — экономим ширину под события
+  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 640px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px)')
+    const on = () => setNarrow(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  const gutterW = narrow ? 34 : nDays === 7 ? 56 : 44
   const days = useMemo(() => Array.from({ length: nDays }, (_, i) => addDays(rangeStart, i)), [rangeStart, nDays])
   const dayKeys = useMemo(() => days.map(toDateKey), [days])
   const todayKey = toDateKey(now)
