@@ -20,7 +20,7 @@
   padding: 0;
   border: 0;
   opacity: 0;
-  font-size: 16px;
+  font-size: var(--fs-xl);
   pointer-events: none;
 }
 
@@ -45,14 +45,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
 }
 .notes-list-ico {
   display: inline-flex;
 }
 .notes-count {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--text-faint);
 }
@@ -72,7 +72,7 @@
   align-items: center;
   gap: 5px;
   margin: 14px 10px 4px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--text-soft);
 }
@@ -87,7 +87,7 @@
 .note-row {
   position: relative;
   overflow: hidden;
-  border-radius: 9px;
+  border-radius: var(--radius-btn);
 }
 .note-row-main {
   position: relative;
@@ -129,7 +129,7 @@
   min-width: 0;
 }
 .note-row-title {
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: var(--text);
   white-space: nowrap;
@@ -140,7 +140,7 @@
   display: flex;
   gap: 7px;
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   white-space: nowrap;
   min-width: 0;
 }
@@ -161,7 +161,7 @@
   gap: 4px;
   min-width: 0;
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   line-height: 18px;
   color: var(--text-faint);
   white-space: nowrap;
@@ -177,7 +177,7 @@
   width: 44px;
   height: 44px;
   flex-shrink: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-btn);
   object-fit: cover;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -225,13 +225,13 @@
   justify-content: center;
   gap: 3px;
   border: none;
-  color: #fff;
-  font-size: 12px;
+  color: var(--on-color);
+  font-size: var(--fs-xs);
   font-weight: 600;
   cursor: pointer;
 }
 .note-row-act.pin {
-  background: #f59e0b;
+  background: var(--amber);
 }
 .note-row-act.del {
   background: var(--danger);
@@ -250,27 +250,6 @@
   }
 }
 
-.notes-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 48px 20px;
-  text-align: center;
-  font-size: 13.5px;
-}
-.notes-empty-ico {
-  display: inline-flex;
-  margin-bottom: 4px;
-}
-.notes-empty-title {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text);
-}
-.notes-empty-btn {
-  margin-top: 10px;
-}
 /* Как и плавающая «Добавить заметку» — жёлтая, с тёмным текстом */
 .notes .notes-empty-btn {
   background: var(--note);
@@ -295,7 +274,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 
 /* Десктоп: одна строка сверху — форматирование слева, действия справа */
@@ -380,7 +359,7 @@
   background: none;
   border-radius: var(--radius-sm);
   text-align: left;
-  font-size: 14px;
+  font-size: var(--fs-md);
   cursor: pointer;
   color: var(--text);
 }
@@ -404,7 +383,7 @@
 }
 .note-date {
   text-align: center;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-faint);
   margin-bottom: 12px;
 }
@@ -417,7 +396,7 @@
   resize: none;
   overflow: hidden;
   background: none;
-  font-size: 26px;
+  font-size: var(--fs-5xl);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.01em;
@@ -432,14 +411,14 @@
   min-height: 45vh;
   max-height: none;
   overflow: visible;
-  font-size: 15.5px;
+  font-size: var(--fs-lg);
   line-height: 1.6;
 }
 .note-content h2 {
-  font-size: 20px;
+  font-size: var(--fs-3xl);
 }
 .note-content h3 {
-  font-size: 17px;
+  font-size: var(--fs-2xl);
 }
 
 /* Проект заметки: чип выбора + кто видит */
@@ -461,7 +440,7 @@
   border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--text-soft);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -480,7 +459,7 @@
   white-space: nowrap;
 }
 .note-project-who {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-faint);
 }
 .note-project-menu {
@@ -534,11 +513,11 @@
   flex-direction: column;
 }
 .note-project-opt-name {
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 .note-project-opt-who {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-faint);
 }
 
@@ -600,7 +579,7 @@
   display: block;
   max-width: 100%;
   min-height: 60px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--surface-2);
   cursor: zoom-in;
@@ -620,7 +599,7 @@
   align-items: center;
   justify-content: center;
   min-height: 140px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--text-faint);
 }
 .natt-progress {
@@ -636,10 +615,10 @@
   left: 8px;
   bottom: 8px;
   padding: 3px 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-btn);
   background: var(--danger);
-  color: #fff;
-  font-size: 12px;
+  color: var(--on-color);
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 .natt-file-box {
@@ -667,7 +646,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
+  border-radius: var(--radius-btn);
   background: var(--surface);
   color: var(--notes-ink);
 }
@@ -677,7 +656,7 @@
   flex-direction: column;
 }
 .natt-file-name {
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
@@ -685,7 +664,7 @@
   text-overflow: ellipsis;
 }
 .natt-file-meta {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-faint);
 }
 .natt-selected .natt-img-box,
@@ -706,7 +685,7 @@
   border: none;
   border-radius: 50%;
   background: rgba(20, 22, 34, 0.6);
-  color: #fff;
+  color: var(--on-color);
   cursor: pointer;
 }
 .natt-file-box .natt-del {
@@ -747,14 +726,14 @@
   }
   .notes-group-title {
     margin: 18px 4px 8px;
-    font-size: 18px;
+    font-size: var(--fs-2xl);
     color: var(--text);
   }
   .notes-group:first-child .notes-group-title {
     margin-top: 10px;
   }
   .notes-group-pin {
-    font-size: 16px;
+    font-size: var(--fs-xl);
   }
   .note-row-main,
   .note-row.active .note-row-main {
@@ -762,10 +741,10 @@
     background: var(--surface);
   }
   .note-row-title {
-    font-size: 16px;
+    font-size: var(--fs-xl);
   }
   .note-row-sub {
-    font-size: 14px;
+    font-size: var(--fs-md);
   }
   .note-row-thumb {
     width: 50px;
@@ -807,7 +786,7 @@
     border: none;
     background: none;
     color: var(--notes-ink);
-    font-size: 17px;
+    font-size: var(--fs-2xl);
     cursor: pointer;
   }
   .note-topbar .icon-btn {
@@ -819,10 +798,10 @@
     padding: 4px 18px 48px;
   }
   .note-title {
-    font-size: 24px;
+    font-size: var(--fs-5xl);
   }
   .rte-content.note-content {
-    font-size: 16px;
+    font-size: var(--fs-xl);
     min-height: 30vh;
   }
   /* Панель форматирования — внизу, над клавиатурой */
@@ -878,7 +857,7 @@
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text-soft);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -893,7 +872,7 @@
   color: var(--notes-ink);
 }
 .notes-tag-count {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   color: var(--text-faint);
 }
@@ -908,7 +887,7 @@
   flex-wrap: wrap;
   gap: 2px 8px;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--notes-ink);
   overflow: hidden;
@@ -933,7 +912,7 @@
   border-radius: var(--radius-pill);
   background: var(--notes-soft);
   color: var(--notes-ink);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 .note-tag-x {
@@ -963,7 +942,7 @@
   border-radius: var(--radius-pill);
   background: none;
   color: var(--text-soft);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -988,7 +967,7 @@
 }
 .note-tag-empty {
   padding: 8px 10px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--text-faint);
 }
 @media (max-width: 720px) {
@@ -999,7 +978,7 @@
     margin: 6px 16px 2px;
   }
   .note-tag-input {
-    font-size: 16px;
+    font-size: var(--fs-xl);
   }
 }
 
@@ -1065,7 +1044,7 @@
   border: none;
   background: none;
   color: var(--accent-strong);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1101,7 +1080,7 @@
   align-items: center;
   gap: 4px;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--accent-strong);
   overflow: hidden;
   white-space: nowrap;

@@ -67,7 +67,7 @@
   background: var(--btn-dark-bg);
   background-origin: border-box;
   border-color: transparent;
-  color: #ffffff;
+  color: var(--on-color);
   box-shadow: var(--btn-dark-shadow);
 }
 .btn-primary:hover {
@@ -91,7 +91,7 @@
 }
 .btn-primary .spinner {
   border-color: rgba(255, 255, 255, 0.45);
-  border-top-color: #fff;
+  border-top-color: var(--on-color);
 }
 
 .btn-ghost {
@@ -115,18 +115,18 @@
 .btn-danger-solid {
   background: var(--danger);
   border-color: var(--danger);
-  color: #fff;
+  color: var(--on-color);
 }
 .btn-danger-solid:hover {
-  background: #ae2e24;
+  background: var(--danger-hover);
 }
 .btn-danger-solid:active:not(:disabled) {
-  background: #8c2a22;
+  background: var(--danger-pressed);
 }
 
 .btn-sm {
   padding: 4px 10px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 
 .icon-btn {
@@ -152,7 +152,7 @@
 .input {
   width: 100%;
   padding: 8px 11px;
-  border: 1px solid #8590a2;
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-btn);
   background: var(--surface);
   outline: none;
@@ -165,7 +165,7 @@
 }
 /* Рамка темнеет под курсором — поле объявляет, что в него можно писать */
 .input:hover:not(:focus):not(:disabled) {
-  border-color: #626f86;
+  border-color: var(--text-faint);
 }
 .input:focus {
   border-color: var(--focus);
@@ -184,13 +184,13 @@
 }
 .field-error {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--danger);
 }
 .field-ok {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--ok);
 }
@@ -201,7 +201,7 @@ select.input:not([multiple]) {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 36px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-image: var(--chevron);
   background-repeat: no-repeat;
   background-position: right 14px center;
   text-overflow: ellipsis;
@@ -210,7 +210,7 @@ select.input:not([multiple]) {
 
 .field-label {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-soft);
   margin: 0 0 5px;
@@ -225,8 +225,8 @@ select.input:not([multiple]) {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  color: #fff;
-  font-size: 11px;
+  color: var(--on-color);
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: 0.02em;
   flex-shrink: 0;
@@ -262,7 +262,7 @@ select.input:not([multiple]) {
 .avatar.lg {
   width: 40px;
   height: 40px;
-  font-size: 15px;
+  font-size: var(--fs-lg);
 }
 
 /* Аватарка проекта — скруглённый квадрат с логотипом (или буквой) */
@@ -272,12 +272,12 @@ select.input:not([multiple]) {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 9px;
+  border-radius: var(--radius-btn);
   background: var(--surface-2);
   border: 1px solid var(--border);
   overflow: hidden;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   color: var(--text-soft);
   user-select: none;
@@ -297,14 +297,14 @@ select.input:not([multiple]) {
 .project-avatar.sm {
   width: 22px;
   height: 22px;
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   font-size: 9px;
 }
 .project-avatar.lg {
   width: 40px;
   height: 40px;
-  border-radius: 9px;
-  font-size: 15px;
+  border-radius: var(--radius-btn);
+  font-size: var(--fs-lg);
 }
 
 .avatar-stack {
@@ -466,7 +466,7 @@ select.input:not([multiple]) {
   border-radius: var(--radius-btn);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--text-soft);
   cursor: pointer;
   user-select: none;
@@ -529,7 +529,7 @@ select.input:not([multiple]) {
 }
 .modal-head h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--fs-2xl);
 }
 .modal-close {
   display: inline-flex;
@@ -579,7 +579,7 @@ select.input:not([multiple]) {
 }
 .popover-label {
   padding: 8px 8px 4px;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -593,10 +593,10 @@ select.input:not([multiple]) {
   text-align: left;
   border: none;
   background: none;
-  border-radius: 8px;
+  border-radius: var(--radius-btn);
   padding: 6px 8px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--text);
   font-weight: 500;
 }
@@ -650,7 +650,7 @@ select.input:not([multiple]) {
   margin-bottom: 4px;
 }
 .menu-title {
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text-soft);
 }
@@ -662,7 +662,7 @@ select.input:not([multiple]) {
   height: 32px;
 }
 .menu-label {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-soft);
   padding: 8px 0 6px;
@@ -678,7 +678,7 @@ select.input:not([multiple]) {
   border: none;
   background: none;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--text);
   font-weight: 500;
 }
@@ -719,7 +719,7 @@ select.input:not([multiple]) {
   height: 22px;
   padding: 0;
   border: none;
-  border-radius: 11px;
+  border-radius: var(--radius-sm);
   background: var(--border-strong);
   cursor: pointer;
   transition:
@@ -727,7 +727,7 @@ select.input:not([multiple]) {
     scale 160ms var(--ease-out);
 }
 .switch.on {
-  background: #1f845a;
+  background: var(--ok);
 }
 .switch-knob {
   position: absolute;
@@ -736,7 +736,7 @@ select.input:not([multiple]) {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   transition: transform 200ms var(--ease-in-out);
 }
@@ -763,7 +763,7 @@ select.input:not([multiple]) {
 }
 .tt-dialog-title {
   margin: 0 0 8px;
-  font-size: 17px;
+  font-size: var(--fs-2xl);
   line-height: 1.3;
 }
 .tt-dialog-text {
@@ -790,4 +790,32 @@ select.input:not([multiple]) {
     padding-top: 10px;
     padding-bottom: 10px;
   }
+}
+
+/* ---------- Пустой экран раздела (ui/EmptyState.tsx) ---------- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 48px 20px;
+  text-align: center;
+}
+.empty-state-ico {
+  display: inline-flex;
+  margin-bottom: 4px;
+}
+.empty-state-title {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--text);
+}
+.empty-state-text {
+  font-size: var(--fs-md);
+  color: var(--text-faint);
+}
+.empty-state-action {
+  margin-top: 10px;
 }

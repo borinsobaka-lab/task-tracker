@@ -10,8 +10,8 @@
   --cal-gutter-w: 56px;
   --cal-days: 7; /* число видимых дней; на мобильном задаётся из JS = 3 */
   /* Фон календаря — как в остальных разделах (--bg), поэтому линии сетки темнее --border */
-  --cal-line: #d5dad2;
-  --cal-line-faint: #e3e7e0;
+  --cal-line: var(--grid-line);
+  --cal-line-faint: var(--grid-line-faint);
 }
 
 .cal-root.is-dragging,
@@ -30,7 +30,7 @@
 
 .cal-nav .icon-btn,
 .cal-arrow {
-  font-size: 20px;
+  font-size: var(--fs-3xl);
   line-height: 1;
   padding-bottom: 3px;
 }
@@ -42,7 +42,7 @@
 .cal-title {
   margin: 0;
   text-align: center;
-  font-size: 16.5px;
+  font-size: var(--fs-xl);
   font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -59,10 +59,10 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background-color: var(--surface);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-image: var(--chevron);
   background-repeat: no-repeat;
   background-position: right 9px center;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 500; /* как у кнопки «Сегодня» слева */
   color: var(--text);
   cursor: pointer;
@@ -103,7 +103,7 @@
 
 .cal-sidebar-vlabel {
   writing-mode: vertical-rl;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-soft);
   letter-spacing: 0.05em;
@@ -120,7 +120,7 @@
 }
 
 .cal-sidebar-title {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -128,7 +128,7 @@
 }
 
 .cal-count {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-soft);
   background: var(--surface-2);
@@ -140,7 +140,7 @@
 
 .cal-collapse {
   margin-left: auto;
-  font-size: 18px;
+  font-size: var(--fs-2xl);
   line-height: 1;
 }
 
@@ -149,7 +149,7 @@
 }
 
 .cal-side-status {
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -173,13 +173,13 @@
 
 .cal-sidebar-empty {
   padding: 12px 4px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   text-align: center;
 }
 
 .cal-sidebar-hint {
   padding: 8px 14px 10px;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   border-top: 1px solid var(--border);
   flex-shrink: 0;
 }
@@ -230,7 +230,7 @@
 }
 
 .cal-side-title {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   line-height: 1.35;
   overflow: hidden;
@@ -300,7 +300,7 @@
   justify-content: center;
   gap: 1px 5px;
   padding: 7px 4px 5px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--text-soft);
   user-select: none;
 }
@@ -317,7 +317,7 @@
   height: 22px;
   padding: 0 3px;
   border-radius: var(--radius-pill);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--text);
 }
@@ -360,13 +360,13 @@
   align-items: center;
   gap: 5px;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   /* Как карточка на доске: белая, тонкая рамка и серая полоса слева */
   background: var(--surface);
   border: 1px solid var(--border);
   border-left: 4px solid var(--prio-color);
   box-shadow: var(--shadow-card);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text);
   cursor: pointer;
@@ -404,7 +404,7 @@
 .cal-chip-check.on {
   background: var(--ok);
   border-color: var(--ok);
-  color: #fff;
+  color: var(--on-color);
 }
 
 .cal-chip-title {
@@ -434,7 +434,7 @@
 .cal-chip.overdue,
 .cal-event.overdue {
   background: var(--danger);
-  color: #fff;
+  color: var(--on-color);
 }
 .cal-chip.overdue {
   border-top-color: var(--danger);
@@ -443,11 +443,11 @@
 }
 .cal-chip.overdue:hover,
 .cal-event.overdue:not(.meeting):hover {
-  background: #b91c1c;
+  background: var(--danger);
 }
 .cal-chip.overdue .cal-chip-title,
 .cal-event.overdue .cal-event-title {
-  color: #fff;
+  color: var(--on-color);
   font-weight: 600;
 }
 .cal-event.overdue .cal-event-time {
@@ -460,8 +460,8 @@
 }
 .cal-chip.overdue .cal-chip-check:hover,
 .cal-event.overdue .cal-event-check:hover {
-  border-color: #fff;
-  color: #fff;
+  border-color: var(--on-color);
+  color: var(--on-color);
 }
 
 .cal-chip.done {
@@ -496,7 +496,7 @@
   position: absolute;
   right: 8px;
   transform: translateY(-50%);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   color: var(--text-faint);
   background: var(--bg);
   padding: 0 2px;
@@ -555,7 +555,7 @@
   flex-direction: column;
   gap: 1px;
   padding: 3px 7px 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   /* Как карточка на доске: белая, тонкая рамка (inset) и серая полоса слева */
   background: var(--surface);
   box-shadow: inset 4px 0 0 var(--prio-color), inset 0 0 0 1px var(--border), var(--shadow-card);
@@ -588,7 +588,7 @@
   box-shadow: var(--shadow-md);
 }
 .cal-event.meeting .cal-event-title {
-  color: #ffffff;
+  color: var(--on-color);
 }
 .cal-event.meeting .cal-event-time {
   color: rgba(255, 255, 255, 0.72);
@@ -596,7 +596,7 @@
 .cal-chip.meeting {
   background: var(--meeting);
   border: none;
-  color: #ffffff;
+  color: var(--on-color);
 }
 .cal-chip.meeting:hover {
   background: var(--meeting-hover);
@@ -604,11 +604,11 @@
 .cal-side-card.meeting {
   background: var(--meeting);
   border-color: var(--meeting);
-  color: #ffffff;
+  color: var(--on-color);
 }
 .cal-side-card.meeting .cal-side-title,
 .cal-side-card.meeting .cal-side-meta {
-  color: #ffffff;
+  color: var(--on-color);
 }
 
 /* Блоки (сон, спорт…) — занятое время: серая штриховка, без тени и полосы слева */
@@ -670,7 +670,7 @@
   border: 1.5px solid var(--border-strong);
   background: var(--surface);
   color: transparent;
-  font-size: 10px;
+  font-size: var(--fs-micro);
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -686,13 +686,13 @@
 .cal-event-check.on {
   background: var(--ok);
   border-color: var(--ok);
-  color: #fff;
+  color: var(--on-color);
 }
 
 .cal-event-title {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.25;
   color: var(--text);
@@ -700,7 +700,7 @@
 }
 
 .cal-event-time {
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   color: var(--text-soft);
   white-space: nowrap;
@@ -725,7 +725,7 @@
   gap: 6px;
   padding-top: 2px;
   padding-bottom: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-2xs);
 }
 
 .cal-event.compact .cal-event-toprow {
@@ -809,7 +809,7 @@
   right: 3px;
   z-index: 6;
   border: 1.5px dashed var(--accent);
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   padding: 3px 7px;
   pointer-events: none;
@@ -817,7 +817,7 @@
 }
 
 .cal-ghost-title {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--accent-strong);
   overflow: hidden;
@@ -830,11 +830,11 @@
   top: -24px;
   left: 0;
   background: var(--text);
-  color: #fff;
-  font-size: 11px;
+  color: var(--on-color);
+  font-size: var(--fs-2xs);
   font-weight: 600;
   padding: 2px 7px;
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   white-space: nowrap;
   box-shadow: var(--shadow-md);
 }
@@ -852,11 +852,11 @@
   right: 0;
   width: 5px;
   border-radius: 3px 0 0 3px;
-  background: #f3b5b3;
+  background: var(--tomato-muted);
   z-index: 4;
 }
 .cal-focus.full {
-  background: #e5484d;
+  background: var(--tomato);
 }
 .cal-focus:hover {
   width: 8px;
@@ -890,12 +890,12 @@
     width: 190px;
   }
   .cal-title {
-    font-size: 14.5px;
+    font-size: var(--fs-lg);
   }
 }
 
 /* Телефон: 3 дня (число колонок задаёт JS через --cal-days), поуже панель и метки */
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .cal-sidebar {
     width: 132px;
   }
@@ -921,12 +921,12 @@
     display: none;
   }
   .cal-hour-label {
-    font-size: 9.5px;
+    font-size: var(--fs-micro);
     right: 3px;
     padding: 0;
   }
   .cal-title {
-    font-size: 13.5px;
+    font-size: var(--fs-md);
     margin-left: 2px;
   }
 }
@@ -974,12 +974,12 @@
 }
 .tl-day-name {
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--text);
   text-transform: capitalize;
 }
 .tl-day-date {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--text-faint);
 }
 .tl-daylabel.today .tl-day-name {
@@ -1003,7 +1003,7 @@
   gap: 10px;
   align-items: flex-start;
   padding: 8px 11px;
-  border-radius: 11px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--ev-color) 12%, var(--surface));
   border: 1px solid var(--border);
   border-left: 3px solid var(--ev-color);
@@ -1054,7 +1054,7 @@
   min-width: 0;
 }
 .tl-card-title {
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text);
   overflow-wrap: break-word; /* длинные слова переносятся, не вылезают за карточку */
@@ -1070,7 +1070,7 @@
   align-items: center;
   gap: 4px 10px;
   margin-top: 3px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-soft);
 }
 .tl-time {
@@ -1092,15 +1092,15 @@
   justify-content: center;
   font-size: 9px;
   font-weight: 700;
-  color: #fff;
+  color: var(--on-color);
   flex-shrink: 0;
 }
 .tl-now-badge {
-  font-size: 10px;
+  font-size: var(--fs-micro);
   font-weight: 700;
   color: var(--on-accent);
   background: var(--accent);
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   padding: 1px 6px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -1118,7 +1118,7 @@
 .tl-empty {
   text-align: center;
   padding: 48px 12px;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 
 /* ---------- Публичная страница-таймлайн (только просмотр) ---------- */
@@ -1231,7 +1231,7 @@
 .public-tl .tl-now-badge {
   font-size: 32px;
   padding: 6px 22px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
 }
 
 @media (max-width: 720px) {
@@ -1290,9 +1290,9 @@
   width: 14px;
   height: 14px;
   margin-right: 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-2xs);
   background: rgba(255, 255, 255, 0.28);
-  font-size: 9.5px;
+  font-size: var(--fs-micro);
   font-weight: 800;
   line-height: 1;
   vertical-align: 1px;
@@ -1302,14 +1302,14 @@
 .cal-event.external,
 .cal-chip.external {
   background: var(--ext-color);
-  color: #fff;
+  color: var(--on-color);
   border: none;
   box-shadow: var(--shadow-card);
   cursor: pointer;
 }
 .cal-event.external .cal-event-title,
 .cal-chip.external .cal-chip-title {
-  color: #fff;
+  color: var(--on-color);
 }
 .cal-event.external .cal-event-time {
   color: rgba(255, 255, 255, 0.82);
@@ -1346,7 +1346,7 @@
 .cal-event.external.tentative .cal-ext-mark,
 .cal-chip.external.tentative .cal-ext-mark {
   background: var(--ext-color);
-  color: #fff;
+  color: var(--on-color);
 }
 /* Отклонённые — бледные и зачёркнутые */
 .cal-event.external.declined,
@@ -1373,7 +1373,7 @@
 .extcal-lead {
   margin: 0 0 14px;
   color: var(--text-soft);
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   line-height: 1.5;
 }
 .extcal-loading {
@@ -1385,7 +1385,7 @@
   margin: 0 0 12px;
   padding: 8px 12px;
   border-radius: var(--radius-sm);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   line-height: 1.45;
 }
 .extcal-msg.ok {
@@ -1419,23 +1419,23 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
-  color: #fff;
+  border-radius: var(--radius-btn);
+  color: var(--on-color);
   font-weight: 800;
-  font-size: 16px;
+  font-size: var(--fs-xl);
   flex-shrink: 0;
 }
 .extcal-name {
   font-weight: 600;
 }
 .extcal-status {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--text-soft);
   word-break: break-all;
 }
 .extcal-hint {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--text-soft);
   line-height: 1.5;
 }
@@ -1443,7 +1443,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--text-soft);
 }
 .extcal-form {
@@ -1470,7 +1470,7 @@
   word-break: break-word;
 }
 .extev-when {
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--text);
 }
 .extev-source {
@@ -1478,7 +1478,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--text-soft);
 }
 .extev-source-dot {
@@ -1493,7 +1493,7 @@
   background: var(--surface-2);
 }
 .extev-rsvp-label {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 .extev-rsvp-btns {
@@ -1504,12 +1504,12 @@
 }
 .extev-hint {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-faint);
 }
 .extev-err {
   margin-top: 6px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--danger);
 }
 .extev-section {
@@ -1521,7 +1521,7 @@
   gap: 8px;
 }
 .extev-section-title {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.02em;
@@ -1538,7 +1538,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   color: var(--text-soft);
   word-break: break-word;
 }
@@ -1557,7 +1557,7 @@
   text-decoration: none;
 }
 .extev-sub {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-faint);
 }
 .extev-people {
@@ -1588,14 +1588,14 @@
   background: var(--danger);
 }
 .extev-person.st-tentative .extev-person-dot {
-  background: #f5a524;
+  background: var(--amber);
 }
 .extev-person-text {
   flex: 1;
   min-width: 0;
 }
 .extev-person-name {
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-weight: 500;
   word-break: break-word;
 }
@@ -1604,21 +1604,21 @@
   color: var(--text-faint);
 }
 .extev-person-mail {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--text-soft);
   word-break: break-all;
 }
 .extev-person-status {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-faint);
   white-space: nowrap;
 }
 .extev-tag {
   margin-left: 6px;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 500;
   color: var(--text-soft);
 }
@@ -1626,10 +1626,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 .extev-desc {
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   line-height: 1.5;
   word-break: break-word;
   white-space: normal;
@@ -1639,7 +1639,7 @@
 }
 .extev-footer {
   margin-top: 16px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 .extev-footer a {
   display: inline-flex;
@@ -1660,7 +1660,7 @@
 
 /* Телефон, несколько дней: колонки узкие — аватарки в блоках событий закрывали
    название. Доску и так видно по цвету полосы, исполнителя — в окне задачи. */
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .cal-root.multi-day .cal-event-avatars {
     display: none;
   }
@@ -1678,7 +1678,7 @@
     display: inline-flex;
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   /* Карточки «на весь день» в узких колонках: место — названию */
   .cal-root.multi-day .cal-allday .cal-chip-avatars {
     display: none;
@@ -1701,7 +1701,7 @@
     gap: 4px;
   }
   .cal-root .cal-title {
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
   }
   .cal-root .subheader .cal-view-select {
     padding-left: 8px;
@@ -1726,7 +1726,7 @@
 }
 .cal-month-wd {
   padding: 6px 8px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -1755,7 +1755,7 @@
   border-right: none;
 }
 .cal-month-day.weekend {
-  background: #fafbfc;
+  background: var(--bg);
 }
 .cal-month-day.other {
   background: var(--bg);
@@ -1804,7 +1804,7 @@
   padding: 1px 6px;
   border: none;
   border-left: 3px solid var(--prio-color);
-  border-radius: 4px;
+  border-radius: var(--radius-2xs);
   background: var(--surface-2);
   font: 500 12px/18px var(--font);
   color: var(--text);
@@ -1817,13 +1817,13 @@
 .cal-month-chip.meeting {
   background: var(--meeting);
   border-left-color: var(--meeting);
-  color: #fff;
+  color: var(--on-color);
 }
 .cal-month-chip.meeting:hover {
   background: var(--meeting-hover);
 }
 .cal-month-chip.timeblock {
-  background: repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 5px, #e4e6ea 5px, #e4e6ea 10px);
+  background: repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 5px, var(--border) 5px, #e4e6ea 10px);
   color: var(--text-soft);
 }
 .cal-month-chip.projected {
@@ -1833,7 +1833,7 @@
 .cal-month-chip.overdue {
   background: var(--danger);
   border-left-color: var(--danger);
-  color: #fff;
+  color: var(--on-color);
 }
 .cal-month-chip.done .cal-month-title {
   text-decoration: line-through;
@@ -1855,7 +1855,7 @@
   align-self: flex-start;
   padding: 0 6px;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-2xs);
   background: none;
   font: 600 12px/18px var(--font);
   color: var(--text-soft);
@@ -1873,7 +1873,7 @@
   cursor: pointer;
 }
 .cal-chip.subtask {
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 .cal-subtask-check {
   flex-shrink: 0;
@@ -1884,7 +1884,7 @@
   align-items: center;
   justify-content: center;
   border: 1.5px solid var(--border-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-2xs);
   background: var(--surface);
   color: var(--text-faint);
   cursor: pointer;
@@ -1896,7 +1896,7 @@
 .cal-subtask-check.on {
   background: var(--ok);
   border-color: var(--ok);
-  color: #fff;
+  color: var(--on-color);
 }
 .subtask.done .cal-chip-title {
   text-decoration: line-through;
@@ -1915,13 +1915,13 @@
   }
   .cal-month-num {
     align-self: center;
-    font-size: 12px;
+    font-size: var(--fs-xs);
   }
   .cal-month-chip {
     padding: 0 3px;
     gap: 2px;
     border-left-width: 2px;
-    font-size: 10.5px;
+    font-size: var(--fs-2xs);
     line-height: 15px;
     min-height: 16px;
   }
@@ -1934,6 +1934,6 @@
   }
   .cal-month-more {
     padding: 0 2px;
-    font-size: 10.5px;
+    font-size: var(--fs-2xs);
   }
 }

@@ -19,7 +19,7 @@
   gap: 8px;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid #8590a2;
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-btn);
   background: var(--surface);
   color: var(--text-soft);
@@ -34,7 +34,7 @@
   border: none;
   outline: none;
   background: none;
-  font-size: 16px;
+  font-size: var(--fs-xl);
   color: var(--text);
 }
 .bsw-body {
@@ -46,7 +46,7 @@
   align-items: center;
   gap: 8px;
   margin: 18px 0 10px;
-  font-size: 16px;
+  font-size: var(--fs-xl);
   font-weight: 700;
   color: var(--text-soft);
 }
@@ -86,7 +86,7 @@
 }
 .bsw-tile-name {
   padding: 10px 12px;
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--text);
   overflow: hidden;
@@ -105,7 +105,7 @@
   border: none;
   border-radius: var(--radius-btn);
   background: rgba(9, 30, 66, 0.45);
-  color: #fff;
+  color: var(--on-color);
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.12s;
@@ -142,7 +142,7 @@
 .bsw-empty {
   margin: 24px 0;
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .modal.bsw {
     height: 92vh;
     max-height: 92vh;

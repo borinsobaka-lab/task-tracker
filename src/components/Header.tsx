@@ -75,8 +75,14 @@ export function Header({
 
   return (
     <header className="app-header">
-      {/* Мобильная версия: разделы переехали в нижнюю навигацию, в шапке — название текущего */}
-      <div className="header-title-mobile">{viewLabel(view)}</div>
+      {/* Мобильная версия: разделы переехали в нижнюю навигацию, в шапке — название текущего.
+          На доске здесь кнопка выбора доски (BoardView кладёт её сюда порталом). */}
+      <div className={'header-title-mobile' + (view === 'board' ? ' has-board-pick' : '')}>
+        {/* Свой пустой слот: React не трогает его содержимое, иначе смена подписи
+            стирала бы кнопку, положенную порталом */}
+        <span className="header-board-slot" />
+        {view === 'board' ? null : viewLabel(view)}
+      </div>
 
       {/* В разделе «Доска» открыта одна доска — она выбирается в панели доски */}
       {view !== 'board' && view !== 'focus' && <BoardTabs boardFilter={boardFilter} onChange={onBoardFilterChange} />}
@@ -103,10 +109,10 @@ export function Header({
       <div className="header-right">
         <span
           className={`sync-status ${status.cls}`}
-          title={store.lastError ?? (store.lastSyncAt ? `Синхронизировано: ${new Date(store.lastSyncAt).toLocaleTimeString('ru-RU')}` : '')}
+          title={store.lastError ?? (store.lastSyncAt ? `${status.text}. Синхронизировано: ${new Date(store.lastSyncAt).toLocaleTimeString('ru-RU')}` : status.text)}
         >
           <span className="sync-dot" />
-          {status.text}
+          <span className="sync-text">{status.text}</span>
         </span>
         <FocusChip active={view === 'focus'} onOpen={() => onViewChange('focus')} />
         <IconButton icon={IcoKeyboard} size={20} label="Горячие клавиши (?)" className="header-hotkeys-btn" onClick={onOpenHotkeys} />
