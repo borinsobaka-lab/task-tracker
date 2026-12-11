@@ -436,6 +436,12 @@
   line-height: 1.35;
   color: var(--text-soft);
 }
+/* Где задача: доска и этап */
+.notif-row-where {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-faint);
+}
 .notif-row-card {
   font-size: 14px;
   font-weight: 600;

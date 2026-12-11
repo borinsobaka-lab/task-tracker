@@ -25,6 +25,8 @@ const seenKey = (me: ID) => `tt.notifSeen.${me}`
 interface Toast {
   n: AppNotification
   title: string
+  line: string
+  where: string
   body: string
 }
 
@@ -80,7 +82,7 @@ export function NotificationWatcher({ onOpenCard }: { onOpenCard: (id: ID) => vo
   if (visible.length === 0) return null
   return (
     <div className="notif-toasts" role="status" aria-live="polite">
-      {visible.map(({ n, title, body }) => {
+      {visible.map(({ n, title, line, where }) => {
         const actor = store.data.members.find((m) => m.id === n.actorId)
         return (
           <ToastItem key={n.id}>
@@ -96,7 +98,8 @@ export function NotificationWatcher({ onOpenCard }: { onOpenCard: (id: ID) => vo
               <span className="notif-row-avatar">{n.via ? <AssistantAvatar onBehalfOf={actor?.name} size="sm" /> : actor ? <Avatar member={actor} size="sm" /> : <span className="notif-row-sys"><IcoBell size={16} /></span>}</span>
               <span className="notif-row-body">
                 <span className="notif-row-card">{title}</span>
-                <span className="notif-row-line">{body}</span>
+                <span className="notif-row-line">{line}</span>
+                {where && <span className="notif-row-where">{where}</span>}
               </span>
             </button>
             <CloseButton onClick={() => dismiss(n.id)} />

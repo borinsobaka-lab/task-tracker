@@ -8,6 +8,8 @@
 //
 // Шифрование — RFC 8291 (aes128gcm), подпись — VAPID (RFC 8292, ES256).
 
+import { notificationMessage } from '../../src/notificationText.ts'
+
 const MAX_SUBS = 10
 const REMIND_BEFORE_MIN = 10
 const enc = new TextEncoder()
@@ -165,35 +167,17 @@ export async function unsubscribe(env, memberId, body) {
 
 // ---------- Рассылка (cron) ----------
 
-const VERB = {
-  assigned: ['назначил(а) вас ответственным', 'пригласил(а) вас на встречу'],
-  stage: ['сменил(а) этап'],
-  done: ['изменил(а) отметку «выполнено»'],
-  comment: ['написал(а) комментарий'],
-  mention: ['упомянул(а) вас в комментарии'],
-  reply: ['ответил(а) на ваш комментарий'],
-  description: ['изменил(а) описание'],
-  title: ['переименовал(а) задачу'],
-  date: ['изменил(а) срок', 'перенёс(ла) встречу'],
-}
-
 function messageOf(n, data) {
-  const card = data.cards?.[n.cardId]
-  const meeting = card?.kind === 'meeting'
-  const actor = (data.members || []).find((m) => m.id === n.actorId)
-  const verbs = VERB[n.kind] || ['изменил(а) задачу']
-  const what = (meeting && verbs[1]) || verbs[0]
-  const who = n.via ? 'Claude' : actor?.name
-  const line = who ? `${who} ${what}` : what
+  const { title, body } = notificationMessage(n, data)
   return {
-    title: (card?.title || n.cardTitle || 'Задача').trim(),
-    body: n.text ? `${line}: ${n.text}` : line,
+    title,
+    body,
     cardId: n.cardId,
     tag: `tt-n-${n.id}`,
   }
 }
 
-const sigOf = (n) => `${n.recipientIds.join(',')}|${n.text || ''}|${n.cardTitle || ''}`
+const sigOf = (n) => `${n.recipientIds.join(',')}|${n.text || ''}|${n.from || ''}|${n.cardTitle || ''}`
 
 /** Время начала встречи (мс), дата и время — по часовому поясу приложения */
 function startMs(env, date, time) {
