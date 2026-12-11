@@ -3,10 +3,19 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Два столбика, как на фавиконе сайта (левый высокий, правый короче, оба от верха),
-         по центру безопасной зоны 66dp, белыми, на фоне доски «Космос» -->
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M37.5,33 h9 a4.5,4.5 0 0 1 4.5,4.5 v33 a4.5,4.5 0 0 1 -4.5,4.5 h-9 a4.5,4.5 0 0 1 -4.5,-4.5 v-33 a4.5,4.5 0 0 1 4.5,-4.5 z" />
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M61.5,33 h9 a4.5,4.5 0 0 1 4.5,4.5 v17.5 a4.5,4.5 0 0 1 -4.5,4.5 h-9 a4.5,4.5 0 0 1 -4.5,-4.5 v-17.5 a4.5,4.5 0 0 1 4.5,-4.5 z" />
+    <!-- Три белых столбика, как на фавиконе сайта (высокий, короткий, средний; все от
+         верха). Пути — в координатах фавикона 64×64 (столбики занимают 13…51), группа
+         масштабирует их в квадрат 33…75 — по центру безопасной зоны 66dp. -->
+    <group
+        android:scaleX="1.105"
+        android:scaleY="1.105"
+        android:translateX="18.63"
+        android:translateY="18.63">
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M16,13 h4 a3,3 0 0 1 3,3 v32 a3,3 0 0 1 -3,3 h-4 a3,3 0 0 1 -3,-3 v-32 a3,3 0 0 1 3,-3 z" />
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M30,13 h4 a3,3 0 0 1 3,3 v18 a3,3 0 0 1 -3,3 h-4 a3,3 0 0 1 -3,-3 v-18 a3,3 0 0 1 3,-3 z" />
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M44,13 h4 a3,3 0 0 1 3,3 v25 a3,3 0 0 1 -3,3 h-4 a3,3 0 0 1 -3,-3 v-25 a3,3 0 0 1 3,-3 z" />
+    </group>
 </vector>

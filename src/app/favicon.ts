@@ -1,5 +1,6 @@
-// Значок вкладки как у Trello: скруглённый квадрат цвета открытой доски с двумя
-// белыми столбиками.
+// Значок вкладки: скруглённый квадрат цвета открытой доски с тремя белыми
+// столбиками разной высоты (высокий, короткий, средний). Те же столбики — в
+// public/favicon.svg, PNG-иконках сайта и иконке APK.
 
 /** SVG значка для цвета фона */
 export function faviconSvg(color: string, light = false): string {
@@ -8,8 +9,9 @@ export function faviconSvg(color: string, light = false): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
     `<rect width="64" height="64" rx="14" fill="${color}"/>` +
-    `<rect x="13" y="13" width="16" height="38" rx="4" fill="${bar}"/>` +
-    `<rect x="35" y="13" width="16" height="24" rx="4" fill="${bar}"/>` +
+    `<rect x="13" y="13" width="10" height="38" rx="3" fill="${bar}"/>` +
+    `<rect x="27" y="13" width="10" height="24" rx="3" fill="${bar}"/>` +
+    `<rect x="41" y="13" width="10" height="31" rx="3" fill="${bar}"/>` +
     `</svg>`
   )
 }
