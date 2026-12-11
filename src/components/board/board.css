@@ -1139,14 +1139,8 @@ button.archive-row-main:hover {
   gap: 10px;
   flex-wrap: wrap;
 }
-.board-editor-archive select {
-  height: 36px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  font: inherit;
-  color: var(--text);
+.board-editor-archive .select {
+  width: auto;
 }
 /* Узкий телефон: кнопка архива должна помещаться в полосу доски */
 @media (max-width: 400px) {

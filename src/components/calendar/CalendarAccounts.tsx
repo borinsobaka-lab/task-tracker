@@ -2,7 +2,7 @@
 // что отправлять из «Задач» в календарь, отключение. Подключение — личное.
 
 import { useEffect, useState } from 'react'
-import { Button, Modal, ModalHeader, confirmDialog } from '../../ui'
+import { Button, Modal, ModalHeader, confirmDialog, Select } from '../../ui'
 import {
   PROVIDER_COLOR,
   PROVIDER_NAME,
@@ -93,8 +93,7 @@ function PushSelect({ provider, value, run, busy }: { provider: ExtProvider; val
   return (
     <label className="extcal-field">
       <span>Отправлять из «Задач» в календарь (где вы ответственный)</span>
-      <select
-        className="input"
+      <Select
         value={value}
         disabled={!!busy}
         onChange={(e) => void run(`push-${provider}`, () => saveCalSettings(provider, { push: e.target.value as PushMode }), 'Сохранено. Календарь обновится в течение минуты.')}
@@ -102,7 +101,7 @@ function PushSelect({ provider, value, run, busy }: { provider: ExtProvider; val
         {PUSH_OPTIONS.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
-      </select>
+      </Select>
     </label>
   )
 }
@@ -189,8 +188,7 @@ function YandexBlock({ acc, busy, run }: { acc: ExtAccounts; busy: string | null
         {y.calendars.length > 1 && (
           <label className="extcal-field">
             <span>Куда отправлять задачи</span>
-            <select
-              className="input"
+            <Select
               value={y.target}
               disabled={!!busy}
               onChange={(e) => void run('target', () => saveCalSettings('yandex', { target: e.target.value }), 'Сохранено.')}
@@ -198,7 +196,7 @@ function YandexBlock({ acc, busy, run }: { acc: ExtAccounts; busy: string | null
               {y.calendars.map((c) => (
                 <option key={c.href} value={c.href}>{c.name}</option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         <PushSelect provider="yandex" value={y.push} run={run} busy={busy} />

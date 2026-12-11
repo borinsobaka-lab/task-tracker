@@ -84,9 +84,18 @@
   --note: #facc15;
   --note-hover: #eab308;
   --on-note: #422006;
-  /* Стрелка выпадающего списка: серая — на светлом, белая — на синей панели доски */
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235e5e5e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-  --chevron-on-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-opacity='0.9' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  /* ВЫПАДАЮЩИЙ СПИСОК (.select, ui/Select.tsx) — по образцу Lovable: белая
+     плашка с лёгким градиентом к низу, тонкие обводки (снизу темнее), белые
+     блики по кромкам и мягкая тень наружу; под курсором — чёрный слой 4%,
+     стрелка темнеет. Порядок теней не менять: обводки — раньше бликов. */
+  --select-bg: rgba(255, 255, 255, 0.8);
+  --select-gradient: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.04));
+  --select-hover-layer: linear-gradient(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.04));
+  --select-shadow: inset 0 0.5px 0 0 rgba(0, 0, 0, 0.08), inset 0 -0.5px 0 0 rgba(0, 0, 0, 0.16), inset 0 0 0 0.5px rgba(0, 0, 0, 0.16), inset 0 2px 0 -1px #ffffff, inset 0 -2px 0 -1px rgba(255, 255, 255, 0.8), 0 2px 2px -1px rgba(0, 0, 0, 0.04), 0 4px 4px -2px rgba(0, 0, 0, 0.02);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236b6b6b'%3E%3Cpath d='M11.5263 15.582C11.8209 15.8223 12.2556 15.8049 12.5302 15.5303L17.5302 10.5303C17.8231 10.2374 17.8231 9.76263 17.5302 9.46973C17.2373 9.17684 16.7626 9.17684 16.4697 9.46973L11.9999 13.9395L7.53022 9.46973C7.23732 9.17684 6.76256 9.17684 6.46967 9.46973C6.17678 9.76263 6.17678 10.2374 6.46967 10.5303L11.4697 15.5303L11.5263 15.582Z'/%3E%3C/svg%3E");
+  --select-chevron-hover: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231c1c1c'%3E%3Cpath d='M11.5263 15.582C11.8209 15.8223 12.2556 15.8049 12.5302 15.5303L17.5302 10.5303C17.8231 10.2374 17.8231 9.76263 17.5302 9.46973C17.2373 9.17684 16.7626 9.17684 16.4697 9.46973L11.9999 13.9395L7.53022 9.46973C7.23732 9.17684 6.76256 9.17684 6.46967 9.46973C6.17678 9.76263 6.17678 10.2374 6.46967 10.5303L11.4697 15.5303L11.5263 15.582Z'/%3E%3C/svg%3E");
+  --select-chevron-on-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'%3E%3Cpath d='M11.5263 15.582C11.8209 15.8223 12.2556 15.8049 12.5302 15.5303L17.5302 10.5303C17.8231 10.2374 17.8231 9.76263 17.5302 9.46973C17.2373 9.17684 16.7626 9.17684 16.4697 9.46973L11.9999 13.9395L7.53022 9.46973C7.23732 9.17684 6.76256 9.17684 6.46967 9.46973C6.17678 9.76263 6.17678 10.2374 6.46967 10.5303L11.4697 15.5303L11.5263 15.582Z'/%3E%3C/svg%3E");
+
   /* ПОЛЕ ВВОДА — один вид у всех (название, описание, чек-лист, поиск, комментарий),
      по образцу Lovable: поле чуть «утоплено» — две внутренние тени сверху, едва
      заметный градиент сверху вниз, белый блик под нижним краем и тонкая серая
@@ -169,6 +178,7 @@
 @media (max-resolution: 1.5dppx) {
   :root {
     --field-ring-w: 1px;
+    --select-shadow: inset 0 1px 0 0 rgba(0, 0, 0, 0.06), inset 0 -1px 0 0 rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(0, 0, 0, 0.12), inset 0 2px 0 -1px #ffffff, inset 0 -2px 0 -1px rgba(255, 255, 255, 0.8), 0 2px 2px -1px rgba(0, 0, 0, 0.04), 0 4px 4px -2px rgba(0, 0, 0, 0.02);
   }
 }
 

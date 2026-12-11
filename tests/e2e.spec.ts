@@ -1248,7 +1248,7 @@ test('доску создаёт любой участник и выбирает,
   const mcard = page.locator('.board-card', { hasText: 'Этап марафона' })
   await expect(mcard).toBeVisible()
   await mcard.click()
-  await page.locator('.cm-col-select').selectOption({ label: 'В работе' })
+  await page.getByLabel('Этап', { exact: true }).selectOption({ label: 'В работе' })
   await page.keyboard.press('Escape')
   await expect(page.locator('.board-col', { hasText: 'В работе' }).locator('.board-card', { hasText: 'Этап марафона' })).toBeVisible()
 

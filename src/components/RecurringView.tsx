@@ -11,7 +11,7 @@ import { Avatar, AvatarStack, BoardAvatar, BoardInitial } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
 import { SubHeader } from './SubHeader'
 import { boardAccentOf } from '../boardBackgrounds'
-import { Button, EmptyState, Modal, ModalActions, ModalHeader, confirmDialog } from '../ui'
+import { Button, EmptyState, Modal, ModalActions, ModalHeader, confirmDialog, Select } from '../ui'
 import './recurring.css'
 
 // Редактор описания (TipTap) — отдельным чанком, только когда открыта форма серии
@@ -76,8 +76,8 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
           <span className="label-wide">+ Регулярная задача</span>
           <span className="label-narrow">+ Добавить</span>
         </Button>
-        <select
-          className="cal-view-select"
+        <Select
+          inline className="cal-view-select"
           value={freqFilter}
           onChange={(e) => setFreqFilter(e.target.value as 'all' | RecurFreq)}
           title="Показывать по частоте повторения"
@@ -88,7 +88,7 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
               {f.label}
             </option>
           ))}
-        </select>
+        </Select>
       </SubHeader>
 
       <div className="rec-list">
@@ -382,13 +382,13 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
         {hasTime && (
           <div className="rec-time-row">
             <input type="time" className="input" value={time} onChange={(e) => setTime(e.target.value)} />
-            <select className="input" value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
+            <Select  value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
               {DURATIONS.map((d) => (
                 <option key={d.v} value={d.v}>
                   {d.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
 

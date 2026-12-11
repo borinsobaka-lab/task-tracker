@@ -7,7 +7,7 @@ import { useBoard } from '../../store'
 import type { Card, CardKind } from '../../types'
 import type { IconProps } from '../../icons'
 import { IcoCheck, IcoChecklist, IcoChevronDown, IcoClock, IcoLabel, IcoMeeting, IcoPaperclip, IcoRecurring, IcoTimeBlock, IcoUserPlus } from '../../icons'
-import { CloseButton, Tabs, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../../ui'
+import { CloseButton, Tabs, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, Select } from '../../ui'
 import { BoardAvatar } from '../Avatar'
 import { CardMenu } from './CardMenu'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
@@ -149,8 +149,9 @@ function StageSelect({ card }: { card: Card }) {
   const store = useBoard()
   return (
     <label className="cm-stage-chip" title="Этап">
-      <select
-        className="cm-col-select"
+      <Select
+        size="sm"
+        inline
         aria-label="Этап"
         value={card.columnId}
         onChange={(e) => {
@@ -163,7 +164,7 @@ function StageSelect({ card }: { card: Card }) {
             {c.title}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   )
 }

@@ -11,7 +11,7 @@ import { imageFileToAvatar, imageFileToIcon, MEMBER_COLORS } from '../utils'
 import { IcoCamera, IcoChevronRight, IcoClose, IcoPlus, IcoX } from '../icons'
 import type { CustomBoard, Member } from '../types'
 import { Avatar, BoardAvatar } from './Avatar'
-import { Button, CloseButton, Modal, alertDialog, confirmDialog } from '../ui'
+import { Button, CloseButton, Modal, alertDialog, confirmDialog, Select } from '../ui'
 import './settings.css'
 
 /** Модальное окно настроек: участники, идентификация, хранилище данных, аккаунт */
@@ -166,8 +166,8 @@ function MemberRow({ member }: { member: Member }) {
         <div className="settings-member-row2">
           <label className="settings-sleep" title="До скольки часов спит — в календаре это время будет серым">
             <span>спит до</span>
-            <select
-              className="input settings-sleep-select"
+            <Select
+              className="settings-sleep-select"
               value={member.sleepUntil ?? ''}
               onChange={(e) => {
                 const v = e.target.value
@@ -180,7 +180,7 @@ function MemberRow({ member }: { member: Member }) {
                   {String(h).padStart(2, '0')}:00
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
       </div>
@@ -355,8 +355,7 @@ function IdentitySection() {
   return (
     <section className="settings-section">
       <h3 className="field-label settings-section-title">Вы работаете как</h3>
-      <select
-        className="input"
+      <Select
         value={store.identity?.id ?? ''}
         onChange={(e) => store.setIdentity(e.target.value || null)}
         aria-label="Вы работаете как"
@@ -371,7 +370,7 @@ function IdentitySection() {
             {m.name}
           </option>
         ))}
-      </select>
+      </Select>
       <p className="settings-hint">От этого зависит метка «вы» и авторство вложений.</p>
     </section>
   )

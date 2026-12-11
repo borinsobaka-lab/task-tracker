@@ -319,32 +319,6 @@
   color: var(--text-soft);
 }
 
-.cm-col-select {
-  border: 1px solid transparent;
-  /* своя стрелка — отодвинута от правого края */
-  appearance: none;
-  -webkit-appearance: none;
-  background-color: var(--surface-2);
-  background-image: var(--chevron);
-  background-size: 10px;
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-  border-radius: var(--radius-sm);
-  padding: 2px 24px 2px 8px;
-  font-size: var(--fs-sm);
-  color: var(--text-soft);
-  cursor: pointer;
-  max-width: 240px;
-  outline: none;
-}
-.cm-col-select:hover {
-  border-color: var(--border-strong);
-  color: var(--text);
-}
-.cm-col-select:focus {
-  border-color: var(--accent);
-}
-
 /* ---------- Мета: участники и срок ---------- */
 
 .cm-meta {
@@ -1111,24 +1085,11 @@
 }
 
 /* ---------- Карточка в духе Trello ----------
-   Этап — серый чип со стрелкой в левом верхнем углу, крупное название,
+   Этап — выпадающий список (ui/Select) в левом верхнем углу в левом верхнем углу, крупное название,
    под ним ряд кнопок «Участники / Даты / Чек-лист / Вложение». */
 .cm-stage-chip {
   display: inline-flex;
   flex-shrink: 0;
-}
-.cm-stage-chip .cm-col-select {
-  height: 28px;
-  padding: 0 26px 0 10px;
-  border-radius: var(--radius-btn);
-  background-color: var(--fill);
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--text);
-}
-.cm-stage-chip .cm-col-select:hover {
-  background-color: var(--fill-strong);
-  border-color: transparent;
 }
 .cm-title {
   font-size: var(--fs-5xl);

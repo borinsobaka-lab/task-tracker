@@ -11,7 +11,7 @@ import { imageFileToIcon } from '../utils'
 import { AUTO_ARCHIVE_DAYS } from '../merge'
 import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoMirror, IcoNone, IcoPlus, IcoMenu, IcoX, IcoZap } from '../icons'
 import { Avatar, BoardAvatar, BoardInitial } from './Avatar'
-import { Button, IconButton, Modal, ModalActions, Tabs, ModalHeader, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, alertDialog, confirmDialog } from '../ui'
+import { Button, IconButton, Modal, ModalActions, Tabs, ModalHeader, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, alertDialog, confirmDialog, Select } from '../ui'
 
 /** value — id открытой доски */
 export function BoardPicker({ value, onChange }: { value: string; onChange: (sel: string) => void }) {
@@ -256,13 +256,13 @@ export function BoardEditor({
               Архив выполненных
             </label>
             <div className="board-editor-archive">
-              <select id="board-archive-days" value={archiveDays} onChange={(e) => setArchiveDays(Number(e.target.value))}>
+              <Select id="board-archive-days" value={archiveDays} onChange={(e) => setArchiveDays(Number(e.target.value))}>
                 <option value={7}>Через 7 дней в «Готово»</option>
                 <option value={14}>Через 14 дней в «Готово»</option>
                 <option value={30}>Через 30 дней в «Готово»</option>
                 <option value={90}>Через 90 дней в «Готово»</option>
                 <option value={0}>Не убирать в архив</option>
-              </select>
+              </Select>
               <span className="muted board-editor-hint" style={{ margin: 0 }}>Архив — кнопка-коробка на панели доски.</span>
             </div>
           </>

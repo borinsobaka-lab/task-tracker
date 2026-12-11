@@ -240,18 +240,62 @@
   font-weight: 500;
   color: var(--ok);
 }
-/* Выпадающие списки: своя стрелка с отступом от правого края — системная
-   (особенно в Safari) прилипает к рамке. :not([multiple]) поднимает специфичность,
-   чтобы правый отступ не перебивали локальные padding у .input. */
-select.input:not([multiple]) {
+/* ---------- Выпадающий список (ui/Select.tsx) ----------
+   Системный <select> в виде Lovable: вид — токены --select-* (tokens.css).
+   Стрелка — фоновая картинка справа (у <select> нет ::after), затемнение
+   под курсором — ещё один слой фона. Справа отступ под стрелку: 8 + 16 + 4. */
+.select {
   appearance: none;
   -webkit-appearance: none;
-  padding-right: 36px;
-  background-image: var(--chevron), var(--field-gradient);
-  background-repeat: no-repeat;
-  background-position: right 14px center, 0 0;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 28px 0 10px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-btn);
+  font-family: inherit;
+  font-size: var(--fs-md);
+  line-height: 21px;
+  font-weight: 400;
+  color: var(--text);
   text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
+  outline: none;
+  background-color: var(--select-bg);
+  background-image: var(--select-chevron), var(--select-gradient);
+  background-repeat: no-repeat;
+  background-position: right 8px center, 0 0;
+  background-size: 16px 16px, 100% 100%;
+  box-shadow: var(--select-shadow);
+}
+.select:hover:not(:disabled) {
+  background-image: var(--select-chevron-hover), var(--select-hover-layer), var(--select-gradient);
+  background-position: right 8px center, 0 0, 0 0;
+  background-size: 16px 16px, 100% 100%, 100% 100%;
+}
+/* С клавиатуры — общее синее кольцо фокуса, как у кнопок */
+.select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.select-sm {
+  height: 28px;
+}
+.select-inline {
+  display: inline-block;
+  width: auto;
+  flex-shrink: 0;
+}
+/* Пункты списка — обычным цветом текста (на тёмной панели у самого поля белый) */
+.select option {
+  color: var(--text);
 }
 
 .field-label {
