@@ -15,7 +15,7 @@
 }
 .board::-webkit-scrollbar-track {
   background: rgba(0, 0, 0, 0.12);
-  border-radius: var(--radius-btn);
+  border-radius: 8px;
 }
 .board::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.45);
@@ -55,7 +55,7 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: var(--fs-md);
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.3;
   padding: 6px 8px;
@@ -72,19 +72,19 @@
 .board-col-title-input {
   flex: 1;
   min-width: 0;
-  font-size: var(--fs-md);
+  font-size: 14px;
   font-weight: 600;
   padding: 5px 8px;
   border: none;
-  border-radius: var(--field-radius);
-  background: var(--field-bg);
+  border-radius: var(--radius-btn);
+  background: var(--surface);
   outline: none;
-  box-shadow: var(--field-shadow-focus);
+  box-shadow: inset 0 0 0 2px var(--focus);
 }
 
 /* Число карточек — просто серый текст, как в Trello */
 .board-col-count {
-  font-size: var(--fs-sm);
+  font-size: 13px;
   font-weight: 400;
   line-height: 18px;
   color: var(--text-soft);
@@ -114,7 +114,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--on-color);
+  color: #ffffff;
 }
 .col-color-swatch:hover {
   filter: brightness(0.92);
@@ -134,7 +134,7 @@
   border-radius: var(--radius-btn);
   background: var(--fill-subtle);
   color: var(--text-soft);
-  font-size: var(--fs-md);
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -185,7 +185,7 @@
   border-radius: var(--radius-sm);
   padding: 18px 10px;
   text-align: center;
-  font-size: var(--fs-sm);
+  font-size: 12.5px;
   color: var(--text-faint);
   background: rgba(255, 255, 255, 0.5);
 }
@@ -196,7 +196,7 @@
   background: var(--surface);
   /* Карточка как в Trello: без рамки, плоская тень, скругление 8px. */
   border: none;
-  border-radius: var(--radius-xs);
+  border-radius: 7px;
   box-shadow: var(--shadow-card);
   padding: 8px 12px 6px;
   min-height: 36px;
@@ -235,7 +235,7 @@
   border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--mirror-color, var(--accent)) 14%, transparent);
   color: var(--text-soft);
-  font-size: var(--fs-xs);
+  font-size: 12px;
   min-width: 0;
 }
 .card-mirror-name {
@@ -268,7 +268,7 @@
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  font-size: var(--fs-md);
+  font-size: 14px;
   font-weight: 500;
   line-height: 20px;
   color: var(--text);
@@ -289,7 +289,7 @@
 
 .card-meeting-ico {
   flex-shrink: 0;
-  font-size: var(--fs-xs);
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -307,7 +307,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: var(--fs-xs);
+  font-size: 12px;
   font-weight: 400;
   line-height: 20px;
   color: var(--text-soft);
@@ -320,12 +320,12 @@
   flex-shrink: 0;
 }
 .card-badge.overdue {
-  background: var(--danger);
-  color: var(--on-color);
+  background: #c9372c;
+  color: #ffffff;
 }
 .card-badge.complete {
-  background: var(--ok);
-  color: var(--on-color);
+  background: #1f845a;
+  color: #ffffff;
 }
 .card-badge.plain {
   background: none;
@@ -340,8 +340,8 @@
 }
 /* Новые уведомления по задаче — красная плашка с колокольчиком, как в Trello */
 .card-badge.notif {
-  background: var(--danger);
-  color: var(--on-color);
+  background: #c9372c;
+  color: #fff;
   font-weight: 600;
 }
 
@@ -362,17 +362,13 @@
 .board-card-meta.only-assign:focus-within {
   opacity: 1;
 }
-/* Телефон: «+ участник» на каждой пустой карточке давал пять одинаковых кружков
-   подряд — шумно. Ответственных назначают в окне задачи («Участники»). */
 @media (hover: none) {
   .board-card-meta.only-assign {
-    display: none;
+    opacity: 1;
   }
 }
-@media (hover: hover) {
-  .board-card:has(> .board-card-meta.only-assign) .board-card-title {
-    padding-right: 22px;
-  }
+.board-card:has(> .board-card-meta.only-assign) .board-card-title {
+  padding-right: 22px;
 }
 
 .card-assignees {
@@ -414,7 +410,7 @@
   border-radius: 50%;
   border: 1.5px dashed var(--border-strong);
   color: var(--text-faint);
-  font-size: var(--fs-lg);
+  font-size: 15px;
   line-height: 1;
 }
 .card-assign-btn:hover .card-add-avatar {
@@ -437,7 +433,7 @@
 }
 .card-assign-empty {
   padding: 8px 10px;
-  font-size: var(--fs-sm);
+  font-size: 12.5px;
 }
 .card-assign-row {
   display: flex;
@@ -447,10 +443,10 @@
   text-align: left;
   border: none;
   background: none;
-  border-radius: var(--radius-btn);
+  border-radius: 8px;
   padding: 6px 8px;
   cursor: pointer;
-  font-size: var(--fs-sm);
+  font-size: 13px;
 }
 .card-assign-row:hover {
   background: var(--surface-2);
@@ -486,7 +482,7 @@
   color: var(--text-soft);
   cursor: pointer;
   font-weight: 600;
-  font-size: var(--fs-md);
+  font-size: 14px;
 }
 .board-add-card-btn:hover {
   background: var(--fill-strong);
@@ -551,11 +547,11 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: var(--radius-xs);
+  border-radius: 7px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   flex-shrink: 0;
-  font-size: var(--fs-xs);
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-soft);
 }
@@ -565,7 +561,7 @@
 /* Окно создания / настройки своей доски */
 .board-editor-hint {
   margin: 0 0 12px;
-  font-size: var(--fs-sm);
+  font-size: 13px;
 }
 .board-editor-main {
   display: flex;
@@ -580,7 +576,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: var(--fs-sm);
+  font-size: 13px;
 }
 
 /* Телефон: список почти на всю ширину и прилипает при прокрутке — как в приложении Trello */
@@ -602,7 +598,7 @@
   margin-top: 4px;
 }
 .bg-dialog-label {
-  font-size: var(--fs-xs);
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-soft);
   margin: 12px 0 8px;
@@ -619,7 +615,7 @@
   border-radius: var(--radius-sm);
   padding: 0;
   cursor: pointer;
-  color: var(--on-color);
+  color: #ffffff;
   box-shadow: var(--shadow-card);
   transition: transform 0.1s, box-shadow 0.1s;
 }
@@ -648,7 +644,7 @@
   position: absolute;
   left: 7px;
   bottom: 5px;
-  font-size: var(--fs-xl);
+  font-size: 16px;
   line-height: 1;
 }
 .bg-tile-check {
@@ -680,11 +676,9 @@
   border: none;
   border-radius: var(--radius);
   background: rgba(255, 255, 255, 0.24);
-  /* Тонкая светлая рамка — кнопка не растворяется в градиенте фона */
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-  color: var(--on-color);
+  color: #fff;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: background 0.12s;
 }
@@ -722,8 +716,28 @@
 
 /* ---------- Настройки доски: вкладки и автоматизация ---------- */
 .board-editor-tabs {
-  align-self: flex-start;
+  display: flex;
+  gap: 4px;
   margin: 0 0 14px;
+  border-bottom: 1px solid var(--border);
+}
+.board-editor-tab {
+  border: none;
+  background: none;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-soft);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.board-editor-tab.on {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
 }
 .board-editor-dup {
   margin-top: 16px;
@@ -758,7 +772,7 @@
 }
 .auto-section-title {
   margin: 8px 0 0;
-  font-size: var(--fs-lg);
+  font-size: 15px;
   font-weight: 700;
 }
 .auto-section-title:first-child {
@@ -784,7 +798,7 @@
   align-items: center;
 }
 .auto-stage-head {
-  font-size: var(--fs-xs);
+  font-size: 12px;
 }
 .auto-arrow {
   display: inline-flex;
@@ -793,7 +807,7 @@
 .auto-add-stage {
   align-self: flex-start;
 }
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .auto-stage-row {
     grid-template-columns: 1fr 1fr 32px;
   }
@@ -812,7 +826,7 @@
   aspect-ratio: 16 / 10;
 }
 .bg-picker .bg-tile-emoji {
-  font-size: var(--fs-sm);
+  font-size: 13px;
 }
 
 /* Метки над названием карточки (как в Trello) */
@@ -875,7 +889,7 @@
   background: var(--surface);
   box-shadow: var(--shadow-sm);
   font: inherit;
-  font-size: var(--fs-md);
+  font-size: 14px;
   font-weight: 500;
   line-height: 20px;
   color: var(--text);
@@ -916,7 +930,7 @@
   background: var(--surface);
   box-shadow: var(--shadow-sm);
   color: var(--text);
-  font-size: var(--fs-md);
+  font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -984,7 +998,7 @@
 .card-done-toggle.on {
   border-color: var(--ok);
   background: var(--ok);
-  color: var(--on-color);
+  color: #fff;
 }
 .card-done-toggle svg {
   width: 11px;
@@ -1022,17 +1036,13 @@
   gap: 8px;
   height: 36px;
   padding: 0 10px;
-  border-radius: var(--field-radius);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   color: var(--text-soft);
-  background: var(--field-bg);
-  box-shadow: var(--field-shadow);
-  transition: box-shadow var(--dur-hover) ease;
-}
-.archive-search:hover:not(:focus-within) {
-  box-shadow: var(--field-shadow-hover);
+  background: var(--surface);
 }
 .archive-search:focus-within {
-  box-shadow: var(--field-shadow-focus);
+  border-color: var(--accent);
 }
 .archive-search input {
   flex: 1;
@@ -1047,13 +1057,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--fs-sm);
+  font-size: 13px;
   white-space: nowrap;
   cursor: pointer;
 }
 .archive-hint {
   margin: 0 0 8px;
-  font-size: var(--fs-sm);
+  font-size: 13px;
 }
 .archive-list {
   flex: 1;
@@ -1095,7 +1105,7 @@
   cursor: default;
 }
 button.archive-row-main:hover {
-  background: var(--surface-hover, rgba(0, 0, 0, 0.06));
+  background: var(--surface-hover, rgba(9, 30, 66, 0.06));
 }
 .archive-row-title {
   font-weight: 600;
@@ -1104,7 +1114,7 @@ button.archive-row-main:hover {
   white-space: nowrap;
 }
 .archive-row-sub {
-  font-size: var(--fs-xs);
+  font-size: 12px;
   color: var(--text-soft);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1126,9 +1136,9 @@ button.archive-row-main:hover {
   margin: 0 0 12px;
   padding: 8px 12px;
   border-radius: var(--radius-sm);
-  background: var(--warn-soft);
-  color: var(--warn-strong);
-  font-size: var(--fs-md);
+  background: #fff7d6;
+  color: #533f04;
+  font-size: 14px;
 }
 .cm-archived span {
   flex: 1;
@@ -1139,8 +1149,14 @@ button.archive-row-main:hover {
   gap: 10px;
   flex-wrap: wrap;
 }
-.board-editor-archive .select {
-  width: auto;
+.board-editor-archive select {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font: inherit;
+  color: var(--text);
 }
 /* Узкий телефон: кнопка архива должна помещаться в полосу доски */
 @media (max-width: 400px) {

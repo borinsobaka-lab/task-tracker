@@ -1,8 +1,8 @@
 /* Раздел «Фокус»: слева задачи, по центру таймер, справа статистика */
 
 .fx-root {
-  --fx: var(--tomato);
-  --fx-soft: var(--tomato-soft);
+  --fx: #e5484d;
+  --fx-soft: #ffe9e8;
   --fx-strong: #c62a2f;
   flex: 1;
   min-height: 0;
@@ -11,9 +11,9 @@
   color: var(--text);
 }
 .fx-root.tone-break {
-  --fx: var(--ok);
-  --fx-soft: var(--ok-soft);
-  --fx-strong: var(--ok-strong);
+  --fx: #1f845a;
+  --fx-soft: #dcfff1;
+  --fx-strong: #16663f;
 }
 .fx-grid {
   display: grid;
@@ -33,12 +33,12 @@
 }
 .fx-h {
   margin: 0 0 12px;
-  font-size: var(--fs-xl);
+  font-size: 16px;
   font-weight: 700;
 }
 .fx-sub {
   margin: 18px 0 8px;
-  font-size: var(--fs-xs);
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -49,7 +49,7 @@
 }
 .fx-empty {
   margin: 0;
-  font-size: var(--fs-sm);
+  font-size: 13px;
   line-height: 1.45;
   color: var(--text-soft);
 }
@@ -77,6 +77,34 @@
   background: var(--accent-soft);
   color: var(--accent-strong);
 }
+.fx-modes {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-btn);
+  background: var(--fill);
+}
+.fx-mode {
+  border: none;
+  background: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.fx-mode.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.fx-mode:disabled:not(.active) {
+  opacity: 0.5;
+  cursor: default;
+}
+.fx-mode:focus-visible,
+.fx-preset:focus-visible,
 .fx-primary:focus-visible,
 .fx-row-main:focus-visible,
 .fx-row-play:focus-visible,
@@ -93,12 +121,12 @@
   padding: 14px 16px;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
-  font-size: var(--fs-md);
+  font-size: 13.5px;
   line-height: 1.5;
 }
 .fx-guide h3 {
   margin: 0 0 6px;
-  font-size: var(--fs-md);
+  font-size: 14px;
 }
 .fx-guide ol {
   margin: 0;
@@ -118,7 +146,7 @@
   display: inline-flex;
   padding: 4px;
   border: none;
-  border-radius: var(--radius-xs);
+  border-radius: 6px;
   background: none;
   color: var(--text-soft);
   cursor: pointer;
@@ -166,7 +194,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--fs-md);
+  font-size: 14px;
   font-weight: 600;
   color: var(--fx-strong);
 }
@@ -184,7 +212,27 @@
 }
 
 .fx-presets {
-  align-self: center;
+  display: flex;
+  gap: 6px;
+}
+.fx-preset {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius-pill);
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.fx-preset:hover {
+  background: var(--surface-2);
+}
+.fx-preset.active {
+  border-color: var(--fx);
+  background: var(--fx-soft);
+  color: var(--fx-strong);
 }
 
 .fx-task {
@@ -195,7 +243,7 @@
 }
 .fx-task-empty {
   border-style: dashed;
-  font-size: var(--fs-md);
+  font-size: 13.5px;
   color: var(--text-soft);
   text-align: center;
 }
@@ -211,7 +259,7 @@
   background: none;
   padding: 3px 0;
   font: inherit;
-  font-size: var(--fs-xl);
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.3;
   text-align: left;
@@ -232,7 +280,7 @@
   align-items: center;
   gap: 6px 14px;
   margin-top: 6px;
-  font-size: var(--fs-sm);
+  font-size: 13px;
   color: var(--text-soft);
 }
 .fx-task-row .btn {
@@ -261,8 +309,8 @@
 }
 .fx-task-warn {
   margin-top: 8px;
-  font-size: var(--fs-sm);
-  color: var(--warn-strong);
+  font-size: 12.5px;
+  color: #7a5200;
 }
 
 .fx-controls {
@@ -281,11 +329,11 @@
   height: 52px;
   padding: 0 22px;
   border: none;
-  border-radius: var(--radius);
+  border-radius: 14px;
   background: var(--fx);
-  color: var(--on-color);
+  color: #ffffff;
   font: inherit;
-  font-size: var(--fs-2xl);
+  font-size: 17px;
   font-weight: 700;
   cursor: pointer;
   transition: background 0.15s, scale 0.16s;
@@ -299,7 +347,7 @@
 .fx-primary .kbd-hint {
   margin-left: 4px;
   border-color: rgba(255, 255, 255, 0.55);
-  color: var(--on-color);
+  color: #ffffff;
   background: rgba(255, 255, 255, 0.14);
 }
 .fx-controls .btn {
@@ -308,7 +356,7 @@
 .fx-hint {
   margin: 0;
   max-width: 420px;
-  font-size: var(--fs-md);
+  font-size: 13.5px;
   line-height: 1.45;
   text-align: center;
   color: var(--text-soft);
@@ -323,7 +371,7 @@
 .fx-distract-label {
   display: block;
   margin-bottom: 6px;
-  font-size: var(--fs-md);
+  font-size: 13.5px;
   font-weight: 600;
 }
 .fx-distract-form {
@@ -332,7 +380,7 @@
 }
 .fx-distract-note {
   margin-top: 6px;
-  font-size: var(--fs-sm);
+  font-size: 12.5px;
   color: var(--text-soft);
 }
 .fx-distract-item {
@@ -343,10 +391,10 @@
   margin-top: 6px;
   padding: 5px 8px;
   border: none;
-  border-radius: var(--radius-xs);
+  border-radius: 6px;
   background: var(--surface-2);
   font: inherit;
-  font-size: var(--fs-sm);
+  font-size: 13px;
   text-align: left;
   color: var(--text);
   cursor: pointer;
@@ -363,17 +411,13 @@
   gap: 8px;
   height: 36px;
   padding: 0 10px;
-  border-radius: var(--field-radius);
-  background: var(--field-bg);
-  box-shadow: var(--field-shadow);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-btn);
   color: var(--text-faint);
-  transition: box-shadow var(--dur-hover) ease;
-}
-.fx-search:hover:not(:focus-within) {
-  box-shadow: var(--field-shadow-hover);
 }
 .fx-search:focus-within {
-  box-shadow: var(--field-shadow-focus);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
 }
 .fx-search input {
   flex: 1;
@@ -382,7 +426,7 @@
   outline: none;
   background: none;
   font: inherit;
-  font-size: var(--fs-md);
+  font-size: 14px;
   color: var(--text);
 }
 .fx-search button {
@@ -434,17 +478,17 @@
 .fx-row-ph {
   width: 26px;
   height: 26px;
-  border-radius: var(--radius-btn);
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--fs-sm);
+  font-size: 12.5px;
   font-weight: 700;
   object-fit: contain;
 }
 .fx-row-board img {
   padding: 2px;
-  background: var(--surface);
+  background: #ffffff;
   border: 1px solid var(--border);
 }
 .fx-row-text {
@@ -455,7 +499,7 @@
   gap: 1px;
 }
 .fx-row-title {
-  font-size: var(--fs-md);
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.3;
   display: -webkit-box;
@@ -464,7 +508,7 @@
   overflow: hidden;
 }
 .fx-row-meta {
-  font-size: var(--fs-xs);
+  font-size: 12px;
   color: var(--text-soft);
   white-space: nowrap;
   overflow: hidden;
@@ -479,7 +523,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: var(--fs-sm);
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--text-soft);
   font-variant-numeric: tabular-nums;
@@ -500,7 +544,7 @@
 }
 .fx-row-play:hover {
   background: var(--fx);
-  color: var(--on-color);
+  color: #ffffff;
 }
 
 /* ---------- Справа: статистика ---------- */
@@ -519,21 +563,21 @@
   font-variant-numeric: tabular-nums;
 }
 .fx-today-goal {
-  font-size: var(--fs-lg);
+  font-size: 15px;
   color: var(--text-soft);
 }
 .fx-bar {
   height: 8px;
   margin: 10px 0 8px;
   border-radius: var(--radius-pill);
-  background: var(--tomato-soft);
+  background: #ffe9e8;
   overflow: hidden;
 }
 .fx-bar span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--tomato);
+  background: #e5484d;
   transition: width 0.4s;
 }
 .fx-today-sub {
@@ -541,7 +585,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 12px;
-  font-size: var(--fs-md);
+  font-size: 13.5px;
   color: var(--text-soft);
 }
 .fx-today-sub b {
@@ -551,16 +595,16 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--warn-strong);
+  color: #b45309;
   font-weight: 600;
 }
 .fx-goal-done {
   margin-top: 8px;
   padding: 6px 10px;
   border-radius: var(--radius-btn);
-  background: var(--ok-soft);
-  color: var(--ok-strong);
-  font-size: var(--fs-sm);
+  background: #dcfff1;
+  color: #16663f;
+  font-size: 13px;
   font-weight: 600;
 }
 .fx-week {
@@ -578,7 +622,7 @@
   min-width: 0;
 }
 .fx-day-val {
-  font-size: var(--fs-2xs);
+  font-size: 10.5px;
   color: var(--text-soft);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -589,14 +633,14 @@
   height: var(--h);
   min-height: 3px;
   border-radius: 5px 5px 2px 2px;
-  background: var(--tomato-muted);
+  background: #f3b5b3;
   flex-shrink: 1;
 }
 .fx-day.today .fx-day-bar {
-  background: var(--tomato);
+  background: #e5484d;
 }
 .fx-day-label {
-  font-size: var(--fs-xs);
+  font-size: 11.5px;
   color: var(--text-soft);
 }
 .fx-day.today .fx-day-label {
@@ -605,7 +649,7 @@
 }
 .fx-peak {
   margin: 10px 0 0;
-  font-size: var(--fs-sm);
+  font-size: 13px;
   line-height: 1.4;
   color: var(--text-soft);
 }
@@ -649,7 +693,7 @@
   background: none;
   padding: 0;
   font: inherit;
-  font-size: var(--fs-md);
+  font-size: 13.5px;
   font-weight: 500;
   text-align: left;
   color: var(--text);
@@ -664,7 +708,7 @@ button.fx-log-title:hover {
   color: var(--accent-strong);
 }
 .fx-log-meta {
-  font-size: var(--fs-xs);
+  font-size: 12px;
   color: var(--text-soft);
 }
 .fx-log-del {
@@ -682,7 +726,7 @@ button.fx-log-title:hover {
   justify-content: space-between;
   gap: 10px;
   padding: 6px 0 9px;
-  font-size: var(--fs-sm);
+  font-size: 13px;
 }
 .fx-bytask-title {
   min-width: 0;
@@ -704,7 +748,7 @@ button.fx-log-title:hover {
   bottom: 2px;
   height: 3px;
   border-radius: 2px;
-  background: var(--tomato-muted);
+  background: #f3b5b3;
 }
 
 /* ---------- Настройки ---------- */
@@ -717,14 +761,14 @@ button.fx-log-title:hover {
   justify-content: space-between;
   gap: 14px;
   padding: 8px 0;
-  font-size: var(--fs-md);
+  font-size: 14px;
 }
 .fx-set-row + .fx-set-row {
   border-top: 1px solid var(--border);
 }
 .fx-set-row small {
   display: block;
-  font-size: var(--fs-xs);
+  font-size: 12px;
   color: var(--text-soft);
 }
 .fx-set-row .input {
@@ -734,7 +778,7 @@ button.fx-log-title:hover {
 }
 .fx-set-note {
   margin: 12px 0 0;
-  font-size: var(--fs-sm);
+  font-size: 12.5px;
 }
 
 /* ---------- Узкие экраны: таймер сверху, затем задачи и статистика ---------- */

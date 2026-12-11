@@ -7,7 +7,7 @@ import { useBoard } from '../../store'
 import type { Card, CardKind } from '../../types'
 import type { IconProps } from '../../icons'
 import { IcoCheck, IcoChecklist, IcoChevronDown, IcoClock, IcoLabel, IcoMeeting, IcoPaperclip, IcoRecurring, IcoTimeBlock, IcoUserPlus } from '../../icons'
-import { CloseButton, Tabs, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, Select } from '../../ui'
+import { CloseButton, Popover, PopoverLabel, PopoverRow, useAnchoredPopover } from '../../ui'
 import { BoardAvatar } from '../Avatar'
 import { CardMenu } from './CardMenu'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
@@ -137,9 +137,8 @@ function BoardChip({ card }: { card: Card }) {
 
 function ActionButton({ icon: Icon, onClick, children }: { icon: ComponentType<IconProps>; onClick: () => void; children: string }) {
   return (
-    <button type="button" className="btn-soft cm-action" onClick={onClick}>
-      <Icon size={16} />
-      {children}
+    <button type="button" className="cm-action" onClick={onClick}>
+      <Icon size={15} /> {children}
     </button>
   )
 }
@@ -149,9 +148,8 @@ function StageSelect({ card }: { card: Card }) {
   const store = useBoard()
   return (
     <label className="cm-stage-chip" title="Этап">
-      <Select
-        size="sm"
-        inline
+      <select
+        className="cm-col-select"
         aria-label="Этап"
         value={card.columnId}
         onChange={(e) => {
@@ -164,7 +162,7 @@ function StageSelect({ card }: { card: Card }) {
             {c.title}
           </option>
         ))}
-      </Select>
+      </select>
     </label>
   )
 }
@@ -187,14 +185,18 @@ function KindToggle({ card }: { card: Card }) {
     else store.updateCard(card.id, { kind })
   }
   return (
-    <Tabs
-      className="cm-kind-toggle"
-      size="sm"
-      label="Тип"
-      value={current}
-      onChange={setKind}
-      items={KINDS.map(({ kind, label, Icon }) => ({ value: kind, label, icon: Icon && <Icon size={14} /> }))}
-    />
+    <div className="cm-kind-toggle" role="tablist" aria-label="Тип">
+      {KINDS.map(({ kind, label, Icon }) => (
+        <button key={kind} type="button" role="tab" aria-selected={current === kind} className={current === kind ? 'active' : ''} onClick={() => setKind(kind)}>
+          {Icon && (
+            <span className="inline-ico">
+              <Icon size={14} />
+            </span>
+          )}
+          {label}
+        </button>
+      ))}
+    </div>
   )
 }
 

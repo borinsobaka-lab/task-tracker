@@ -11,7 +11,7 @@ import { Avatar, AvatarStack, BoardAvatar, BoardInitial } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
 import { SubHeader } from './SubHeader'
 import { boardAccentOf } from '../boardBackgrounds'
-import { Button, EmptyState, Modal, ModalActions, ModalHeader, confirmDialog, Select } from '../ui'
+import { Button, Modal, ModalActions, ModalHeader, confirmDialog } from '../ui'
 import './recurring.css'
 
 // Редактор описания (TipTap) — отдельным чанком, только когда открыта форма серии
@@ -76,8 +76,8 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
           <span className="label-wide">+ Регулярная задача</span>
           <span className="label-narrow">+ Добавить</span>
         </Button>
-        <Select
-          inline className="cal-view-select"
+        <select
+          className="cal-view-select"
           value={freqFilter}
           onChange={(e) => setFreqFilter(e.target.value as 'all' | RecurFreq)}
           title="Показывать по частоте повторения"
@@ -88,29 +88,21 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
               {f.label}
             </option>
           ))}
-        </Select>
+        </select>
       </SubHeader>
 
       <div className="rec-list">
         {active.length === 0 && completed.length === 0 && (
-          emptyByFilter ? (
-            <EmptyState className="rec-empty" icon={<IcoRecurring size={40} color="#22c55e" />} title="Ничего не найдено">
-              Нет регулярных задач с выбранным повторением.
-            </EmptyState>
-          ) : (
-            <EmptyState
-              className="rec-empty"
-              icon={<IcoRecurring size={40} color="#22c55e" />}
-              title="Регулярных задач пока нет"
-              action={
-                <Button variant="primary" onClick={() => setEditing('new')}>
-                  Добавить первую
-                </Button>
-              }
-            >
-              Задачи, которые повторяются каждый день, неделю или месяц. Следующие повторения видны в календаре заранее.
-            </EmptyState>
-          )
+          <div className="rec-empty muted">
+            {emptyByFilter
+              ? 'Нет регулярных задач с выбранным повторением.'
+              : (
+                <>
+                  Пока нет регулярных задач. Нажмите «<span className="label-wide">+ Регулярная задача</span>
+                  <span className="label-narrow">+ Добавить</span>».
+                </>
+              )}
+          </div>
         )}
 
         {active.map((c) => (
@@ -382,13 +374,13 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
         {hasTime && (
           <div className="rec-time-row">
             <input type="time" className="input" value={time} onChange={(e) => setTime(e.target.value)} />
-            <Select  value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
+            <select className="input" value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
               {DURATIONS.map((d) => (
                 <option key={d.v} value={d.v}>
                   {d.label}
                 </option>
               ))}
-            </Select>
+            </select>
           </div>
         )}
 

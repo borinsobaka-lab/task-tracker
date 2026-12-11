@@ -4,7 +4,7 @@
   align-items: center;
   gap: 3px;
   background: var(--surface-2);
-  border-radius: var(--radius-btn);
+  border-radius: 9px;
   padding: 3px;
   flex-shrink: 1;
   min-width: 0;
@@ -24,7 +24,7 @@
   justify-content: center;
   border: none;
   background: transparent;
-  border-radius: var(--radius-btn);
+  border-radius: 9px;
   cursor: pointer;
   color: var(--text-soft);
   padding: 0;
@@ -42,19 +42,19 @@
 .project-tab-ph {
   width: 22px;
   height: 22px;
-  border-radius: var(--radius-btn);
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: var(--border);
   color: var(--text-soft);
-  font-size: var(--fs-xs);
+  font-size: 12px;
   font-weight: 700;
 }
 .project-tab-all {
   padding: 0 12px;
   font-weight: 600;
-  font-size: var(--fs-sm);
+  font-size: 13px;
   white-space: nowrap;
 }
 .project-tab.active {
@@ -89,7 +89,7 @@
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: var(--radius-btn);
   background: var(--surface-2); /* как фон у контейнера табов */
-  font-size: var(--fs-md);
+  font-size: 14px;
   outline: none;
 }
 .header-search-input:focus {
@@ -118,7 +118,7 @@
 }
 .search-empty {
   padding: 16px 12px;
-  font-size: var(--fs-md);
+  font-size: 13.5px;
   text-align: center;
 }
 .search-result {
@@ -137,7 +137,7 @@
   background: var(--surface-2);
 }
 .search-result-title {
-  font-size: var(--fs-md);
+  font-size: 14px;
   font-weight: 500;
   color: var(--text);
 }
@@ -146,7 +146,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 5px 12px;
-  font-size: var(--fs-xs);
+  font-size: 12px;
   color: var(--text-soft);
 }
 .search-result-status {
@@ -195,16 +195,15 @@
   min-width: 0;
   height: 42px;
   padding: 0 12px 0 34px;
-  border: 0;
-  border-radius: var(--field-radius);
-  background: var(--field-bg);
-  box-shadow: var(--field-shadow);
-  font-size: var(--fs-xl); /* 16px, чтобы iOS не приближал страницу */
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 16px; /* 16px, чтобы iOS не приближал страницу */
   outline: none;
-  transition: box-shadow var(--dur-hover) ease;
 }
 .search-overlay-input:focus {
-  box-shadow: var(--field-shadow-focus);
+  border-color: var(--accent);
+  background: var(--surface);
 }
 .search-overlay-results {
   flex: 1;
@@ -224,7 +223,7 @@
   padding: 12px 10px;
 }
 .search-overlay-results .search-result-title {
-  font-size: var(--fs-lg);
+  font-size: 15px;
 }
 
 @media (max-width: 720px) {
@@ -285,8 +284,8 @@
   align-items: center;
   gap: 2px;
   padding: 5px;
-  background: var(--surface);
-  border-radius: var(--radius-sm);
+  background: #ffffff;
+  border-radius: 10px;
   box-shadow: var(--shadow-md);
   color: var(--text);
 }
@@ -298,10 +297,10 @@
   height: 34px;
   padding: 0 12px;
   border: none;
-  border-radius: var(--radius-btn);
+  border-radius: 8px;
   background: transparent;
   color: var(--text-soft);
-  font-size: var(--fs-md);
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -313,7 +312,7 @@
   color: var(--text);
 }
 .app-header .view-tabs button.active {
-  background: var(--accent-soft-strong);
+  background: #cce0ff;
   color: var(--accent-strong);
   font-weight: 600;
 }
@@ -371,7 +370,7 @@
   padding: 0 12px 0 9px;
   gap: 5px;
   border-radius: var(--radius-btn);
-  font-size: var(--fs-md);
+  font-size: 14px;
   font-weight: 600;
   box-shadow: none;
   flex-shrink: 0;
@@ -444,19 +443,19 @@
   width: 26px;
   height: 26px;
   padding: 2px;
-  border-radius: var(--radius-btn);
-  background: var(--surface);
+  border-radius: 9px;
+  background: #ffffff;
 }
 .app-header .project-tab-ph {
   width: 26px;
   height: 26px;
-  border-radius: var(--radius-btn);
+  border-radius: 9px;
   background: rgba(255, 255, 255, 0.22);
   color: var(--hdr-fg);
 }
 .app-header .project-tab-logo.active .project-tab-icon,
 .app-header .project-tab-logo.active .project-tab-ph {
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 0 4px var(--on-color);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 0 4px #ffffff;
 }
 .app-header .project-tab-all {
   border-radius: var(--radius-btn);
@@ -482,7 +481,7 @@
   color: var(--hdr-faint);
 }
 .app-header .header-search-input:focus {
-  background: var(--surface);
+  background: #ffffff;
   color: var(--text);
   box-shadow: inset 0 0 0 2px var(--focus);
 }
@@ -505,7 +504,7 @@
   color: var(--hdr-faint);
 }
 .app-header .sync-status.err {
-  color: var(--danger-on-dark);
+  color: #fca5a5;
 }
 .app-header .icon-btn {
   color: var(--hdr-soft);
@@ -523,9 +522,8 @@
 @media (min-width: 721px) {
   header.app-header {
     display: grid;
-    /* Боковые колонки равны и не уже блока справа (статус, «Фокус», три кнопки):
-       иначе «Сохранено» вылезало влево и наезжало на «Создать» */
-    grid-template-columns: minmax(320px, 1fr) minmax(0, 820px) minmax(320px, 1fr);
+    /* Боковые колонки равны и не уже блока справа (статус, колокольчик, настройки) */
+    grid-template-columns: minmax(210px, 1fr) minmax(0, 820px) minmax(210px, 1fr);
   }
   .app-header > .header-title-mobile {
     display: none;
@@ -545,19 +543,6 @@
     margin-left: 0;
   }
 }
-/* Узкий экран: от статуса остаётся точка (подпись — во всплывающей подсказке) */
-@media (min-width: 721px) and (max-width: 1180px) {
-  header.app-header {
-    grid-template-columns: minmax(240px, 1fr) minmax(0, 820px) minmax(240px, 1fr);
-  }
-  .app-header .sync-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
 
 /* ---------- Фильтр по доскам на телефоне: кнопка с меню вместо ряда логотипов ---------- */
 .board-filter-menu-btn {
@@ -571,7 +556,7 @@
   background: var(--hdr-fill, rgba(255, 255, 255, 0.14));
   color: var(--hdr-fg);
   font: inherit;
-  font-size: var(--fs-md);
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
@@ -592,12 +577,12 @@
 .board-filter-menu-logo .project-tab-ph {
   width: 24px;
   height: 24px;
-  border-radius: var(--radius-btn);
-  font-size: var(--fs-xs);
+  border-radius: 8px;
+  font-size: 12px;
 }
 .board-filter-menu-more {
   margin-left: 4px;
-  font-size: var(--fs-xs);
+  font-size: 12px;
 }
 /* Меню лежит в тёмной шапке, но само светлое */
 .app-header .board-filter-menu-pop {
@@ -632,15 +617,12 @@
     align-items: center;
     justify-content: center;
     min-width: 18px;
-    height: 19px;
+    height: 18px;
     padding: 0 4px;
-    border-radius: var(--radius-2xs);
-    /* «объёмная» клавиша, как в окне «Горячие клавиши»: нижняя грань толще */
+    border-radius: 5px;
     border: 1px solid currentColor;
-    border-bottom-width: 2px;
-    background: color-mix(in srgb, currentColor 10%, transparent);
     font: 600 11px/1 var(--font);
-    opacity: 0.6;
+    opacity: 0.55;
     pointer-events: none;
   }
   .kbd-hints-off .kbd-hint {
@@ -682,7 +664,7 @@
   color: var(--ok);
 }
 .search-result-snippet {
-  font-size: var(--fs-sm);
+  font-size: 12.5px;
   line-height: 1.35;
   color: var(--text-soft);
   display: -webkit-box;
@@ -702,7 +684,7 @@
   padding: 1px 6px;
   border-radius: var(--radius-pill);
   background: var(--fill);
-  font-size: var(--fs-2xs);
+  font-size: 11px;
 }
 .search-result:focus-visible {
   background: var(--surface-2);
@@ -716,7 +698,7 @@
 }
 .hotkeys-note {
   margin: 0 0 14px;
-  font-size: var(--fs-sm);
+  font-size: 13px;
 }
 .hotkeys-groups {
   columns: 2;
@@ -728,7 +710,7 @@
 }
 .hotkeys-group h4 {
   margin: 0 0 6px;
-  font-size: var(--fs-xs);
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -739,7 +721,7 @@
   align-items: center;
   gap: 10px;
   padding: 4px 0;
-  font-size: var(--fs-md);
+  font-size: 14px;
 }
 .hotkeys-keys {
   flex: 0 0 96px;
@@ -750,7 +732,7 @@
 .hotkeys-plus {
   margin: 0 3px;
   color: var(--text-faint);
-  font-size: var(--fs-xs);
+  font-size: 12px;
 }
 .hotkeys-modal kbd {
   display: inline-flex;
@@ -761,7 +743,7 @@
   padding: 0 6px;
   border: 1px solid var(--border-strong);
   border-bottom-width: 2px;
-  border-radius: var(--radius-xs);
+  border-radius: 6px;
   background: var(--surface-2);
   font: 600 12px/1 var(--font);
   color: var(--text);
@@ -774,10 +756,10 @@
   margin-top: 4px;
   padding-top: 14px;
   border-top: 1px solid var(--border);
-  font-size: var(--fs-md);
+  font-size: 14px;
   cursor: pointer;
 }
-@media (max-width: 720px) {
+@media (max-width: 560px) {
   .hotkeys-groups {
     columns: 1;
   }
@@ -804,17 +786,17 @@
 .search-result .search-board-ph {
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-btn);
+  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--fs-md);
+  font-size: 14px;
   font-weight: 700;
 }
 .search-result .search-board-icon {
   object-fit: contain;
   padding: 2px;
-  background: var(--surface);
+  background: #ffffff;
   border: 1px solid var(--border);
 }
 .search-result .search-board-none {
@@ -829,11 +811,11 @@
   border-radius: var(--radius-pill);
   background: var(--type-bg);
   color: var(--type-fg);
-  font-size: var(--fs-xs);
+  font-size: 11.5px;
   font-weight: 600;
 }
 .search-result.type-task {
-  --type-bg: var(--accent-soft);
+  --type-bg: #e9f2ff;
   --type-fg: #0c55c7;
 }
 .search-result.type-meeting {
@@ -841,12 +823,12 @@
   --type-fg: #6b2fb5;
 }
 .search-result.type-recurring {
-  --type-bg: var(--ok-soft);
-  --type-fg: var(--ok-strong);
+  --type-bg: #dcfff1;
+  --type-fg: #16663f;
 }
 .search-result.type-note {
   --type-bg: #fff3c4;
-  --type-fg: var(--warn-strong);
+  --type-fg: #7a5200;
 }
 .search-result-tags {
   gap: 5px 8px;
@@ -857,47 +839,4 @@
 .search-result-date::before {
   content: '·';
   margin-right: 8px;
-}
-
-/* Телефон, раздел «Доска»: вместо заголовка «Доска» — кнопка выбора доски
-   (BoardView кладёт её сюда порталом) и «⋯» настроек доски */
-.header-title-mobile.has-board-pick {
-  display: none;
-}
-@media (max-width: 720px) {
-  .app-header .header-title-mobile.has-board-pick {
-    display: flex;
-    min-width: 0;
-    flex-shrink: 1;
-    margin-left: -8px;
-  }
-  .header-board-slot {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    min-width: 0;
-  }
-  .header-title-mobile .board-pick-btn {
-    height: 36px;
-    max-width: 100%;
-    min-width: 0;
-    padding: 0 6px 0 8px;
-    border: none;
-    background: transparent;
-    color: var(--hdr-fg);
-    font-size: var(--fs-3xl);
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-  .header-title-mobile .board-pick-btn:hover {
-    background: var(--hdr-fill);
-  }
-  .header-title-mobile .board-pick-settings {
-    color: var(--hdr-soft);
-  }
-  .header-title-mobile .board-pick-ph {
-    background: var(--hdr-fill);
-    border-color: transparent;
-    color: var(--hdr-fg);
-  }
 }

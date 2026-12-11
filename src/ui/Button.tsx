@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ComponentType, ReactNode } from 'react'
 import type { IconProps } from '../icons'
 import { IcoX } from '../icons'
 
-type Variant = 'default' | 'primary' | 'ghost' | 'danger' | 'danger-solid' | 'soft'
+type Variant = 'default' | 'primary' | 'ghost' | 'danger' | 'danger-solid'
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant

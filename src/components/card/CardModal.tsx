@@ -115,7 +115,7 @@ function CardModalInner({ card, onClose, onOpenCard, onOpenNote }: Omit<CardModa
 
           {isTask && <CardFocusSection card={card} />}
 
-          <section className="cm-section cm-desc">
+          <section className="cm-section">
             <FieldLabel icon={IcoDescription}>Описание</FieldLabel>
             <RichTextEditor value={card.description} onChange={(html) => store.updateCard(card.id, { description: html })} placeholder="Добавьте описание…" images={images} />
           </section>
