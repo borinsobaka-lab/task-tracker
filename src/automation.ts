@@ -30,7 +30,7 @@ function matchRule(card: Card, col: Column | undefined, map: Map<string, ID>): {
 }
 
 /** Задача может отражаться на других досках: обычная, не встреча/блок, не экземпляр серии */
-const mirrorable = (c: Card): boolean => !c.deleted && !c.seriesId && c.kind !== 'meeting' && c.kind !== 'block'
+const mirrorable = (c: Card): boolean => !c.deleted && !c.archivedAt && !c.seriesId && c.kind !== 'meeting' && c.kind !== 'block'
 
 /**
  * Правила по сроку: задача получила срок (или срок изменился) в этом изменении и лежит

@@ -48,6 +48,8 @@ export function notificationAction(n: Pick<AppNotification, 'kind' | 'text' | 'f
     }
     case 'reminder':
       return meeting ? 'Встреча скоро начнётся' : 'Задача скоро начнётся'
+    case 'subtask':
+      return t ? `назначил(а) вам подзадачу: ${q(t)}` : 'назначил(а) вам подзадачу'
     default:
       return `изменил(а) ${item}`
   }

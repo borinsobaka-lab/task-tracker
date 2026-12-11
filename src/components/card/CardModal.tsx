@@ -6,8 +6,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBoard } from '../../store'
 import type { Card, ID } from '../../types'
-import { IcoDescription } from '../../icons'
-import { FieldLabel, Modal, alertDialog } from '../../ui'
+import { IcoArchive, IcoDescription, IcoRestore } from '../../icons'
+import { Button, FieldLabel, Modal, alertDialog } from '../../ui'
 import { RichTextEditor } from '../RichTextEditor'
 import type { ImageHost } from '../inlineImages'
 import { CommentsPanel } from '../Comments'
@@ -80,6 +80,15 @@ function CardModalInner({ card, onClose, onOpenCard, onOpenNote }: Omit<CardModa
       {/* Слева — название и всё содержимое задачи, справа — комментарии и история */}
       <div className="cm-body">
         <div className="cm-main" ref={bodyRef}>
+          {card.archivedAt && (
+            <div className="cm-archived">
+              <IcoArchive size={16} />
+              <span>Задача в архиве — на доске и в календаре её не видно.</span>
+              <Button size="sm" icon={IcoRestore} onClick={() => store.unarchiveCard(card.id)}>
+                Вернуть
+              </Button>
+            </div>
+          )}
           <CardTitleBlock
             card={card}
             actions={{

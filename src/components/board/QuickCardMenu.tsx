@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom'
 import { useBoard } from '../../store'
 import type { Card } from '../../types'
 import type { IconProps } from '../../icons'
-import { IcoCard, IcoClock, IcoCopy, IcoLabel, IcoTrash, IcoUserPlus } from '../../icons'
+import { IcoArchive, IcoCard, IcoClock, IcoCopy, IcoLabel, IcoTrash, IcoUserPlus } from '../../icons'
 import { Button, confirmDialog, useEscape, useBodyScrollLock, useFocusTrap, useGhostExit } from '../../ui'
 import { CardLabels, LabelPicker } from '../card/Labels'
 import { DatePicker, MemberPicker } from '../card/CardMeta'
@@ -51,7 +51,7 @@ export function QuickCardMenu({ card, rect, onOpen, onClose }: { card: Card; rec
     onClose()
   }
   const remove = async () => {
-    if (!(await confirmDialog({ title: 'Удалить карточку?', text: 'Это действие нельзя отменить.', confirmLabel: 'Удалить', danger: true }))) return
+    if (!(await confirmDialog({ title: 'Удалить карточку?', text: 'Она попадёт в корзину: вернуть можно в течение 30 дней.', confirmLabel: 'Удалить', danger: true }))) return
     store.deleteCard(card.id)
     onClose()
   }
@@ -102,6 +102,9 @@ export function QuickCardMenu({ card, rect, onOpen, onClose }: { card: Card; rec
           <QuickAction icon={IcoUserPlus} active={panel === 'members'} onClick={(e) => togglePanel('members', e)}>Изменить участников</QuickAction>
           <QuickAction icon={IcoClock} active={panel === 'dates'} onClick={(e) => togglePanel('dates', e)}>Изменить даты</QuickAction>
           <QuickAction icon={IcoCopy} onClick={copy}>Копировать карточку</QuickAction>
+          {!card.seriesId && card.kind !== 'meeting' && card.kind !== 'block' && (
+            <QuickAction icon={IcoArchive} onClick={() => { store.archiveCard(card.id); onClose() }}>В архив</QuickAction>
+          )}
           <QuickAction icon={IcoTrash} danger onClick={() => void remove()}>Удалить</QuickAction>
           {panel && (
             <div className={'quick-panel cm-pop pop-in' + (panel === 'dates' ? ' cm-pop-date' : '')} style={{ top: sideTop }}>

@@ -3,7 +3,8 @@
 import type { BoardData, Card, Column, ID } from '../types'
 import { produce } from 'immer'
 import { nextOccurrence } from '../recurrence'
-import { clamp, nowISO, toDateKey, uid } from '../utils'
+import { clamp, hasContent, nowISO, toDateKey, uid } from '../utils'
+import { AUTO_ARCHIVE_DAYS, inTrash } from '../merge'
 import { MAX_DONE_INSTANCES, makeInstance, applySharedToInstances, SERIES_SHARED_KEYS, isTaskSeries, syncTaskSeriesFromCard } from './seriesSync'
 import { backTarget, settleMirror } from '../automation'
 import { touch, pushComment, editComment, dropComment } from './helpers'
@@ -114,6 +115,12 @@ export function cardsActions(ctx: StoreCtx): CardActions {
         }
         card.deleted = true
         touch(card)
+        // В корзину: содержимое хранится 30 дней, задачу можно восстановить.
+        // Пустой черновик (ничего не заполнено) удаляем сразу насовсем.
+        if (!isBlank(card)) {
+          card.trashedAt = card.updatedAt
+          if (identity) card.trashedBy = identity.id
+        }
         const col = d.columns.find((c) => c.id === card.columnId)
         if (col) {
           col.cardIds = col.cardIds.filter((x) => x !== id)
@@ -128,6 +135,76 @@ export function cardsActions(ctx: StoreCtx): CardActions {
           }
         }
       }),
+    restoreCard: (id) =>
+      engine.update((d) => {
+        const card = d.cards[id]
+        if (!card || !inTrash(card)) return
+        delete card.deleted
+        delete card.trashedAt
+        delete card.trashedBy
+        touch(card)
+        const s = card.seriesId ? d.series?.[card.seriesId] : undefined
+        if (card.seriesId && (!s || s.deleted)) delete card.seriesId // серии больше нет — обычная задача
+        else if (s && card.date && s.exdates?.includes(card.date)) {
+          s.exdates = s.exdates.filter((x) => x !== card.date)
+          touch(s)
+        }
+        if (!card.seriesId && !card.archivedAt) putOnBoard(d, card)
+      }),
+    purgeTrash: (ids) =>
+      engine.update((d) => {
+        const list = ids === 'all' ? Object.values(d.cards).filter((c) => inTrash(c) && ctx.cardVisible(c)) : ids.map((x) => d.cards[x])
+        for (const card of list) {
+          if (!card?.deleted || !card.trashedAt) continue
+          // Без отметки корзины надгробие при нормализации урезается до каркаса
+          delete card.trashedAt
+          delete card.trashedBy
+          touch(card)
+        }
+      }),
+    archiveCard: (id) =>
+      engine.update((d) => {
+        const card = d.cards[id]
+        if (card && !card.deleted) archive(d, card, nowISO())
+      }),
+    unarchiveCard: (id) =>
+      engine.update((d) => {
+        const card = d.cards[id]
+        if (!card || card.deleted || !card.archivedAt) return
+        delete card.archivedAt
+        touch(card)
+        if (!card.seriesId) putOnBoard(d, card)
+      }),
+    archiveDoneInColumn: (columnId) => {
+      let n = 0
+      engine.update((d) => {
+        const col = d.columns.find((c) => c.id === columnId && !c.deleted)
+        if (!col) return
+        const ts = nowISO()
+        for (const cardId of [...col.cardIds]) {
+          const card = d.cards[cardId]
+          if (card && !card.deleted && card.done && archive(d, card, ts)) n++
+        }
+      })
+      return n
+    },
+    autoArchive: () =>
+      engine.update((d) => {
+        const now = Date.now()
+        const ts = nowISO()
+        for (const b of d.boards ?? []) {
+          const days = b.autoArchiveDays ?? AUTO_ARCHIVE_DAYS
+          if (b.deleted || !(days > 0)) continue
+          const cols = d.columns.filter((c) => c.boardId === b.id && !c.deleted)
+          if (cols.length < 2) continue
+          const last = cols[cols.length - 1]
+          for (const cardId of [...last.cardIds]) {
+            const card = d.cards[cardId]
+            if (!card || card.deleted || !card.done || card.archivedAt) continue
+            if (now - Date.parse(doneAt(card)) > days * 864e5) archive(d, card, ts)
+          }
+        }
+      }, { quiet: true }),
     moveCard: (id, toColumnId, toIndex) =>
       engine.update((d) => {
         const mirror = d.mirrors?.[id]
@@ -305,7 +382,16 @@ export function cardsActions(ctx: StoreCtx): CardActions {
         if (!card || card.deleted) return
         const item = card.checklist.find((i) => i.id === itemId)
         if (!item) return
-        Object.assign(item, patch)
+        if (patch.text !== undefined) item.text = patch.text
+        if (patch.done !== undefined) item.done = patch.done
+        if (patch.assigneeId !== undefined) {
+          if (patch.assigneeId) item.assigneeId = patch.assigneeId
+          else delete item.assigneeId
+        }
+        if (patch.date !== undefined) {
+          if (patch.date) item.date = patch.date
+          else delete item.date
+        }
         item.updatedAt = nowISO()
         touch(card)
         // Текст пункта общий у регулярной задачи, галочка — своя у каждого повторения
@@ -459,6 +545,50 @@ export function cardsActions(ctx: StoreCtx): CardActions {
       setTimeout(() => URL.revokeObjectURL(url), 30_000)
     },
   }
+}
+
+/** Задача без содержимого (незаполненный черновик) — в корзине ей делать нечего */
+function isBlank(card: Card): boolean {
+  const title = card.title.trim()
+  return (
+    (title === '' || title === 'Без названия') &&
+    !hasContent(card.description) &&
+    card.checklist.length === 0 &&
+    card.attachments.length === 0 &&
+    !card.comments?.some((c) => !c.deleted)
+  )
+}
+
+/** Положить задачу в этап её доски: в свой, а если его уже нет — в «Готово» (выполненную) или в первый */
+function putOnBoard(d: BoardData, card: Card): void {
+  const cols = d.columns.filter((c) => c.boardId === card.boardId && !c.deleted)
+  if (cols.length === 0) return // доски нет — задачу пристроит нормализация
+  for (const c of cols) if (c.cardIds.includes(card.id)) return
+  const to = cols.find((c) => c.id === card.columnId) ?? (card.done && cols.length > 1 ? cols[cols.length - 1] : cols[0])
+  to.cardIds.push(card.id)
+  card.columnId = to.id
+  touch(to)
+}
+
+/** Убрать задачу в архив. true — убрана (зеркала и экземпляры повторов не архивируются) */
+function archive(d: BoardData, card: Card, ts: string): boolean {
+  if (card.archivedAt || card.seriesId || card.kind === 'block') return false
+  card.archivedAt = ts
+  card.updatedAt = ts
+  for (const col of d.columns) {
+    if (col.cardIds.includes(card.id)) {
+      col.cardIds = col.cardIds.filter((x) => x !== card.id)
+      col.updatedAt = ts
+    }
+  }
+  return true
+}
+
+/** Когда задачу отметили выполненной: по истории, иначе — по последней правке */
+function doneAt(card: Card): string {
+  const h = card.history
+  if (h) for (let i = h.length - 1; i >= 0; i--) if (h[i].kind === 'done') return h[i].at
+  return card.updatedAt
 }
 
 /** Этапы доски задачи, если задача лежит на доске */

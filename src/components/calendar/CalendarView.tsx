@@ -4,7 +4,7 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useBoard, useViewActive } from '../../store'
-import { getCalDays, getCalPanelOpen, getCalGantt, isMobileViewport, setCalDays, setCalPanelOpen, setCalGantt } from '../../config'
+import { CAL_MONTH, getCalDays, getCalPanelOpen, getCalGantt, isMobileViewport, setCalDays, setCalPanelOpen, setCalGantt } from '../../config'
 import type { Card, Member } from '../../types'
 import type { ViewProps } from '../../viewProps'
 import { IcoArrowLeft, IcoArrowRight, IcoCalendar, IcoCalendarSync } from '../../icons'
@@ -20,6 +20,9 @@ import { useCalendarDrag } from './useCalendarDrag'
 import { CalChip, CalEvent, CalGhost } from './CalendarItems'
 import type { CalItemCtx } from './CalendarItems'
 import { UnscheduledPanel } from './UnscheduledPanel'
+import { MonthView, SubtaskChip } from './MonthView'
+import type { CalSubtask } from './MonthView'
+import { useHotkeys, KbdHint } from '../../hotkeys'
 import { CalendarAccountsModal } from './CalendarAccounts'
 import { ExternalEventModal } from './ExternalEventModal'
 import { EXT_PREFIX, calendarSyncAvailable, extTiming, extToCard, useExternalEvents } from '../../externalCalendar'
@@ -57,6 +60,13 @@ function cardEndMs(c: Card): number {
   }
   const e = parseDateKey(c.endDate ?? c.date!)
   return new Date(e.getFullYear(), e.getMonth(), e.getDate(), 23, 59, 59).getTime()
+}
+
+const MONTH_FMT = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' })
+/** «Декабрь 2026» */
+function monthTitle(d: Date): string {
+  const s = MONTH_FMT.format(d).replace(/\s*г\.?$/, '')
+  return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
 /** Отличает тап/клик от прокрутки: запоминает точку нажатия, сверяет при отпускании */
@@ -126,8 +136,15 @@ export function CalendarView({
   }, [])
 
   // Начало показываемого диапазона: неделя — с понедельника; иначе — с выбранного дня.
+  // Месяц — целые недели, покрывающие месяц выбранного дня.
+  const isMonth = nDays === CAL_MONTH && !gantt
   const rangeStart = useMemo(
-    () => (nDays === 7 ? startOfWeek(anchor) : new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate())),
+    () =>
+      nDays === CAL_MONTH
+        ? startOfWeek(new Date(anchor.getFullYear(), anchor.getMonth(), 1))
+        : nDays === 7
+          ? startOfWeek(anchor)
+          : new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate()),
     [anchor, nDays],
   )
   // Телефон: колонка времени впритык к меткам — экономим ширину под события
@@ -139,7 +156,17 @@ export function CalendarView({
     return () => mq.removeEventListener('change', on)
   }, [])
   const gutterW = narrow ? 34 : nDays === 7 ? 56 : 44
-  const days = useMemo(() => Array.from({ length: nDays }, (_, i) => addDays(rangeStart, i)), [rangeStart, nDays])
+  const days = useMemo(() => {
+    let n = nDays
+    if (nDays === CAL_MONTH) {
+      const last = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0)
+      n = Math.ceil((Math.round((last.getTime() - rangeStart.getTime()) / 864e5) + 1) / 7) * 7
+    }
+    return Array.from({ length: n }, (_, i) => addDays(rangeStart, i))
+  }, [rangeStart, nDays, anchor])
+  /** Листание: на nDays дней, в месячном виде — на месяц */
+  const shift = (dir: -1 | 1) =>
+    setAnchor((a) => (nDays === CAL_MONTH ? new Date(a.getFullYear(), a.getMonth() + dir, 1) : addDays(a, dir * nDays)))
   const dayKeys = useMemo(() => days.map(toDateKey), [days])
   const todayKey = toDateKey(now)
   // «Зона сна» текущего пользователя — серые слоты 00:00–это_время
@@ -231,6 +258,50 @@ export function CalendarView({
   })
   const timedByDay = dayKeys.map((key) => visible.filter((c) => c.date === key && !!c.start && !overdueSet.has(c.id)))
 
+  // Подзадачи со сроком (пункты чек-листа): фильтр участников — по ответственному за
+  // пункт, а если его нет — по ответственным задачи. У выполненной задачи не показываем.
+  const subtasks: CalSubtask[] = []
+  for (const c of store.liveCards()) {
+    if (c.done || c.kind === 'block' || !inBoardFilter(c.boardId, boardFilter)) continue
+    for (const i of c.checklist) {
+      if (!i.date || i.date < dayKeys[0] || i.date > dayKeys[dayKeys.length - 1]) continue
+      const who = i.assigneeId ? [i.assigneeId] : c.assigneeIds
+      if (memberFilter.size > 0 && !who.some((id) => memberFilter.has(id))) continue
+      subtasks.push({ cardId: c.id, itemId: i.id, text: i.text, date: i.date, done: i.done, cardTitle: c.title, assigneeName: i.assigneeId ? memberById.get(i.assigneeId)?.name : undefined })
+    }
+  }
+  const toggleSubtask = (s: CalSubtask) => store.updateChecklistItem(s.cardId, s.itemId, { done: !s.done })
+  const subtasksByDay = dayKeys.map((key) => subtasks.filter((s) => s.date === key))
+
+  // Перенос задачи на другой день в месячном виде: время сохраняется, диапазон сдвигается
+  const moveToDay = (id: string, key: string) => {
+    const c = store.card(id)
+    if (!c || c.date === key) return
+    if (c.date && c.endDate) {
+      const span = Math.round((parseDateKey(c.endDate).getTime() - parseDateKey(c.date).getTime()) / 864e5)
+      store.setCardSpan(id, key, toDateKey(addDays(parseDateKey(key), span)))
+    } else store.scheduleCard(id, key)
+  }
+
+  // Горячие клавиши календаря
+  const setMode = (v: number | 'gantt') => {
+    if (v === 'gantt') setGantt(true)
+    else {
+      setGantt(false)
+      setNDays(v)
+    }
+  }
+  const goToday = () => (gantt ? ganttRef.current?.scrollToToday() : setAnchor(new Date()))
+  useHotkeys(viewActive, {
+    KeyT: goToday,
+    ArrowLeft: gantt ? undefined : () => shift(-1),
+    ArrowRight: gantt ? undefined : () => shift(1),
+    KeyD: () => setMode(1),
+    KeyW: () => setMode(7),
+    KeyM: () => setMode(CAL_MONTH),
+    KeyG: () => setMode('gantt'),
+  })
+
   const ctx: CalItemCtx = {
     drag,
     grid: refs.grid,
@@ -293,7 +364,7 @@ export function CalendarView({
     const dx = t.clientX - s.x
     const dy = t.clientY - s.y
     // Явно горизонтальный жест (иначе это вертикальная прокрутка часов)
-    if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.3) setAnchor((a) => addDays(a, dx < 0 ? nDays : -nDays))
+    if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.3) shift(dx < 0 ? 1 : -1)
   }
 
   // ---------- Разметка ----------
@@ -308,9 +379,10 @@ export function CalendarView({
         memberFilter={memberFilter}
         onMemberFilterChange={onMemberFilterChange}
       >
-        <Button size="sm" className="cal-today-btn" onClick={() => (gantt ? ganttRef.current?.scrollToToday() : setAnchor(new Date()))} aria-label="Сегодня" title="Сегодня">
+        <Button size="sm" className="cal-today-btn" onClick={goToday} aria-label="Сегодня" title="Сегодня (T)">
           {/* Телефон: значок вместо слова — иначе панель не помещается в ширину */}
           <span className="label-wide">Сегодня</span>
+          <KbdHint k="T" />
           <span className="label-narrow cal-today-ico" aria-hidden>
             <IcoCalendar size={17} />
           </span>
@@ -320,11 +392,7 @@ export function CalendarView({
           value={gantt ? 'gantt' : String(nDays)}
           onChange={(e) => {
             const v = e.target.value
-            if (v === 'gantt') setGantt(true)
-            else {
-              setGantt(false)
-              setNDays(Number(v))
-            }
+            setMode(v === 'gantt' ? 'gantt' : Number(v))
           }}
           title="Как показывать календарь"
           aria-label="Как показывать календарь"
@@ -332,6 +400,7 @@ export function CalendarView({
           <option value="1">День</option>
           <option value="3">3 дня</option>
           <option value="7">Неделя</option>
+          <option value={CAL_MONTH}>Месяц</option>
           <option value="gantt">Гант</option>
         </select>
         {!gantt && (
@@ -342,10 +411,10 @@ export function CalendarView({
               label="Показать предыдущие дни"
               title="Назад"
               className="cal-arrow"
-              onClick={() => setAnchor((a) => addDays(a, -nDays))}
+              onClick={() => shift(-1)}
             />
             <h2 className="cal-title">
-              {days.length === 1 ? fmtDayMonth(rangeStart) : rangeTitle(rangeStart, days[days.length - 1])}
+              {isMonth ? monthTitle(anchor) : days.length === 1 ? fmtDayMonth(rangeStart) : rangeTitle(rangeStart, days[days.length - 1])}
             </h2>
             <IconButton
               icon={IcoArrowRight}
@@ -353,7 +422,7 @@ export function CalendarView({
               label="Показать следующие дни"
               title="Вперёд"
               className="cal-arrow"
-              onClick={() => setAnchor((a) => addDays(a, nDays))}
+              onClick={() => shift(1)}
             />
           </div>
         )}
@@ -374,6 +443,24 @@ export function CalendarView({
 
       {gantt ? (
         <GanttView ref={ganttRef} cards={visibleReal} onOpenCard={onOpenCard} />
+      ) : isMonth ? (
+        <div className="cal-main" onTouchStart={onCalTouchStart} onTouchEnd={onCalTouchEnd}>
+          <MonthView
+            days={days}
+            month={anchor.getMonth()}
+            todayKey={todayKey}
+            cards={visible.filter((c) => !!c.date)}
+            subtasks={subtasks}
+            ctx={ctx}
+            onCreate={(key) => onCreateDraft({ date: key, start: null })}
+            onPickDay={(day) => {
+              setAnchor(day)
+              setNDays(1)
+            }}
+            onMove={moveToDay}
+            onToggleSubtask={toggleSubtask}
+          />
+        </div>
       ) : (
         <div className="cal-body">
           <UnscheduledPanel
@@ -408,6 +495,9 @@ export function CalendarView({
                         title="Нажмите, чтобы добавить задачу на весь день"
                       >
                         {allDayByDay[i].map((c) => <CalChip key={c.id} card={c} ctx={ctx} />)}
+                        {subtasksByDay[i].map((s) => (
+                          <SubtaskChip key={s.itemId} s={s} className="cal-chip" onOpen={() => onOpenCard(s.cardId)} onToggle={() => toggleSubtask(s)} />
+                        ))}
                         {dropHere && (
                           <div className="cal-chip ghost">
                             <span className="cal-chip-dot" />

@@ -7,7 +7,7 @@ import type { StoreCtx } from './context'
 import type { ColumnActions } from './types'
 
 export function columnsActions(ctx: StoreCtx): ColumnActions {
-  const { engine, liveColumns } = ctx
+  const { engine, liveColumns, identity } = ctx
   return {
     columnsOf: (boardId) => liveColumns.filter((c) => c.boardId === boardId),
     addColumn: (boardId, title) => {
@@ -47,6 +47,9 @@ export function columnsActions(ctx: StoreCtx): ColumnActions {
           if (card && !card.deleted) {
             card.deleted = true
             touch(card)
+            // В корзину: 30 дней задачи можно восстановить (в первый этап доски)
+            card.trashedAt = card.updatedAt
+            if (identity) card.trashedBy = identity.id
           }
         }
         col.deleted = true
