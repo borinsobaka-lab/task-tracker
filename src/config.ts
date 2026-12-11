@@ -106,10 +106,10 @@ export function setIdentityId(id: string | null): void {
   else localStorage.removeItem(LS.identity)
 }
 
-export type SavedView = 'board' | 'calendar' | 'recurring' | 'notes'
+export type SavedView = 'board' | 'calendar' | 'recurring' | 'notes' | 'focus'
 export function getSavedView(): SavedView {
   const v = localStorage.getItem(LS.view)
-  return v === 'calendar' || v === 'recurring' || v === 'notes' ? v : 'board'
+  return v === 'calendar' || v === 'recurring' || v === 'notes' || v === 'focus' ? v : 'board'
 }
 export function setSavedView(v: SavedView): void {
   localStorage.setItem(LS.view, v)

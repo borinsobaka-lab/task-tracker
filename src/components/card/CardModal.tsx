@@ -18,6 +18,7 @@ import { BlockersSection } from './BlockersSection'
 import { CHECKLIST_INPUT_CLASS, ChecklistSection } from './ChecklistSection'
 import { AttachmentsSection, useAttachmentUploads, useFileDrop } from './AttachmentsSection'
 import { NotesSection } from './NotesSection'
+import { CardFocusSection } from '../../focus/CardFocusSection'
 
 type CardModalProps = {
   cardId: ID
@@ -111,6 +112,8 @@ function CardModalInner({ card, onClose, onOpenCard, onOpenNote }: Omit<CardModa
           {isMeeting && <MeetingUrlSection card={card} />}
           {isMeeting && <MeetingRecurrence card={card} />}
           {!isBlock && <BlockersSection card={card} onOpenCard={onOpenCard} />}
+
+          {isTask && <CardFocusSection card={card} />}
 
           <section className="cm-section">
             <FieldLabel icon={IcoDescription}>Описание</FieldLabel>

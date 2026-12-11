@@ -9,7 +9,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 // Только иконки разделов (шапка и нижнее меню). Остальные иконки — Lucide (src/icons.tsx).
-const NAMES = ['Calendar', 'Notebook', 'RepeatOneMinimalistic', 'SliderVertical', 'Widget']
+const NAMES = ['Calendar', 'Notebook', 'RepeatOneMinimalistic', 'SliderVertical', 'Stopwatch', 'Widget']
 
 // Имя иконки → файл с её стилями: index.mjs → csr/<категория>/<Имя>.mjs → defs/…
 const PKG = 'node_modules/@solar-icons/react/dist/esm'

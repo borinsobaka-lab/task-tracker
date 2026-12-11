@@ -17,6 +17,7 @@ import { cardsActions } from '../../../src/store/cardsActions'
 import { seriesActions } from '../../../src/store/seriesActions'
 import { notesActions } from '../../../src/store/notesActions'
 import { notificationsActions } from '../../../src/store/notificationsActions'
+import { focusActions } from '../../../src/store/focusActions'
 import { gitBlobSha, nowISO } from '../../../src/utils'
 
 // Замороженные объекты не нужны: снимок живёт один запрос
@@ -156,6 +157,7 @@ export class HeadlessEngine {
       ...seriesActions(ctx),
       ...notesActions(ctx),
       ...notificationsActions(ctx),
+      ...focusActions(ctx),
     }
   }
 }

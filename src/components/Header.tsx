@@ -7,13 +7,14 @@ import { NO_BOARD, fmtDayMonth, parseDateKey } from '../utils'
 import { highlightParts, searchAll } from '../search'
 import type { SearchHit } from '../search'
 import { HOTKEY_GROUPS, KbdHint, getKbdHints, setKbdHints } from '../hotkeys'
-import { IcoCheckCircle, IcoCheckSquare, IcoMeeting, IcoRecurring, IcoChevronDown, IcoKeyboard, IcoNotes, IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavRecurring, IcoNone, IcoPlus, IcoSearch, IcoSettings, IcoSwitchBoard } from '../icons'
+import { IcoCheckCircle, IcoCheckSquare, IcoMeeting, IcoRecurring, IcoChevronDown, IcoKeyboard, IcoNotes, IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavFocus, IcoNavRecurring, IcoNone, IcoPlus, IcoSearch, IcoSettings, IcoSwitchBoard } from '../icons'
 import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
 import './header.css'
 import { Button, IconButton, Modal, ModalHeader, Switch, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, useDismiss, useMenuKeys, useEscape, useFocusTrap, useGhostExit } from '../ui'
 import { NotificationBell } from './notifications/NotificationBell'
 import { BoardInitial } from './Avatar'
+import { FocusChip } from '../focus/FocusChip'
 
 const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
   synced: { text: 'Сохранено', cls: 'ok' },
@@ -28,6 +29,7 @@ const VIEWS: { key: ViewKind; label: string; Icon: ComponentType<IconProps>; col
   { key: 'calendar', label: 'Календарь', Icon: IcoNavCalendar, color: '#f97316' }, // оранжевый
   { key: 'notes', label: 'Заметки', Icon: IcoNavNotes, color: NOTES_COLOR }, // жёлтый, как у Apple Notes
   { key: 'recurring', label: 'Повтор', Icon: IcoNavRecurring, color: '#22c55e' }, // зелёный
+  { key: 'focus', label: 'Фокус', Icon: IcoNavFocus, color: '#e5484d' }, // томатный
 ]
 
 /** Название раздела — для шапки на телефоне и заголовка вкладки браузера */
@@ -77,9 +79,9 @@ export function Header({
       <div className="header-title-mobile">{viewLabel(view)}</div>
 
       {/* В разделе «Доска» открыта одна доска — она выбирается в панели доски */}
-      {view !== 'board' && <BoardTabs boardFilter={boardFilter} onChange={onBoardFilterChange} />}
+      {view !== 'board' && view !== 'focus' && <BoardTabs boardFilter={boardFilter} onChange={onBoardFilterChange} />}
       {/* Телефон: вместо ряда логотипов (не помещался) — одна кнопка с меню досок */}
-      {view !== 'board' && <BoardFilterMenu boardFilter={boardFilter} onChange={onBoardFilterChange} />}
+      {view !== 'board' && view !== 'focus' && <BoardFilterMenu boardFilter={boardFilter} onChange={onBoardFilterChange} />}
 
       <div className="header-center">
         {/* Поиск задач к заметкам не относится — у них свой поиск */}
@@ -106,6 +108,7 @@ export function Header({
           <span className="sync-dot" />
           {status.text}
         </span>
+        <FocusChip active={view === 'focus'} onOpen={() => onViewChange('focus')} />
         <IconButton icon={IcoKeyboard} size={20} label="Горячие клавиши (?)" className="header-hotkeys-btn" onClick={onOpenHotkeys} />
         <NotificationBell onOpenCard={onOpenCard} />
         <IconButton icon={IcoSettings} size={20} label="Настройки" onClick={onOpenSettings} />

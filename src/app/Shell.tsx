@@ -13,6 +13,7 @@ import { Confetti } from '../components/Confetti'
 import { TaskStartChime } from '../components/TaskStartChime'
 import { NotifyPrompt } from '../components/NotifyPrompt'
 import { NotificationWatcher } from '../components/notifications/NotificationWatcher'
+import { FocusRunner } from '../focus/FocusRunner'
 import { ensurePushSubscription } from '../pushClient'
 import { QuickAddSheet } from '../components/QuickAddSheet'
 import { IdentityScreen } from '../components/IdentityScreen'
@@ -21,7 +22,7 @@ import { BootScreen } from '../components/BootScreen'
 import { nativeStatusBar, reportIdentityToNative } from '../nativeBridge'
 import { headerTopColor } from './headerColor'
 import type { ViewKind, ViewProps } from '../viewProps'
-import { BoardSwitcher, BoardView, CalendarView, CardModal, NotesView, RecurringView, SettingsModal, prefetchChunks } from './lazyChunks'
+import { BoardSwitcher, BoardView, CalendarView, CardModal, FocusView, NotesView, RecurringView, SettingsModal, prefetchChunks } from './lazyChunks'
 import { boardForNewTask, resolveBoardSel } from './boardSelection'
 import { FullscreenError } from './FullscreenError'
 import { useCardDrafts } from './useCardDrafts'
@@ -143,10 +144,19 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   }, [boardBg])
   // Заголовок вкладки: «Название доски | Задачи» (в других разделах — название раздела)
   const boardName = store?.boards.find((b) => b.id === openBoardId)?.name
+  // (сам заголовок ставит FocusRunner: при идущем таймере впереди — оставшееся время)
+  const pageTitle = `${view === 'board' && boardName ? boardName : viewLabel(view)} | Задачи`
   useEffect(() => {
-    const head = view === 'board' && boardName ? boardName : viewLabel(view)
-    document.title = `${head} | Задачи`
-  }, [view, boardName])
+    if (!store?.identity) document.title = pageTitle
+  }, [pageTitle, store?.identity])
+
+  // «Начать фокус» из окна задачи или меню карточки — открыть раздел «Фокус»
+  const openFocus = useRef<() => void>(() => {})
+  useEffect(() => {
+    const open = () => openFocus.current()
+    window.addEventListener('tt:focus-open', open)
+    return () => window.removeEventListener('tt:focus-open', open)
+  }, [])
 
   // Горячие клавиши (десктоп): работают после входа, когда не открыто окно и курсор не в поле
   const keys = useRef<Record<string, () => void>>({})
@@ -157,6 +167,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
     Digit2: () => keys.current.view2?.(),
     Digit3: () => keys.current.view3?.(),
     Digit4: () => keys.current.view4?.(),
+    Digit5: () => keys.current.view5?.(),
     KeyB: () => setSwitcherOpen('center'),
     'Shift+Slash': () => setHotkeysOpen(true),
   })
@@ -212,6 +223,10 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
     startTransition(() => setView('notes'))
   }
   const onCreate = () => (view === 'notes' ? composeNoteRef.current?.() : createDraft())
+  openFocus.current = () => {
+    cards.closeCard()
+    startTransition(() => setView('focus'))
+  }
   keys.current = {
     // «/» — в поле поиска раздела (в «Заметках» у них свой поиск)
     search: () => document.querySelector<HTMLInputElement>(view === 'notes' ? '.notes-search-input' : '.header-search-input')?.focus(),
@@ -220,6 +235,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
     view2: () => startTransition(() => setView('calendar')),
     view3: () => startTransition(() => setView('notes')),
     view4: () => startTransition(() => setView('recurring')),
+    view5: () => startTransition(() => setView('focus')),
   }
 
   const shared: ViewProps = {
@@ -274,6 +290,11 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
               <RecurringView {...shared} />
             </KeepAlive>
           )}
+          {visited.has('focus') && (
+            <KeepAlive active={view === 'focus'}>
+              <FocusView onOpenCard={cards.openCard} inboxBoardId={newTaskBoard} />
+            </KeepAlive>
+          )}
         </Lazy>
       </main>
       <BottomNav
@@ -313,6 +334,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
       <TaskStartChime />
       <NotifyPrompt />
       <NotificationWatcher onOpenCard={cards.openCard} />
+      <FocusRunner baseTitle={pageTitle} />
     </div>
   )
 }
