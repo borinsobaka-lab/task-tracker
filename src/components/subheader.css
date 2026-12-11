@@ -183,6 +183,12 @@
 .subheader-board .subheader-controls .btn.board-pick-btn:hover {
   background: var(--fill-on-dark);
 }
+/* Телефон: значок и название доски — по одной линии с заголовком раздела в шапке (12px) */
+@media (max-width: 640px) {
+  .subheader-board .board-pick-btn {
+    margin-left: -12px;
+  }
+}
 @media (max-width: 720px) {
   .subheader-board .subheader-members {
     margin-left: 0;

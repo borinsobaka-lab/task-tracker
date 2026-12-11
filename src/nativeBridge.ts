@@ -11,6 +11,8 @@ interface AndroidBridge {
   seenUntil?(iso: string): void
   /** Откуда фоновая проверка берёт данные: адрес API, репозиторий, ветка, токен, участник */
   setSyncSource?(json: string): void
+  /** Цвет строки состояния (#rrggbb) и тёмные ли на ней значки (светлый фон) */
+  setStatusBarColor?(color: string, darkIcons: boolean): void
 }
 
 declare global {
@@ -54,6 +56,15 @@ export function reportSyncSourceToNative(src: object | null): void {
 export function nativeSeenUntil(iso: string): void {
   try {
     window.TaskTrackerAndroid?.seenUntil?.(iso)
+  } catch {
+    /* старая оболочка */
+  }
+}
+
+/** Покрасить строку состояния Android-оболочки (в старой оболочке — ничего) */
+export function nativeStatusBar(color: string, darkIcons: boolean): void {
+  try {
+    window.TaskTrackerAndroid?.setStatusBarColor?.(color, darkIcons)
   } catch {
     /* старая оболочка */
   }

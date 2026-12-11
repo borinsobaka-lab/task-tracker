@@ -4,6 +4,7 @@
    полупрозрачной тёмной полосой; на доске он виден целиком, в остальных разделах
    рабочая область светлая. */
 .app-shell {
+  --board-bg: var(--board-bg-d);
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -28,6 +29,13 @@
 }
 .app-main:has(> .view-pane:not([hidden]) > .board) {
   background: transparent;
+}
+
+/* Телефон: фон идёт сверху вниз, чтобы верх шапки был ровного цвета, как строка состояния */
+@media (max-width: 640px) {
+  .app-shell {
+    --board-bg: var(--board-bg-v);
+  }
 }
 
 /* ---------- Шапка ---------- */
