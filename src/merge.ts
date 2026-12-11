@@ -13,6 +13,8 @@ const TOMBSTONE_TTL_MS = 45 * 24 * 60 * 60 * 1000
 export const TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1000
 /** Через сколько дней выполненные задачи уходят в архив, если у доски не задано иное */
 export const AUTO_ARCHIVE_DAYS = 30
+/** Сколько хранится статистика фокуса */
+const FOCUS_TTL_MS = 366 * 24 * 60 * 60 * 1000
 
 /** Удалённая задача ещё лежит в корзине (её можно восстановить) */
 export function inTrash(card: Card, nowMs = Date.now()): boolean {
@@ -188,6 +190,7 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
   const bgs = mergeRecords(local.boardBackgrounds, remote.boardBackgrounds)
   const mirrors = mergeRecords(local.mirrors, remote.mirrors)
   const notifications = mergeRecords(local.notifications, remote.notifications, mergeNotification)
+  const focus = mergeRecords(local.focus, remote.focus)
 
   return normalizeBoard({
     schemaVersion: 1,
@@ -201,6 +204,7 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
     notes,
     ...(Object.keys(mirrors).length ? { mirrors } : {}),
     ...(Object.keys(notifications).length ? { notifications } : {}),
+    ...(Object.keys(focus).length ? { focus } : {}),
     updatedAt: local.updatedAt >= remote.updatedAt ? local.updatedAt : remote.updatedAt,
   })
 }
@@ -358,6 +362,18 @@ export function normalizeBoard(input: BoardData): BoardData {
   const notifications = pruneNotifications(data.notifications)
   if (notifications && Object.keys(notifications).length) result.notifications = notifications
   else delete result.notifications
+  // Отрезки фокуса: старые надгробия и записи старше года — выкидываем
+  if (data.focus) {
+    const old = Date.now() - FOCUS_TTL_MS
+    const focus: BoardData['focus'] = {}
+    for (const [id, f] of Object.entries(data.focus)) {
+      const t = Date.parse(f.deleted ? f.updatedAt : f.end)
+      if (!Number.isNaN(t) && t < (f.deleted ? cutoff : old)) continue
+      focus[id] = f
+    }
+    if (Object.keys(focus).length) result.focus = focus
+    else delete result.focus
+  }
   // Журнал истории проекта убран из приложения — вычищаем его из старых данных,
   // чтобы не хранить и не тащить при загрузке.
   delete (result as { activity?: unknown }).activity

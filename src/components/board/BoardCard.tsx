@@ -13,7 +13,7 @@ import type { BoardItem, BoardStore } from '../../store'
 import type { Card, CustomBoard, ID, Member } from '../../types'
 import { boardAccentOf } from '../../boardBackgrounds'
 import { fmtDayMonth, hasContent, parseDateKey, toDateKey } from '../../utils'
-import { IcoBell, IcoCalendar, IcoCheck, IcoComment, IcoDescription, IcoMeeting, IcoMirror, IcoPaperclip, IcoPlus } from '../../icons'
+import { IcoBell, IcoCalendar, IcoCheck, IcoComment, IcoDescription, IcoMeeting, IcoMirror, IcoPaperclip, IcoPlus, IcoTomato } from '../../icons'
 import { Avatar, AvatarStack, BoardAvatar } from '../Avatar'
 import { CardLabelsView } from '../card/Labels'
 import { QuickCardMenu } from './QuickCardMenu'
@@ -41,6 +41,8 @@ export interface CardInfo {
   board?: CustomBoard
   unread: number
   unseen: boolean
+  /** Сколько помидоров (отрезков фокуса) уже сделано по задаче */
+  pomos: number
   mirror?: MirrorInfo
 }
 
@@ -57,6 +59,7 @@ export function cardInfo(store: BoardStore, item: BoardItem, seenAt: string | nu
     board: store.allBoards.find((b) => b.id === card.boardId),
     unread: store.unreadForCard(card.id),
     unseen: commentCount > 0 && hasUnseenComments(card, store.identity?.id ?? null, seenAt),
+    pomos: store.focusOfCard(card.id).pomos,
   }
   const mirror = item.mirror
   if (mirror) {
@@ -75,7 +78,7 @@ export function cardInfo(store: BoardStore, item: BoardItem, seenAt: string | nu
 }
 
 function sameInfo(a: CardInfo, b: CardInfo): boolean {
-  if (a.board !== b.board || a.unread !== b.unread || a.unseen !== b.unseen) return false
+  if (a.board !== b.board || a.unread !== b.unread || a.unseen !== b.unseen || a.pomos !== b.pomos) return false
   if (!a.mirror || !b.mirror) return a.mirror === b.mirror
   const x = a.mirror
   const y = b.mirror
@@ -255,9 +258,11 @@ export function CardContent({ item, info, members, interactive }: { item: BoardI
   }
 
   const unreadNotifs = info.unread
+  const estPomos = card.estPomos ?? 0
+  const showPomos = estPomos > 0 || info.pomos > 0
   const hasMeta =
     unreadNotifs > 0 ||
-    dateLabel !== null || total > 0 || attachments > 0 || withDescription || commentCount > 0 || assignees.length > 0
+    dateLabel !== null || showPomos || total > 0 || attachments > 0 || withDescription || commentCount > 0 || assignees.length > 0
 
   return (
     <>
@@ -312,6 +317,15 @@ export function CardContent({ item, info, members, interactive }: { item: BoardI
               title={`Чек-лист: ${doneCount} из ${total}`}
             >
               <IcoCheck size={15} /> {doneCount}/{total}
+            </span>
+          )}
+          {showPomos && (
+            <span
+              className="card-badge pomo plain"
+              title={`Помидоров сделано: ${info.pomos}${estPomos ? ` из ${estPomos}` : ''}`}
+            >
+              <IcoTomato size={15} /> {info.pomos}
+              {estPomos ? `/${estPomos}` : ''}
             </span>
           )}
           {attachments > 0 && (

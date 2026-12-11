@@ -40,6 +40,7 @@ export const HOTKEY_GROUPS: { title: string; items: { keys: string[]; text: stri
       { keys: ['2'], text: 'Раздел «Календарь»' },
       { keys: ['3'], text: 'Раздел «Заметки»' },
       { keys: ['4'], text: 'Раздел «Повтор»' },
+      { keys: ['5'], text: 'Раздел «Фокус»' },
       { keys: ['B'], text: 'Выбрать другую доску' },
       { keys: ['?'], text: 'Этот список' },
       { keys: ['Esc'], text: 'Закрыть окно, меню или поиск' },
@@ -58,6 +59,10 @@ export const HOTKEY_GROUPS: { title: string; items: { keys: string[]; text: stri
       { keys: ['A'], text: 'Архив и корзина' },
       { keys: ['F'], text: 'Фильтры по участникам' },
     ],
+  },
+  {
+    title: 'Фокус',
+    items: [{ keys: ['Пробел'], text: 'Начать, пауза, продолжить, пропустить перерыв' }],
   },
   {
     title: 'Календарь',

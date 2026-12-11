@@ -1,0 +1,118 @@
+/* Фокус-таймер вне своего раздела: кнопка в шапке, значок на карточке, блок в окне задачи */
+
+/* ---------- Кнопка-таймер в шапке ---------- */
+.header-focus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-btn);
+  background: var(--hdr-fill, rgba(255, 255, 255, 0.16));
+  color: var(--hdr-fg, #ffffff);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.header-focus:hover {
+  background: var(--hdr-fill-hover, rgba(255, 255, 255, 0.26));
+}
+.header-focus:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+.header-focus.work {
+  background: #e5484d;
+  color: #ffffff;
+}
+.header-focus.break {
+  background: #1f845a;
+  color: #ffffff;
+}
+.header-focus.paused {
+  background: #ffffff;
+  color: #172b4d;
+}
+.header-focus-task {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+/* ---------- Значок помидоров на карточке и в окне задачи ---------- */
+.card-badge.pomo {
+  gap: 3px;
+}
+.cm-focus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  color: var(--text-soft);
+}
+.cm-focus-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--text);
+}
+.cm-focus .fx-est .icon-btn {
+  width: 24px;
+  height: 24px;
+}
+.cm-focus .btn {
+  margin-left: auto;
+}
+
+.fx-est {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.fx-est-label {
+  margin-right: 4px;
+}
+.fx-est-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 34px;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--text);
+}
+/* Телефон: в шапке места нет. Пока таймер не идёт, кнопки нет (раздел «Фокус» — в нижнем
+   меню); идущий таймер — плавающая плашка над нижним меню, как мини-плеер. */
+@media (max-width: 720px) {
+  .header-focus {
+    display: none;
+  }
+  .header-focus.work,
+  .header-focus.break,
+  .header-focus.paused {
+    display: inline-flex;
+    position: fixed;
+    left: 10px;
+    bottom: calc(env(safe-area-inset-bottom) + 68px);
+    z-index: 30;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    font-size: 15px;
+    box-shadow: 0 4px 14px rgba(9, 30, 66, 0.3);
+  }
+  .header-focus.in-view {
+    display: none;
+  }
+}

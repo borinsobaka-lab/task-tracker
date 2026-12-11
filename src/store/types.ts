@@ -1,6 +1,6 @@
 // Публичный интерфейс хранилища, разбитый по сущностям.
 
-import type { AppNotification, Attachment, AutomationRule, DueRule, BoardData, BoardLabel, Card, CardKind, ChecklistItem, Column, CustomBoard, ID, Member, Mirror, Note, RecurrenceRule, Series } from '../types'
+import type { AppNotification, Attachment, AutomationRule, DueRule, BoardData, BoardLabel, Card, CardKind, ChecklistItem, Column, CustomBoard, FocusSession, ID, Member, Mirror, Note, RecurrenceRule, Series } from '../types'
 import type { SyncStatus } from './syncEngine'
 
 export interface SeriesInput {
@@ -62,7 +62,7 @@ export interface StoreCore {
 /** Участники */
 export interface MemberActions {
   addMember(name: string, color: string, email?: string): Member
-  updateMember(id: ID, patch: Partial<Pick<Member, 'name' | 'color' | 'sleepUntil' | 'avatar' | 'filters' | 'email' | 'starredBoards' | 'digest'>>): void
+  updateMember(id: ID, patch: Partial<Pick<Member, 'name' | 'color' | 'sleepUntil' | 'avatar' | 'filters' | 'email' | 'starredBoards' | 'digest' | 'focus'>>): void
   archiveMember(id: ID): void
 }
 
@@ -218,8 +218,20 @@ export interface NotificationActions {
   markCardNotificationsRead(cardId: ID): void
 }
 
+/** Фокус-таймер: записанные отрезки работы текущего участника */
+export interface FocusActions {
+  /** Мои отрезки фокуса, новые сверху */
+  focusSessions: FocusSession[]
+  /** Записать отрезок (id задаёт таймер — повтор с тем же id не создаёт дубль) */
+  addFocusSession(s: Omit<FocusSession, 'memberId' | 'updatedAt' | 'title'>): void
+  deleteFocusSession(id: ID): void
+  /** Сколько времени и помидоров ушло на задачу (у всех участников) */
+  focusOfCard(cardId: ID): { minutes: number; pomos: number }
+}
+
 export interface BoardStore
   extends StoreCore,
+    FocusActions,
     MemberActions,
     BoardActions,
     ColumnActions,

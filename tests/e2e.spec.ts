@@ -309,7 +309,7 @@ test('мобильная навигация: разделы в нижнем ме
   // Верхние табы скрыты, снизу — навигация из 4 разделов
   await expect(page.locator('.view-tabs')).toBeHidden()
   await expect(page.locator('.bottom-nav')).toBeVisible()
-  await expect(page.locator('.bottom-nav-item:not(.bottom-nav-add)')).toHaveCount(4)
+  await expect(page.locator('.bottom-nav-item:not(.bottom-nav-add)')).toHaveCount(5)
   // В шапке — название текущего раздела
   await expect(page.locator('.header-title-mobile')).toHaveText('Доска')
   // Переключаемся на «Календарь» через нижнее меню
@@ -350,7 +350,7 @@ test('Trello-вид: панель разделов снизу не меняет 
   // Панель разделов прижата к низу экрана и не «скачет» при смене раздела
   const box = await dock.boundingBox()
   expect(box!.y).toBeGreaterThan(600)
-  await expect(dock.getByRole('button')).toHaveCount(5)
+  await expect(dock.getByRole('button')).toHaveCount(6)
   await dock.getByRole('button', { name: 'Календарь' }).click()
   expect((await dock.boundingBox())!.width).toBeCloseTo(box!.width, 0)
   // «Выбрать другую доску» — компактное окно над панелью; выбор открывает раздел «Доска»
@@ -2472,4 +2472,118 @@ test('горячие клавиши: «?» открывает список, «N�
   await page.keyboard.type('n2b')
   await expect(page.locator('.cm')).toHaveCount(1)
   await expect(page.getByRole('dialog', { name: 'Горячие клавиши' })).toHaveCount(0)
+})
+
+// ---------- Фокус-таймер ----------
+
+/** Перемотать идущий отрезок так, чтобы до конца оставалось leftMs */
+async function fastForwardFocus(page: import('@playwright/test').Page, leftMs: number) {
+  await page.evaluate((left) => {
+    const s = JSON.parse(localStorage.getItem('tt.focus')!)
+    s.run.startedAt = Date.now() - s.run.duration + left
+    localStorage.setItem('tt.focus', JSON.stringify(s))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tt.focus' }))
+  }, leftMs)
+}
+
+test('фокус: помидор на задаче — пробел запускает, сигнал записывает помидор и включает перерыв', async ({ page }) => {
+  await createIdentity(page)
+  await addCard(page, 'Написать договор')
+  await page.keyboard.press('5')
+  const fx = page.locator('.fx-root')
+  await expect(fx.getByRole('timer')).toHaveText('25:00')
+  // Подсказка «как работать» видна новичку
+  await expect(fx.getByText('Как работать с таймером')).toBeVisible()
+
+  // Задача находится поиском (срока у неё нет — в списке «сегодня» её нет)
+  await fx.getByLabel('Найти задачу').fill('договор')
+  await fx.locator('.fx-row-main', { hasText: 'Написать договор' }).click()
+  await expect(fx.locator('.fx-task-title')).toHaveText('Написать договор')
+  await page.keyboard.press('Space')
+  await expect(fx.getByRole('button', { name: /Пауза/ })).toBeVisible()
+  // Таймер виден в шапке и в заголовке вкладки
+  await expect(page.locator('.header-focus.work')).toBeVisible()
+  await expect(page).toHaveTitle(/^2\d:\d\d 🍅/)
+
+  // Посторонняя мысль становится задачей, фокус продолжается
+  await fx.getByLabel(/Отвлекла мысль/).fill('Позвонить в банк')
+  await page.keyboard.press('Enter')
+  await expect(fx.locator('.fx-distract-item', { hasText: 'Позвонить в банк' })).toBeVisible()
+
+  // Пауза и продолжение
+  await fx.locator('.fx-h').first().click()
+  await page.keyboard.press('Space')
+  await expect(fx.getByRole('button', { name: /Продолжить/ })).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(fx.getByRole('button', { name: /Пауза/ })).toBeVisible()
+
+  // Досидели до сигнала: помидор записан, начался перерыв
+  await fastForwardFocus(page, 1500)
+  await expect(fx.getByRole('button', { name: /Пропустить перерыв/ })).toBeVisible({ timeout: 8000 })
+  await expect(fx.locator('.fx-today-num')).toHaveText('1')
+  await expect(fx.locator('.fx-log-item')).toContainText('Написать договор')
+  await expect(fx.locator('.fx-log-item')).toContainText('отвлечений: 1')
+  await expect(page.locator('.header-focus.break')).toBeVisible()
+
+  // Запись переживает перезагрузку, а на карточке доски появился помидор
+  await page.reload()
+  await expect(page.locator('.fx-today-num')).toHaveText('1')
+  await page.keyboard.press('1')
+  await expect(page.locator('.board-card', { hasText: 'Написать договор' }).locator('.card-badge.pomo')).toContainText('1')
+  await expect(page.locator('.board-card', { hasText: 'Позвонить в банк' })).toBeVisible()
+})
+
+test('фокус: из окна задачи — оценка в помидорах и «Начать фокус»; досрочное завершение пишет время без помидора', async ({ page }) => {
+  await createIdentity(page)
+  await addCard(page, 'Свести бюджет')
+  await page.locator('.board-card', { hasText: 'Свести бюджет' }).click()
+  const box = page.locator('.cm-focus')
+  await box.getByRole('button', { name: 'Больше помидоров' }).click()
+  await box.getByRole('button', { name: 'Больше помидоров' }).click()
+  await expect(box.locator('.fx-est-val')).toHaveText('2')
+  await box.getByRole('button', { name: 'Начать фокус' }).click()
+
+  // Открылся раздел «Фокус», таймер идёт на этой задаче
+  const fx = page.locator('.fx-root')
+  await expect(page.locator('.cm')).toHaveCount(0)
+  await expect(fx.locator('.fx-task-title')).toHaveText('Свести бюджет')
+  await expect(fx.getByRole('button', { name: /Пауза/ })).toBeVisible()
+  await expect(fx.locator('.fx-spent')).toContainText('из 2')
+
+  // Отработали 10 минут и остановили раньше времени
+  await fastForwardFocus(page, 15 * 60_000)
+  await fx.getByRole('button', { name: 'Завершить' }).click()
+  await confirmIn(page, 'Завершить')
+  await expect(fx.locator('.fx-primary', { hasText: 'Начать фокус' })).toBeVisible()
+  await expect(fx.locator('.fx-today-num')).toHaveText('0')
+  await expect(fx.locator('.fx-today-sub')).toContainText('10 мин')
+  await expect(fx.locator('.fx-log-item')).toContainText('Свести бюджет')
+})
+
+test('фокус: секундомер и настройки длительности', async ({ page }) => {
+  await createIdentity(page)
+  await page.getByRole('button', { name: 'Открыть фокус-таймер' }).click()
+  const fx = page.locator('.fx-root')
+  // Быстрый выбор длины помидора
+  await fx.getByRole('button', { name: '45 мин' }).click()
+  await expect(fx.getByRole('timer')).toHaveText('45:00')
+  // Настройки: цель на день
+  await fx.getByRole('button', { name: 'Настройки таймера' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Настройки таймера' })
+  await dlg.getByLabel(/Цель на день/).fill('5')
+  await page.keyboard.press('Escape')
+  await expect(fx.locator('.fx-today-goal')).toHaveText('из 5')
+  // Секундомер считает вверх и пишет время при остановке
+  await fx.getByRole('tab', { name: 'Секундомер' }).click()
+  await fx.getByRole('button', { name: /Начать фокус/ }).click()
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('tt.focus')!)
+    s.run.startedAt -= 7 * 60_000
+    localStorage.setItem('tt.focus', JSON.stringify(s))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tt.focus' }))
+  })
+  await expect(fx.getByRole('timer')).toHaveText(/^07:0\d$/)
+  await fx.getByRole('button', { name: 'Завершить' }).click()
+  await expect(fx.locator('.fx-today-sub')).toContainText('7 мин')
+  await expect(fx.locator('.fx-log-item')).toContainText('Без задачи')
 })

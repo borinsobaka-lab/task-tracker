@@ -57,6 +57,12 @@ import {
   Lock,
   MessageSquare,
   SquareCheck,
+  Play,
+  Pause,
+  SkipForward,
+  Flame,
+  Coffee,
+  Timer,
   NotebookPen,
   Paperclip,
   Pin,
@@ -116,6 +122,7 @@ export const IcoNavBoard = duotone('SliderVertical')
 export const IcoNavCalendar = duotone('Calendar')
 export const IcoNavRecurring = duotone('RepeatOneMinimalistic')
 export const IcoNavNotes = duotone('Notebook')
+export const IcoNavFocus = duotone('Stopwatch')
 
 // ---------- Всё остальное: Lucide ----------
 
@@ -209,3 +216,24 @@ export const IcoCodeBlock = lucide(SquareCode, 16)
 export const IcoHr = lucide(Minus, 16)
 export const IcoClearFormat = lucide(RemoveFormatting, 16)
 
+
+// ---------- Фокус-таймер ----------
+export const IcoPlay = lucide(Play)
+export const IcoPause = lucide(Pause)
+export const IcoStop = lucide(Square)
+export const IcoSkip = lucide(SkipForward)
+export const IcoMinus = lucide(Minus)
+export const IcoFlame = lucide(Flame)
+export const IcoCoffee = lucide(Coffee)
+export const IcoTimer = lucide(Timer)
+
+/** Помидор — счётчик отрезков фокуса. Цветной (не currentColor): узнаётся с первого взгляда;
+ *  muted — серый контур для «ещё не сделанных». */
+export const IcoTomato = memo(function IcoTomato({ size = 16, className, muted }: IconProps & { muted?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path d="M12 6.2c-5 0-8.6 3.2-8.6 7.6 0 4.300 3.700 7.700 8.600 7.700s8.600-3.400 8.600-7.700c0-4.400-3.600-7.600-8.600-7.600Z" fill={muted ? 'none' : '#e5484d'} stroke={muted ? 'currentColor' : 'none'} strokeWidth="1.6" />
+      <path d="M12 7.400c-.4-1.700.2-3.300 1.700-4.600M12 7.400c-1.500-1.300-3.400-1.600-5.200-1M12 7.400c1.500-1.300 3.400-1.600 5.200-1" fill="none" stroke={muted ? 'currentColor' : '#2f9e5b'} strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  )
+})

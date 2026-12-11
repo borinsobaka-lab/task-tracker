@@ -64,3 +64,26 @@ export function playTaskChime(): void {
     osc.stop(t + tail + 0.05)
   })
 }
+
+/** Конец помидора: два мягких нисходящих «дона» — пора отдохнуть
+ *  (отличается от восходящего сигнала начала задачи и конца перерыва). */
+export function playFocusDone(): void {
+  const c = getCtx()
+  if (!c) return
+  if (c.state === 'suspended') void c.resume()
+  const t0 = c.currentTime
+  ;[783.99, 587.33, 392].forEach((freq, i) => {
+    const t = t0 + i * 0.28
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.value = freq
+    gain.gain.setValueAtTime(0.0001, t)
+    gain.gain.exponentialRampToValueAtTime(0.36, t + 0.04)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.1)
+    osc.connect(gain)
+    gain.connect(c.destination)
+    osc.start(t)
+    osc.stop(t + 1.2)
+  })
+}
