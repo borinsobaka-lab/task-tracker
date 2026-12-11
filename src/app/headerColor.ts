@@ -1,5 +1,5 @@
-// Цвет строки состояния телефона — как верх шапки: фон доски (градиент берём у верхнего
-// края, ~15% пути) под полупрозрачной полосой шапки (тёмной или, на светлых фонах, белой).
+// Цвет строки состояния телефона — как верх шапки: фон доски (на телефоне градиент идёт
+// сверху вниз — берём его первую точку) под полупрозрачной полосой шапки (тёмной или, на светлых фонах, белой).
 
 type RGB = [number, number, number]
 
@@ -12,14 +12,14 @@ const hex = (h: string): RGB | null => {
 const mix = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t) as RGB
 const toHex = (c: RGB) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
 
-/** Цвет фона у верхнего края: для градиента — точка на ~15% (верх по центру при 135°) */
+/** Цвет фона у верхнего края: первая точка градиента */
 function topColor(css: string, solid: string): RGB {
   const stops = [...css.matchAll(/(#[0-9a-f]{6})(?:\s+(\d+(?:\.\d+)?)%)?/gi)].map((m, i, all) => ({
     c: hex(m[1])!,
     p: m[2] != null ? Number(m[2]) / 100 : all.length > 1 ? i / (all.length - 1) : 0,
   }))
   if (stops.length < 2) return hex(solid) ?? [0, 0, 0]
-  const t = 0.15
+  const t = 0
   for (let i = 1; i < stops.length; i++) {
     if (t <= stops[i].p) {
       const a = stops[i - 1], b = stops[i]

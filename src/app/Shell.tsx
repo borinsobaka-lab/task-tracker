@@ -233,7 +233,12 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   return (
     <div
       className={'app-shell' + (boardBg.light ? ' bg-light' : '')}
-      style={{ ['--board-bg' as string]: boardBg.css, ['--board-bg-solid' as string]: boardBg.solid }}
+      style={{
+        ['--board-bg-d' as string]: boardBg.css,
+        // Телефон: градиент сверху вниз — верх шапки одного цвета, без шва со строкой состояния
+        ['--board-bg-v' as string]: boardBg.css.replace('135deg', '180deg'),
+        ['--board-bg-solid' as string]: boardBg.solid,
+      }}
     >
       <Header
         view={view}
