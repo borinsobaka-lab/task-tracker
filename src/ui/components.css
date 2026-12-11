@@ -152,8 +152,8 @@
 .input {
   width: 100%;
   padding: 8px 11px;
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-btn);
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius);
   background: var(--surface);
   outline: none;
   transition:
@@ -165,11 +165,11 @@
 }
 /* Рамка темнеет под курсором — поле объявляет, что в него можно писать */
 .input:hover:not(:focus):not(:disabled) {
-  border-color: var(--text-faint);
+  border-color: var(--field-border-hover);
 }
 .input:focus {
-  border-color: var(--focus);
-  box-shadow: inset 0 0 0 1px var(--focus);
+  border-color: var(--field-focus-border);
+  box-shadow: var(--field-focus-ring);
 }
 .input:disabled {
   opacity: 0.6;
@@ -180,7 +180,7 @@
   border-color: var(--danger);
 }
 .input[aria-invalid='true']:focus {
-  box-shadow: inset 0 0 0 1px var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
 }
 .field-error {
   margin: 6px 0 0;
