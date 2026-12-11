@@ -11,6 +11,7 @@
 // 5. /cal/* — Google Календарь и Яндекс Календарь (см. calendar.js).
 // 6. /mcp — MCP-сервер для ИИ-ассистента (Claude), вход — OAuth (/oauth/*,
 //    /.well-known/*) с подтверждением кодом из письма. См. mcp/.
+// 7. GET /timeline — задачи для виджета, только с досок участника (см. timelineRoute).
 // 3. /gh/* — прокси к GitHub API: ключ к репозиторию данных живёт только здесь
 //    (секрет DATA_TOKEN), браузер его не видит. Пускаем только с действующей
 //    сессией и только пока адрес участника есть в настройках: убрали почту или
@@ -24,6 +25,7 @@ import { runDigest } from './digest.js'
 import { calendarRoutes, externalEvents, externalRespond, syncCalendars } from './calendar.js'
 import { handleMcp } from './mcp/server.ts'
 import { authenticate, corsHeaders as oauthCors, metadata, oauthRoutes } from './mcp/oauth.ts'
+import { buildTimeline } from '../../src/timelineData.ts'
 
 const CODE_TTL = 15 * 60 // сек — сколько живут ссылка и код из письма
 const SESSION_DAYS = 90
@@ -55,6 +57,7 @@ export default {
       else if (url.pathname === '/auth/verify' && request.method === 'POST') res = await verifyLogin(request, env)
       else if (url.pathname === '/auth/me' && request.method === 'GET') res = await me(request, env)
       else if (url.pathname.startsWith('/gh/')) res = await proxy(request, env, url)
+      else if (url.pathname === '/timeline' && request.method === 'GET') res = await timelineRoute(request, env, url)
       else if (url.pathname === '/push/key' && request.method === 'GET') res = json(await pushKey(env))
       else if (url.pathname === '/push/subscribe' && request.method === 'POST') res = await pushSubscribe(request, env, subscribe)
       else if (url.pathname === '/push/unsubscribe' && request.method === 'POST') res = await pushSubscribe(request, env, unsubscribe)
@@ -260,8 +263,7 @@ async function proxy(request, env, url) {
   if (s instanceof Response) return s
   const path = url.pathname.slice(3) // '/gh/repos/…' → '/repos/…'
   const dataRepo = `/repos/${env.DATA_OWNER}/${env.DATA_REPO}`
-  const timeline = `/repos/${env.AUTH_OWNER}/${env.AUTH_REPO}/contents/timeline.json`
-  const allowed = path === dataRepo || path.startsWith(dataRepo + '/') || path === timeline
+  const allowed = path === dataRepo || path.startsWith(dataRepo + '/')
   if (!allowed) return json({ error: 'forbidden', message: 'Недоступный путь' }, 403)
 
   const headers = new Headers({
@@ -289,6 +291,53 @@ async function proxy(request, env, url) {
   }
   out.set('Cache-Control', 'no-store')
   return new Response(res.status === 304 ? null : res.body, { status: res.status, headers: out })
+}
+
+// ---------- Таймлайн для виджета и страницы #timeline ----------
+
+// Ключи владельца к GitHub, уже проверенные на доступ к данным: sha256 → до какого времени
+const ownerTokens = new Map()
+const OWNER_TOKEN_TTL_MS = 10 * 60 * 1000
+
+async function sha256hex(s) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** Ключ GitHub открывает репозиторий данных — это владелец (вход без почты) */
+async function isOwnerToken(env, token) {
+  const key = await sha256hex(token)
+  if ((ownerTokens.get(key) ?? 0) > Date.now()) return true
+  const res = await fetch(`https://api.github.com/repos/${env.DATA_OWNER}/${env.DATA_REPO}`, {
+    headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'task-tracker-auth', 'X-GitHub-Api-Version': '2022-11-28' },
+  })
+  if (!res.ok) return false
+  ownerTokens.set(key, Date.now() + OWNER_TOKEN_TTL_MS)
+  return true
+}
+
+/**
+ * GET /timeline — запланированные задачи для виджета: по сессии участника и только
+ * с досок, которые он видит (вместо публичного timeline.json, где были все доски).
+ * Ключ владельца к GitHub тоже подходит — он и так видит всё (?me= — кто он).
+ */
+async function timelineRoute(request, env, url) {
+  const h = request.headers.get('Authorization') || ''
+  const token = h.startsWith('Bearer ') ? h.slice(7) : ''
+  if (!token) return json({ error: 'unauthorized', message: 'Войдите в приложение' }, 401)
+  let opts
+  if (token.includes('.') && (await verifySession(env, token))) {
+    const s = await authorize(request, env)
+    if (s instanceof Response) return s
+    opts = { viewerId: s.m }
+  } else if (await isOwnerToken(env, token)) {
+    opts = { viewerId: url.searchParams.get('me') || null, allBoards: true }
+  } else {
+    return json({ error: 'unauthorized', message: 'Войдите заново' }, 401)
+  }
+  const data = await fetchBoard(env)
+  if (!data) return json({ error: 'unavailable', message: 'Не удалось прочитать задачи' }, 502)
+  return json({ generatedAt: new Date().toISOString(), ...buildTimeline(data, opts) })
 }
 
 // ---------- Участники (из board.json) ----------

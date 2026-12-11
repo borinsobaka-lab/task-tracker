@@ -37,7 +37,8 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 /**
- * Наполняет список виджета данными из публичного timeline.json.
+ * Наполняет список виджета задачами от воркера входа (GET /timeline) — по ключу
+ * вошедшего участника и только с досок, которые он видит (адрес и ключ — SyncSource).
  * Показываются задачи только того участника, который выбран в приложении
  * («Кто вы?»): id приходит из WebView-оболочки и лежит в WidgetPrefs.
  * Сверху закреплены просроченные невыполненные задачи (красным), затем задачи
@@ -50,8 +51,6 @@ import java.util.TimeZone;
  */
 public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory {
 
-    static final String TIMELINE_URL =
-            "https://raw.githubusercontent.com/borinsobaka-lab/task-tracker/app-config/timeline.json";
     static final String APP_URL = "https://borinsobaka-lab.github.io/task-tracker/";
     static final int RED = 0xFFDC2626;
     static final int ACCENT = 0xFF357A17;
@@ -60,10 +59,10 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
     static final float DONE_TINT = 0.08f;
     static final int CARD_H_DP = 50; // высота карточки — для позиционирования красной линии
 
-    // Кэш загруженного timeline.json, чтобы поминутный тик не дёргал сеть каждую минуту
+    // Кэш загруженного таймлайна, чтобы поминутный тик не дёргал сеть каждую минуту
     private static List<Item> sCache = null;
     private static long sCacheAt = 0;
-    // Доски из timeline.json (цвет, иконка) и готовые картинки иконок
+    // Доски из таймлайна (цвет, иконка) и готовые картинки иконок
     private static HashMap<String, Board> sBoards = new HashMap<>();
     private static final HashMap<String, Bitmap> sBoardIcons = new HashMap<>();
     // Встречи из внешних календарей — свой кэш: сбой их загрузки не стирает задачи
@@ -605,11 +604,16 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
         List<Item> out = new ArrayList<>();
         HttpURLConnection conn = null;
         try {
-            URL url = new URL(TIMELINE_URL + "?t=" + System.currentTimeMillis());
+            // Без входа в приложение задач не показываем: публичного таймлайна больше нет
+            SyncSource src = SyncSource.load(ctx);
+            if (src == null || src.timelineUrl.isEmpty()) return out;
+            URL url = new URL(src.timelineUrl);
             conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(10000);
-            conn.setReadTimeout(10000);
+            conn.setReadTimeout(15000);
             conn.setRequestProperty("Cache-Control", "no-cache");
+            conn.setRequestProperty("Authorization", "Bearer " + src.token);
+            conn.setUseCaches(false);
             if (conn.getResponseCode() != 200) return out;
 
             StringBuilder sb = new StringBuilder();
