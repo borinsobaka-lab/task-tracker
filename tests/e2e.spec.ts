@@ -585,6 +585,26 @@ test('заметки: создание, форматирование и сохр
   await expect(page.getByTitle('Блок кода')).toBeVisible()
 })
 
+test('заметки: поиск — общий, в шапке, как в других разделах', async ({ page }) => {
+  await createIdentity(page)
+  await page.locator('.view-tabs button', { hasText: 'Заметки' }).click()
+  await page.locator('.fab.fab-note').click()
+  await page.keyboard.type('Список покупок')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Молоко и хлеб')
+  await page.locator('.fab.fab-note').click()
+  await page.keyboard.type('Другая заметка')
+  await expect(page.locator('.note-row')).toHaveCount(2)
+
+  // Своего поля в списке заметок нет — поиск только в шапке
+  await expect(page.locator('.notes-list-pane input[type="search"]')).toHaveCount(0)
+  await page.locator('.header-search-input').fill('хлеб')
+  const hit = page.locator('.search-result', { hasText: 'Список покупок' })
+  await expect(hit).toBeVisible()
+  await hit.click()
+  await expect(page.locator('.note-title')).toHaveValue('Список покупок')
+})
+
 test('заметки: старые HTML-заметки переводятся в Markdown', async ({ page }) => {
   await createIdentity(page)
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem('tt.local.data') ?? '{}').members ?? []).length > 0)
@@ -637,7 +657,7 @@ test('заметки: чек-лист, закрепление и удалени�
   await expect(page.locator('.note-row')).toHaveCount(2)
 })
 
-test('заметки: теги — создание, выбор существующего и фильтр под поиском', async ({ page }) => {
+test('заметки: теги — создание, выбор существующего и фильтр над списком', async ({ page }) => {
   await createIdentity(page)
   await page.locator('.view-tabs button', { hasText: 'Заметки' }).click()
   const compose = page.getByRole('button', { name: 'Новая заметка' }).first()
@@ -668,7 +688,7 @@ test('заметки: теги — создание, выбор существу
   await compose.click()
   await page.keyboard.type('Без тегов')
 
-  // Теги под поиском фильтруют список
+  // Теги над списком фильтруют его
   const chips = page.locator('.notes-tags .notes-tag-chip')
   await expect(chips).toHaveText(['Все', '#дом1', '#Работа2'])
   await chips.filter({ hasText: '#Работа' }).click()

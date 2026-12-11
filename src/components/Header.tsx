@@ -84,8 +84,8 @@ export function Header({
       {view !== 'board' && view !== 'focus' && <BoardFilterMenu boardFilter={boardFilter} onChange={onBoardFilterChange} />}
 
       <div className="header-center">
-        {/* Поиск задач к заметкам не относится — у них свой поиск */}
-        {!isNotes && <SearchBox onOpenCard={onOpenCard} onOpenNote={onOpenNote} />}
+        {/* Общий поиск — в одном месте во всех разделах (в «Заметках» тоже) */}
+        <SearchBox onOpenCard={onOpenCard} onOpenNote={onOpenNote} />
         <button
           type="button"
           className={'fab header-create' + (isNotes ? ' fab-note' : '')}
