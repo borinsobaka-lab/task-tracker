@@ -138,7 +138,8 @@ function BoardChip({ card }: { card: Card }) {
 function ActionButton({ icon: Icon, onClick, children }: { icon: ComponentType<IconProps>; onClick: () => void; children: string }) {
   return (
     <button type="button" className="btn-soft cm-action" onClick={onClick}>
-      <Icon size={15} /> {children}
+      <Icon size={16} />
+      {children}
     </button>
   )
 }

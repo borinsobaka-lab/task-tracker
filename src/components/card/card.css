@@ -1151,12 +1151,13 @@
 .cm-action {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 10px;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
   border-radius: var(--radius-btn);
   font-size: var(--fs-md);
-  font-weight: 600;
+  line-height: 21px;
+  font-weight: 400;
   cursor: pointer;
   /* вид — общий .btn-soft (ui/components.css) */
 }
@@ -1166,6 +1167,11 @@
   }
   .cm-actions {
     padding-left: 0;
+  }
+  /* на телефоне — под палец */
+  .cm-action {
+    height: 34px;
+    padding: 0 10px;
   }
 }
 
