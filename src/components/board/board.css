@@ -76,10 +76,10 @@
   font-weight: 600;
   padding: 5px 8px;
   border: none;
-  border-radius: var(--radius-btn);
-  background: var(--surface);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--focus);
+  box-shadow: var(--field-shadow-focus);
 }
 
 /* Число карточек — просто серый текст, как в Trello */
@@ -1022,13 +1022,17 @@
   gap: 8px;
   height: 36px;
   padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--field-radius);
   color: var(--text-soft);
-  background: var(--surface);
+  background: var(--field-bg);
+  box-shadow: var(--field-shadow);
+  transition: box-shadow var(--dur-hover) ease;
+}
+.archive-search:hover:not(:focus-within) {
+  box-shadow: var(--field-shadow-hover);
 }
 .archive-search:focus-within {
-  border-color: var(--accent);
+  box-shadow: var(--field-shadow-focus);
 }
 .archive-search input {
   flex: 1;

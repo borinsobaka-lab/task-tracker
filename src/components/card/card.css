@@ -307,8 +307,8 @@
   background: rgba(30, 33, 48, 0.04);
 }
 .cm-title:focus {
-  background: var(--surface);
-  box-shadow: 0 0 0 2px var(--accent);
+  background: var(--field-bg);
+  box-shadow: var(--field-shadow-focus);
 }
 .cm-title::placeholder {
   color: var(--text-faint);
@@ -539,9 +539,10 @@
 .cm-check-row:hover .cm-check-text {
   background: rgba(30, 33, 48, 0.04);
 }
+/* В фокусе пункт чек-листа выглядит как обычное поле ввода (--field-*) */
 .cm-check-text:focus {
-  background: var(--surface);
-  box-shadow: 0 0 0 2px var(--accent);
+  background: var(--field-bg);
+  box-shadow: var(--field-shadow-focus);
 }
 .cm-check-row.done .cm-check-text {
   text-decoration: line-through;
@@ -557,10 +558,6 @@
 .cm-check-row:hover .cm-check-del,
 .cm-check-del:focus-visible {
   opacity: 1;
-}
-
-.cm-check-add {
-  background: var(--surface);
 }
 
 /* ---------- Вложения ---------- */
@@ -805,19 +802,16 @@
 /* ---------- Редактор описания ---------- */
 
 .rte {
-  border: 1px solid var(--field-border);
   border-radius: var(--field-radius);
-  background: var(--surface);
-  transition:
-    border-color var(--dur-hover) ease,
-    box-shadow var(--dur-hover) ease;
+  background: var(--field-bg);
+  box-shadow: var(--field-shadow);
+  transition: box-shadow var(--dur-hover) ease;
 }
 .rte:hover:not(:focus-within) {
-  border-color: var(--field-border-hover);
+  box-shadow: var(--field-shadow-hover);
 }
 .rte:focus-within {
-  border-color: var(--field-focus-border);
-  box-shadow: var(--field-focus-ring);
+  box-shadow: var(--field-shadow-focus);
 }
 
 /* Описание в окне задачи: панель форматирования — только пока его редактируют,

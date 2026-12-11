@@ -194,38 +194,42 @@
 
 /* ---------- Поля ввода ---------- */
 
+/* Вид — токены --field-* (tokens.css): рамка нарисована тенью, border нет,
+   поэтому отступ на 1px больше — высота поля прежняя */
 .input {
   width: 100%;
-  padding: 8px 11px;
-  border: 1px solid var(--field-border);
+  padding: 9px 12px;
+  border: 0;
   border-radius: var(--field-radius);
-  background: var(--surface);
+  background: var(--field-bg);
+  box-shadow: var(--field-shadow);
+  caret-color: var(--text);
   outline: none;
-  transition:
-    border-color var(--dur-hover) ease,
-    box-shadow var(--dur-hover) ease,
-    background-color var(--dur-hover) ease;
+  transition: box-shadow var(--dur-hover) ease;
 
-  font-weight: 500;
+  font-weight: 400;
+}
+.input::placeholder {
+  color: var(--field-placeholder);
 }
 /* Рамка темнеет под курсором — поле объявляет, что в него можно писать */
 .input:hover:not(:focus):not(:disabled) {
-  border-color: var(--field-border-hover);
+  box-shadow: var(--field-shadow-hover);
 }
-.input:focus {
-  border-color: var(--field-focus-border);
-  box-shadow: var(--field-focus-ring);
+.input:focus,
+.input:focus-visible {
+  outline: none;
+  box-shadow: var(--field-shadow-focus);
 }
 .input:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 /* Поле с ошибкой: красная рамка; подпись — у поля (.field-error) */
-.input[aria-invalid='true'] {
-  border-color: var(--danger);
-}
+.input[aria-invalid='true'],
+.input[aria-invalid='true']:hover,
 .input[aria-invalid='true']:focus {
-  box-shadow: 0 0 0 3px var(--danger-soft);
+  box-shadow: var(--field-shadow-error);
 }
 .field-error {
   margin: 6px 0 0;
@@ -246,9 +250,9 @@ select.input:not([multiple]) {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 36px;
-  background-image: var(--chevron);
+  background-image: var(--chevron), var(--field-gradient);
   background-repeat: no-repeat;
-  background-position: right 14px center;
+  background-position: right 14px center, 0 0;
   text-overflow: ellipsis;
   cursor: pointer;
 }

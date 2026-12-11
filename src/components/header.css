@@ -195,15 +195,16 @@
   min-width: 0;
   height: 42px;
   padding: 0 12px 0 34px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  border: 0;
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
+  box-shadow: var(--field-shadow);
   font-size: var(--fs-xl); /* 16px, чтобы iOS не приближал страницу */
   outline: none;
+  transition: box-shadow var(--dur-hover) ease;
 }
 .search-overlay-input:focus {
-  border-color: var(--accent);
-  background: var(--surface);
+  box-shadow: var(--field-shadow-focus);
 }
 .search-overlay-results {
   flex: 1;

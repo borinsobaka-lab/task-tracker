@@ -955,15 +955,19 @@
   height: 34px;
   margin-bottom: 4px;
   padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  border: 0;
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
+  box-shadow: var(--field-shadow);
   color: var(--text);
   outline: none;
+  transition: box-shadow var(--dur-hover) ease;
+}
+.note-tag-input:hover:not(:focus) {
+  box-shadow: var(--field-shadow-hover);
 }
 .note-tag-input:focus {
-  border-color: var(--notes-color);
-  background: var(--surface);
+  box-shadow: var(--field-shadow-focus);
 }
 .note-tag-empty {
   padding: 8px 10px;
