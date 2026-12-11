@@ -8,9 +8,16 @@ import { mdToPlain } from './markdownText'
 
 export interface SearchHit {
   kind: 'card' | 'note'
+  /** Что это: задача, встреча, повторяющаяся задача или заметка */
+  type: 'task' | 'meeting' | 'recurring' | 'note'
+  /** Доска, к которой относится (у личной заметки — нет) */
+  boardId?: ID
+  /** Дата (и время) встречи или срок задачи — ключ дня и «ЧЧ:ММ» */
+  date?: string
+  time?: string
   id: ID
   title: string
-  /** Где лежит: «Доска · этап», «Встреча», «Заметка» */
+  /** Где лежит: «Доска · этап», у заметки — доска или «Личная» */
   where: string
   /** Цвет этапа (точка перед подписью) */
   dot?: string
@@ -60,9 +67,13 @@ export function searchAll(store: BoardStore, query: string, limit = 40): SearchH
     const board = boards.get(c.boardId)?.name
     const col = cols.get(c.columnId)
     const meeting = c.kind === 'meeting'
-    const where = meeting || c.seriesId ? [board, meeting ? 'Встреча' : 'Повтор'].filter(Boolean).join(' · ') : [board, col?.title].filter(Boolean).join(' · ')
+    const where = [board, meeting || c.seriesId ? '' : col?.title].filter(Boolean).join(' · ')
     const base = {
       kind: 'card' as const,
+      type: meeting ? ('meeting' as const) : c.seriesId ? ('recurring' as const) : ('task' as const),
+      ...(boards.has(c.boardId) ? { boardId: c.boardId } : {}),
+      ...(c.date ? { date: c.date } : {}),
+      ...(c.date && c.start ? { time: c.start } : {}),
       id: c.id,
       title: c.title.trim() || 'Без названия',
       where,
@@ -106,8 +117,8 @@ export function searchAll(store: BoardStore, query: string, limit = 40): SearchH
   for (const c of store.archivedCards()) cardHit(c)
 
   const noteHit = (n: Note): void => {
-    const where = n.boardId ? `Заметка · ${boards.get(n.boardId)?.name ?? 'Доска'}` : 'Заметка'
-    const base = { kind: 'note' as const, id: n.id, title: n.title.trim() || 'Новая заметка', where, at: n.updatedAt }
+    const where = n.boardId ? (boards.get(n.boardId)?.name ?? 'Доска') : 'Личная'
+    const base = { kind: 'note' as const, type: 'note' as const, ...(n.boardId && boards.has(n.boardId) ? { boardId: n.boardId } : {}), id: n.id, title: n.title.trim() || 'Новая заметка', where, at: n.updatedAt }
     if (matchAll(n.title, words) >= 0) {
       hits.push({ ...base, score: 5 })
       return
