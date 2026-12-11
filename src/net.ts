@@ -14,21 +14,43 @@ export class NetworkTimeout extends TypeError {
 /** Обычный запрос — 20 с, как в EVENTBASE */
 export const DEFAULT_TIMEOUT_MS = 20_000
 
+/**
+ * Тайм-аут действует и на заголовки, и на тело ответа: fetch() завершается, как
+ * только пришли заголовки, а тело (большая доска, вложение) могло «повиснуть»
+ * уже после этого — и res.json() ждал бы вечно. Поэтому тело дочитывается здесь
+ * же; каждая пришедшая порция данных продлевает ожидание на ms (медленная, но
+ * живая загрузка большого файла не обрывается).
+ */
 export async function fetchWithTimeout(input: string, init: RequestInit = {}, ms = DEFAULT_TIMEOUT_MS): Promise<Response> {
   const ctrl = new AbortController()
   let timedOut = false
-  const timer = window.setTimeout(() => {
-    timedOut = true
-    ctrl.abort()
-  }, ms)
+  let timer = 0
+  const arm = () => {
+    window.clearTimeout(timer)
+    timer = window.setTimeout(() => {
+      timedOut = true
+      ctrl.abort()
+    }, ms)
+  }
   const outer = init.signal
   const onOuterAbort = () => ctrl.abort()
   if (outer) {
     if (outer.aborted) ctrl.abort()
     else outer.addEventListener('abort', onOuterAbort, { once: true })
   }
+  arm()
   try {
-    return await fetch(input, { ...init, signal: ctrl.signal })
+    const res = await fetch(input, { ...init, signal: ctrl.signal })
+    if (!res.body) return res // 204/304 и т.п. — тела нет
+    const reader = res.body.getReader()
+    const chunks: Uint8Array<ArrayBuffer>[] = []
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      chunks.push(value as Uint8Array<ArrayBuffer>)
+      arm()
+    }
+    return new Response(new Blob(chunks), { status: res.status, statusText: res.statusText, headers: res.headers })
   } catch (e) {
     if (timedOut) throw new NetworkTimeout(ms)
     throw e

@@ -278,7 +278,7 @@ export function normalizeBoard(input: BoardData): BoardData {
     if (card.deleted) {
       const t = Date.parse(card.updatedAt)
       if (!Number.isNaN(t) && t < cutoff) continue // выкидываем окончательно
-      cards[id] = card
+      cards[id] = slimTombstone(card)
       continue
     }
     const home = homeOf.get(id)
@@ -297,7 +297,7 @@ export function normalizeBoard(input: BoardData): BoardData {
       const t = Date.parse(s.updatedAt)
       if (!Number.isNaN(t) && t < cutoff) continue // старое надгробие серии — выкидываем
     }
-    series[id] = s
+    series[id] = s.deleted ? slimSeriesTombstone(s) : s
   }
 
   const notes: Record<ID, Note> = {}
@@ -322,8 +322,17 @@ export function normalizeBoard(input: BoardData): BoardData {
   // Поле notes оставляем отсутствующими, если их не было: по их отсутствию SyncEngine
   // узнаёт данные, сохранённые старой версией приложения (та при слиянии теряла поля,
   // которых не знала).
+  // Удалённые доски остаются надгробиями навсегда — без иконки (десятки КБ) и настроек
+  let boards = data.boards
+  if (boards?.some((b) => b.deleted && Object.keys(b).length > 5)) {
+    boards = boards.map((b) =>
+      b.deleted && Object.keys(b).length > 5 ? { id: b.id, name: b.name, createdAt: b.createdAt, updatedAt: b.updatedAt, deleted: true } : b,
+    )
+  }
+
   const result: BoardData = {
     ...data,
+    ...(boards ? { boards } : {}),
     columns: keptColumns,
     cards,
     series,
@@ -343,6 +352,53 @@ export function normalizeBoard(input: BoardData): BoardData {
   result.cards = withoutPriority(result.cards)
   if (result.series) result.series = withoutPriority(result.series)
   return result
+}
+
+/**
+ * Надгробие удалённой задачи нужно только слиянию: «задача id удалена в момент
+ * updatedAt». Содержимое (описание, комментарии, история, чек-лист…) больше
+ * никто не читает, а надгробия живут 45 дней и ездили бы целиком при каждой
+ * загрузке и каждом сохранении доски — поэтому оставляем один каркас.
+ */
+function slimTombstone(card: Card): Card {
+  const slim: Card = {
+    id: card.id,
+    title: '',
+    description: '',
+    columnId: '',
+    boardId: card.boardId,
+    assigneeIds: [],
+    checklist: [],
+    attachments: [],
+    createdAt: card.createdAt,
+    updatedAt: card.updatedAt,
+    deleted: true,
+  }
+  // Уже каркас — возвращаем тот же объект (без лишних копий при каждой нормализации)
+  const keys = Object.keys(card)
+  const same =
+    keys.length === Object.keys(slim).length &&
+    keys.every((k) => {
+      const v = (card as unknown as Record<string, unknown>)[k]
+      return k in slim && (Array.isArray(v) ? v.length === 0 : v === (slim as unknown as Record<string, unknown>)[k])
+    })
+  return same ? card : slim
+}
+
+/** Надгробие удалённого повтора — тоже только каркас (см. slimTombstone) */
+function slimSeriesTombstone(s: Series): Series {
+  if (!s.title && !s.description && !s.assigneeIds.length && Object.keys(s).length <= 9) return s
+  return {
+    id: s.id,
+    title: '',
+    description: '',
+    assigneeIds: [],
+    rule: s.rule,
+    boardId: s.boardId,
+    createdAt: s.createdAt,
+    updatedAt: s.updatedAt,
+    deleted: true,
+  }
 }
 
 function withoutPriority<T extends object>(items: Record<string, T>): Record<string, T> {

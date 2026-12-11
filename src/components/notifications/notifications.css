@@ -436,6 +436,12 @@
   line-height: 1.35;
   color: var(--text-soft);
 }
+/* Где задача: доска и этап */
+.notif-row-where {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-faint);
+}
 .notif-row-card {
   font-size: 14px;
   font-weight: 600;
@@ -443,4 +449,24 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Узкий экран: переключатель не уходит за край — подпись переносится */
+.notif-panel-title {
+  flex-shrink: 0;
+}
+.notif-unread-only {
+  min-width: 0;
+}
+@media (max-width: 380px) {
+  .notif-panel-head {
+    gap: 8px;
+    padding: 14px 12px 10px 16px;
+  }
+  .notif-panel-title {
+    font-size: 18px;
+  }
+  .notif-unread-only {
+    gap: 6px;
+    font-size: 12px;
+  }
 }

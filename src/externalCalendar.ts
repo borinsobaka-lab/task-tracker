@@ -76,7 +76,7 @@ export function calendarSyncAvailable(): boolean {
   return !!getCachedAuthApi() && !!getSession()
 }
 
-async function api<T>(path: string, body?: unknown): Promise<T> {
+async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const base = getCachedAuthApi()
   const s = getSession()
   if (!base || !s) throw new CalApiError('Календари подключаются при входе по почте')
@@ -87,6 +87,7 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
       headers: { Authorization: `Bearer ${s.token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: 'no-store',
+      signal,
     })
   } catch {
     throw new CalApiError('Нет связи с сервером. Проверьте интернет.')
@@ -131,7 +132,8 @@ export function useExternalEvents(from: Date, to: Date, enabled: boolean) {
     if (!enabled) return
     const bump = () => setTick((t) => t + 1)
     listeners.add(bump)
-    const t = setInterval(bump, REFRESH_MS)
+    // В фоновой вкладке не опрашиваем: при возврате обновит onVis
+    const t = setInterval(() => document.visibilityState === 'visible' && bump(), REFRESH_MS)
     const onVis = () => document.visibilityState === 'visible' && bump()
     document.addEventListener('visibilitychange', onVis)
     return () => {
@@ -145,19 +147,20 @@ export function useExternalEvents(from: Date, to: Date, enabled: boolean) {
     if (!enabled) return setState({ events: [], errors: [] })
     const cached = cache.get(key)
     if (cached) setState(cached)
-    let alive = true
+    // Листание недель и повторные обновления: прошлый запрос обрываем — его
+    // ответ уже не нужен (и не перезапишет более свежий)
+    const ctrl = new AbortController()
     const q = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() })
-    api<{ events: ExtEvent[]; errors: { provider: ExtProvider; message: string }[] }>(`/cal/events?${q}`)
+    api<{ events: ExtEvent[]; errors: { provider: ExtProvider; message: string }[] }>(`/cal/events?${q}`, undefined, ctrl.signal)
       .then((r) => {
+        if (ctrl.signal.aborted) return
         cache.set(key, r)
-        if (alive && keyRef.current === key) setState(r)
+        if (keyRef.current === key) setState(r)
       })
       .catch(() => {
         /* нет связи — показываем, что было */
       })
-    return () => {
-      alive = false
-    }
+    return () => ctrl.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, enabled, tick])
 

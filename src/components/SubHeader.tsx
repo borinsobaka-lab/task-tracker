@@ -4,10 +4,12 @@ import type { ID } from '../types'
 import { Avatar } from './Avatar'
 import './subheader.css'
 import { Button } from '../ui'
+import { BoardFilters } from './board/BoardFilters'
 
 /**
- * Второй хедер (панель раздела): слева аватарки-фильтры участников,
- * затем — элементы конкретного раздела (children). Поиск вынесен в верхний хедер.
+ * Второй хедер (панель раздела): элементы конкретного раздела (children) и
+ * аватарки-фильтры участников; на телефоне аватарки свёрнуты в кнопку с меню,
+ * чтобы панель помещалась в ширину экрана. Поиск вынесен в верхний хедер.
  */
 export function SubHeader({
   memberFilter,
@@ -36,7 +38,7 @@ export function SubHeader({
   }
 
   return (
-    <div className={'subheader' + (className ? ' ' + className : '')}>
+    <div className={'subheader' + (compact ? ' subheader-compact' : '') + (className ? ' ' + className : '')}>
       {children && (
         <div className="subheader-controls">
           {children}
@@ -64,7 +66,21 @@ export function SubHeader({
       </div>
       )}
 
-      {right && <div className="subheader-right">{right}</div>}
+      {(right || !compact) && (
+        <div className="subheader-right">
+          {right}
+          {/* Телефон: вместо ряда аватарок — кнопка фильтра с меню участников */}
+          {!compact && (
+            <BoardFilters
+              iconOnly
+              className="subheader-members-mobile"
+              members={store.visibleMembers}
+              memberFilter={memberFilter}
+              onMemberFilterChange={onMemberFilterChange}
+            />
+          )}
+        </div>
+      )}
     </div>
   )
 }

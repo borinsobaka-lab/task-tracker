@@ -432,20 +432,25 @@ test('мобильная карточка задачи — на весь экр�
   await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeHidden()
 })
 
-test('мобильный календарь запоминает свёрнутую панель «Без даты»', async ({ page }) => {
+test('мобильный календарь: панель «Без даты» свёрнута по умолчанию и запоминается', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 })
   await createIdentity(page)
   await page.waitForTimeout(1500) // дождаться сохранения участника (демо-дебаунс), чтобы пережить reload
   await page.locator('.bottom-nav-item', { hasText: 'Календарь' }).click()
-  // Панель развёрнута, сворачиваем её
+  // На телефоне панель по умолчанию свёрнута — колонкам дней нужна ширина
+  await expect(page.locator('.cal-sidebar.collapsed')).toBeVisible()
+  await page.locator('.cal-sidebar .cal-collapse').click()
   await expect(page.locator('.cal-sidebar-title')).toBeVisible()
   await page.locator('.cal-sidebar .cal-collapse').click()
   await expect(page.locator('.cal-sidebar.collapsed')).toBeVisible()
+  await page.locator('.cal-sidebar .cal-collapse').click()
+  await expect(page.locator('.cal-sidebar-title')).toBeVisible()
   await page.waitForTimeout(300)
 
-  // После перезагрузки (тот же вид) панель осталась свёрнутой
+  // После перезагрузки (тот же вид) панель осталась развёрнутой — как оставили
   await page.reload()
-  await expect(page.locator('.cal-sidebar.collapsed')).toBeVisible()
+  await expect(page.locator('.cal-sidebar-title')).toBeVisible()
+  await expect(page.locator('.cal-sidebar.collapsed')).toHaveCount(0)
 })
 
 test('десктоп: панель «Без даты» всегда развёрнута', async ({ page }) => {
@@ -1482,7 +1487,7 @@ test('вход по почте: письмо с кодом, вход без вы
     if (path === '/auth/me') return r.fulfill({ headers: cors, json: { memberId: 'vova' } })
     if (path.startsWith('/gh/repos/borinsobaka-lab/task-tracker-data/contents/board.json')) {
       expect(req.headers()['authorization']).toBe('Bearer sess')
-      return r.fulfill({ headers: { ...cors, ETag: '"s1"' }, json: { content: b64(board), sha: 's1' } })
+      return r.fulfill({ headers: { ...cors, ETag: '"s1"' }, json: board }) // файл как есть (raw)
     }
     return r.fulfill({ status: 404, headers: cors, json: {} })
   })
@@ -1596,6 +1601,11 @@ test('уведомления: события задачи и @-упоминан�
   await page.reload()
   await expect(page.locator('.notif-badge')).toHaveText('2')
   await expect(page.locator('.notif-toast').first()).toBeVisible()
+  // В плашке — кто, что именно сделал и где задача
+  const stageToast = page.locator('.notif-toast', { hasText: 'перенёс(ла) задачу' })
+  await expect(stageToast).toContainText(/Аня перенёс\(ла\) задачу из «.+» в «В работе»/)
+  await expect(stageToast.locator('.notif-row-where')).toHaveText('Доска Альфа · этап «В работе»')
+  await expect(page.locator('.notif-toast', { hasText: 'упомянул(а) вас' })).toContainText('Аня упомянул(а) вас в комментарии: «Посмотри, @Борис»')
   // На самой карточке — красная плашка с колокольчиком и числом новых уведомлений
   await expect(page.locator('.board-card', { hasText: 'Задача Бориса' }).locator('.card-badge.notif')).toHaveText('2')
   await bell.click()
@@ -1607,7 +1617,7 @@ test('уведомления: события задачи и @-упоминан�
   await expect(group.locator('.notif-event')).toHaveCount(2)
   await expect(group.locator('.notif-event-actor')).toHaveText('Аня') // автор один — имя один раз
   await expect(group.locator('.notif-event').filter({ hasText: 'Упомянул(а) вас в комментарии' })).toContainText('Посмотри, @Борис')
-  await expect(group).toContainText('Карточка перемещена в колонку «В работе»')
+  await expect(group).toContainText(/Карточка перемещена из «.+» в «В работе»/)
 
   // Клик по превью открывает задачу и отмечает уведомления задачи прочитанными
   await group.locator('.notif-card').click()
@@ -2290,4 +2300,45 @@ test('заметки во встрече: блок есть у встречи', 
   await page.locator('.view-tabs button', { hasText: 'Заметки' }).click()
   await page.locator('.note-row', { hasText: 'Повестка' }).click()
   await expect(page.locator('.note-card-chip', { hasText: 'Планёрка' })).toBeVisible()
+})
+
+test('телефон: шапки и панели разделов помещаются в ширину, доски и участники — в меню', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 })
+  await seedBoards(page, ['Альфа', 'Бета', 'Гамма', 'Дельта', 'Эпсилон'], [['c0', 'Задача Альфы', 0, 'boris']])
+  const nav = (name: string) => page.locator('.bottom-nav').getByRole('button', { name }).click()
+  /** Ничего в шапке и панели раздела не вылезает за экран и не прокручивается вбок */
+  const fits = () =>
+    page.evaluate(() => {
+      const bad: string[] = []
+      for (const el of document.querySelectorAll<HTMLElement>('.app-header, .app-header *, .subheader, .subheader *')) {
+        const r = el.getBoundingClientRect()
+        if (!r.width) continue
+        if (r.right > innerWidth + 1 || r.left < -1 || el.scrollWidth > el.clientWidth + 1) bad.push(el.className.toString() || el.tagName)
+      }
+      return bad
+    })
+  for (const view of ['Календарь', 'Заметки', 'Повтор']) {
+    await nav(view)
+    await expect(page.locator('.board-filter-menu-btn')).toBeVisible()
+    await expect(page.locator('.app-header .project-tabs')).toBeHidden()
+    expect(await fits(), view).toEqual([])
+  }
+  // Режим «Неделя» — самый широкий диапазон дат
+  await nav('Календарь')
+  await page.getByLabel('Как показывать календарь').selectOption('7')
+  expect(await fits(), 'неделя').toEqual([])
+
+  // Доски — в меню шапки: выбор доски отмечается логотипом на кнопке
+  await page.locator('.board-filter-menu-btn').click()
+  await page.getByRole('menuitemcheckbox', { name: 'Бета' }).click()
+  await expect(page.locator('.board-filter-menu-btn')).toHaveAttribute('aria-label', 'Доски: Бета')
+  await page.getByRole('menuitemradio', { name: 'Все доски' }).click()
+  await expect(page.locator('.board-filter-menu-btn')).toHaveAttribute('aria-label', 'Доски: Все доски')
+  await page.keyboard.press('Escape')
+
+  // Участники — в меню фильтра панели раздела (вместо ряда аватарок)
+  await expect(page.locator('.subheader-members:visible')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Фильтр по ответственным' }).locator('visible=true').click()
+  await page.getByRole('menuitemcheckbox', { name: 'Аня' }).click()
+  await expect(page.locator('.board-filters-count:visible')).toHaveText('1')
 })

@@ -72,6 +72,9 @@ function repoCoords(): { owner: string; repo: string } {
   return { owner, repo }
 }
 
+/** Что уже лежит в timeline.json (известно с прошлой публикации): не перечитываем файл перед каждой записью */
+let known: { api: string; sha?: string; json: string } | null = null
+
 /** PUT timeline.json в app-config (best-effort). Возвращает true при успехе/без изменений. */
 export async function publishTimeline(token: string, data: TimelinePayload, apiBase = 'https://api.github.com'): Promise<boolean> {
   const { owner, repo } = repoCoords()
@@ -82,36 +85,49 @@ export async function publishTimeline(token: string, data: TimelinePayload, apiB
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
   }
-  let sha: string | undefined
-  let existing: string | null = null
-  try {
-    const r = await fetchWithTimeout(`${api}?ref=${branch}`, { headers, cache: 'no-store' })
-    if (r.ok) {
-      const f = await r.json()
-      sha = f.sha
-      try {
-        const j = JSON.parse(decodeURIComponent(escape(atob(String(f.content).replace(/\s/g, '')))))
-        existing = JSON.stringify({ items: j.items, boards: j.boards })
-      } catch {
-        /* старый формат — перезапишем */
+  const json = JSON.stringify({ items: data.items, boards: data.boards })
+  // Первая публикация (или после конфликта) — читаем файл: его sha и содержимое
+  if (known?.api !== api) {
+    try {
+      const r = await fetchWithTimeout(`${api}?ref=${branch}`, { headers, cache: 'no-store' })
+      if (r.ok) {
+        const f = await r.json()
+        let existing = ''
+        try {
+          const j = JSON.parse(decodeURIComponent(escape(atob(String(f.content).replace(/\s/g, '')))))
+          existing = JSON.stringify({ items: j.items, boards: j.boards })
+        } catch {
+          /* старый формат — перезапишем */
+        }
+        known = { api, sha: f.sha, json: existing }
+      } else if (r.status === 404) {
+        known = { api, json: '' }
+      } else {
+        return false // нет доступа — не спамим
       }
-    } else if (r.status !== 404) {
-      return false // нет доступа — не спамим
+    } catch {
+      return false
     }
-  } catch {
-    return false
   }
-  if (existing === JSON.stringify({ items: data.items, boards: data.boards })) return true // ничего не изменилось
+  if (known.json === json) return true // ничего не изменилось
+  const sha = known.sha
   const payload = { generatedAt: new Date().toISOString(), items: data.items, boards: data.boards }
-  const content = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))))
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
   try {
     const r = await fetchWithTimeout(api, {
       method: 'PUT',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: 'Обновление таймлайна из приложения', content, branch, ...(sha ? { sha } : {}) }),
     })
-    return r.ok
+    if (!r.ok) {
+      known = null // файл изменил кто-то другой (другое устройство, воркфлоу) — в следующий раз перечитаем
+      return false
+    }
+    const f = await r.json().catch(() => null)
+    known = f?.content?.sha ? { api, sha: f.content.sha, json } : null
+    return true
   } catch {
+    known = null
     return false
   }
 }

@@ -278,6 +278,11 @@ async function proxy(request, env, url) {
     const v = res.headers.get(k)
     if (v) out.set(k, v)
   }
+  // Доска в «сыром» виде приходит с типом application/vnd.github.raw+json, который
+  // Cloudflare не сжимает; с обычным application/json ответ уходит в браузер сжатым
+  if (path.endsWith('.json') && (out.get('Content-Type') || '').startsWith('application/vnd.github.raw+json')) {
+    out.set('Content-Type', 'application/json; charset=utf-8')
+  }
   out.set('Cache-Control', 'no-store')
   return new Response(res.status === 304 ? null : res.body, { status: res.status, headers: out })
 }
@@ -318,13 +323,22 @@ async function loadMembers(env, fresh) {
 
 // ---------- Сессии: base64url(JSON).подпись HMAC-SHA256 ----------
 
+// Ключ подписи не меняется — держим его в памяти воркера. Иначе каждый запрос
+// приложения (а опрос доски идёт каждые 25 секунд с каждого устройства) начинался
+// бы с чтения KV и импорта ключа.
+// (Храним готовый ключ, а не Promise: делить незавершённые операции между
+// запросами в Workers нельзя.)
+let sessionKeyCached = null
+
 async function sessionKey(env) {
+  if (sessionKeyCached) return sessionKeyCached
   let secret = await env.AUTH_KV.get('cfg:session-secret')
   if (!secret) {
     secret = randomHex(32)
     await env.AUTH_KV.put('cfg:session-secret', secret)
   }
-  return crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
+  sessionKeyCached = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
+  return sessionKeyCached
 }
 
 async function signSession(env, payload) {

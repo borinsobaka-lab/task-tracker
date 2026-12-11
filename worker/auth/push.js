@@ -8,13 +8,23 @@
 //
 // Шифрование — RFC 8291 (aes128gcm), подпись — VAPID (RFC 8292, ES256).
 
+import { notificationMessage } from '../../src/notificationText.ts'
+
 const MAX_SUBS = 10
 const REMIND_BEFORE_MIN = 10
 const enc = new TextEncoder()
 
 // ---------- Ключи VAPID ----------
 
+// Ключи VAPID не меняются — читаем из KV и импортируем один раз на жизнь воркера
+let vapidCached = null
+
 async function vapid(env) {
+  vapidCached ??= await loadVapid(env)
+  return vapidCached
+}
+
+async function loadVapid(env) {
   const raw = await env.AUTH_KV.get('cfg:vapid')
   if (raw) {
     const v = JSON.parse(raw)
@@ -28,11 +38,23 @@ async function vapid(env) {
   return { key: pair.privateKey, pub }
 }
 
+/** Подпись для сервиса доставки (один на origin) действует 12 часов — не подписываем каждый push заново */
+const vapidTokens = new Map()
+
 async function vapidAuth(env, endpoint) {
+  const aud = new URL(endpoint).origin
+  const hit = vapidTokens.get(aud)
+  if (hit && hit.until > Date.now()) return hit.value
+  const value = await signVapid(env, aud)
+  vapidTokens.set(aud, { value, until: Date.now() + 6 * 3600 * 1000 })
+  return value
+}
+
+async function signVapid(env, aud) {
   const { key, pub } = await vapid(env)
   const header = b64url(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })))
   const claims = b64url(
-    enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.APP_URL || 'mailto:noreply@example.com' })),
+    enc.encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.APP_URL || 'mailto:noreply@example.com' })),
   )
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(`${header}.${claims}`))
   return `vapid t=${header}.${claims}.${b64url(new Uint8Array(sig))}, k=${pub}`
@@ -102,21 +124,21 @@ async function sendPush(env, sub, message) {
   return !(res.status === 404 || res.status === 410)
 }
 
-async function pushToMember(env, memberId, message) {
-  const raw = await env.AUTH_KV.get(`subs:${memberId}`)
-  if (!raw) return
-  const subs = JSON.parse(raw)
-  const alive = []
-  for (const s of subs) {
-    let ok = true
-    try {
-      ok = await sendPush(env, s, message)
-    } catch {
-      ok = true // временная ошибка — подписку не трогаем
-    }
-    if (ok) alive.push(s)
+/** cache — подписки участников в пределах одного запуска cron (несколько уведомлений одному участнику — одно чтение KV) */
+async function pushToMember(env, memberId, message, cache) {
+  let subs = cache.get(memberId)
+  if (!subs) {
+    subs = JSON.parse((await env.AUTH_KV.get(`subs:${memberId}`)) || '[]')
+    cache.set(memberId, subs)
   }
-  if (alive.length !== subs.length) await env.AUTH_KV.put(`subs:${memberId}`, JSON.stringify(alive))
+  if (!subs.length) return
+  // Устройства участника — одновременно, а не по очереди
+  const results = await Promise.all(subs.map((s) => sendPush(env, s, message).catch(() => true))) // временная ошибка — подписку не трогаем
+  const alive = subs.filter((_, i) => results[i])
+  if (alive.length !== subs.length) {
+    cache.set(memberId, alive)
+    await env.AUTH_KV.put(`subs:${memberId}`, JSON.stringify(alive))
+  }
 }
 
 // ---------- HTTP ----------
@@ -145,35 +167,17 @@ export async function unsubscribe(env, memberId, body) {
 
 // ---------- Рассылка (cron) ----------
 
-const VERB = {
-  assigned: ['назначил(а) вас ответственным', 'пригласил(а) вас на встречу'],
-  stage: ['сменил(а) этап'],
-  done: ['изменил(а) отметку «выполнено»'],
-  comment: ['написал(а) комментарий'],
-  mention: ['упомянул(а) вас в комментарии'],
-  reply: ['ответил(а) на ваш комментарий'],
-  description: ['изменил(а) описание'],
-  title: ['переименовал(а) задачу'],
-  date: ['изменил(а) срок', 'перенёс(ла) встречу'],
-}
-
 function messageOf(n, data) {
-  const card = data.cards?.[n.cardId]
-  const meeting = card?.kind === 'meeting'
-  const actor = (data.members || []).find((m) => m.id === n.actorId)
-  const verbs = VERB[n.kind] || ['изменил(а) задачу']
-  const what = (meeting && verbs[1]) || verbs[0]
-  const who = n.via ? 'Claude' : actor?.name
-  const line = who ? `${who} ${what}` : what
+  const { title, body } = notificationMessage(n, data)
   return {
-    title: (card?.title || n.cardTitle || 'Задача').trim(),
-    body: n.text ? `${line}: ${n.text}` : line,
+    title,
+    body,
     cardId: n.cardId,
     tag: `tt-n-${n.id}`,
   }
 }
 
-const sigOf = (n) => `${n.recipientIds.join(',')}|${n.text || ''}|${n.cardTitle || ''}`
+const sigOf = (n) => `${n.recipientIds.join(',')}|${n.text || ''}|${n.from || ''}|${n.cardTitle || ''}`
 
 /** Время начала встречи (мс), дата и время — по часовому поясу приложения */
 function startMs(env, date, time) {
@@ -202,6 +206,7 @@ export async function runScheduled(env) {
   const state = JSON.parse((await env.AUTH_KV.get('push:state')) || 'null') || { etag: '', sent: null, upcoming: [], reminded: {} }
   let changed = false
   const now = Date.now()
+  const subsCache = new Map()
 
   const res = await fetch(
     `https://api.github.com/repos/${env.DATA_OWNER}/${env.DATA_REPO}/contents/board.json?ref=${encodeURIComponent(env.DATA_BRANCH)}`,
@@ -231,7 +236,7 @@ export async function runScheduled(env) {
       const msg = messageOf(n, data)
       for (const to of n.recipientIds) {
         if (to === n.actorId || n.readBy?.includes(to)) continue
-        await pushToMember(env, to, msg)
+        await pushToMember(env, to, msg, subsCache)
       }
     }
     state.sent = sent
@@ -253,7 +258,7 @@ export async function runScheduled(env) {
       cardId: u.id,
       tag: `tt-r-${u.id}`,
     }
-    for (const to of u.to) await pushToMember(env, to, msg)
+    for (const to of u.to) await pushToMember(env, to, msg, subsCache)
   }
   for (const [k, at] of Object.entries(state.reminded)) {
     if (at < now - 3600 * 1000) {

@@ -123,11 +123,42 @@ export function imageFileToAvatar(file: File, size = 96): Promise<string> {
   })
 }
 
+/** WebP с прозрачностью в разы легче PNG (иконка лежит прямо в board.json); браузер не умеет — PNG */
+function iconDataUrl(canvas: HTMLCanvasElement): string {
+  const webp = canvas.toDataURL('image/webp', 0.9)
+  return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png')
+}
+
+/**
+ * Тяжёлую PNG-иконку доски (сохранённую прошлыми версиями) пережимает в WebP.
+ * null — пережимать нечего или выигрыша нет.
+ */
+export function recompressIcon(dataUrl: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    if (!dataUrl.startsWith('data:image/png') || dataUrl.length < 6_000) return resolve(null)
+    const img = new Image()
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas')
+        canvas.width = img.width
+        canvas.height = img.height
+        canvas.getContext('2d')!.drawImage(img, 0, 0)
+        const out = canvas.toDataURL('image/webp', 0.9)
+        resolve(out.startsWith('data:image/webp') && out.length < dataUrl.length * 0.6 ? out : null)
+      } catch {
+        resolve(null)
+      }
+    }
+    img.onerror = () => resolve(null)
+    img.src = dataUrl
+  })
+}
+
 /**
  * Иконка доски из файла. SVG сохраняем как есть (векторно, без растеризации) —
  * data-URL рендерим через <img>, скрипты внутри не исполняются. Растровые
  * форматы вписываем (contain) в квадрат 128px с прозрачным фоном, чтобы логотип
- * не обрезался.
+ * не обрезался, и сохраняем в WebP.
  */
 export function imageFileToIcon(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -155,7 +186,7 @@ export function imageFileToIcon(file: File): Promise<string> {
         const w = img.width * scale
         const h = img.height * scale
         ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h)
-        resolve(canvas.toDataURL('image/png'))
+        resolve(iconDataUrl(canvas))
       } catch (e) {
         reject(e instanceof Error ? e : new Error(String(e)))
       }
@@ -197,6 +228,16 @@ export function initials(name: string): string {
 export function b64EncodeUtf8(str: string): string {
   const bytes = new TextEncoder().encode(str)
   return bytesToBase64(bytes)
+}
+
+/** sha файла, как его считает git (blob sha) — он же ревизия файла в GitHub Contents API */
+export async function gitBlobSha(bytes: Uint8Array): Promise<string> {
+  const head = new TextEncoder().encode(`blob ${bytes.length}\0`)
+  const buf = new Uint8Array(head.length + bytes.length)
+  buf.set(head)
+  buf.set(bytes, head.length)
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-1', buf))
+  return Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 export function b64DecodeUtf8(b64: string): string {

@@ -273,7 +273,7 @@
   top: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: var(--cal-gutter-w) repeat(var(--cal-days), 1fr);
+  grid-template-columns: var(--cal-gutter-w) repeat(var(--cal-days), minmax(0, 1fr));
   background: var(--bg);
   border-bottom: 1px solid var(--border-strong);
 }
@@ -295,9 +295,10 @@
 
 .cal-day-name {
   display: flex;
+  flex-wrap: wrap; /* узкая колонка (неделя на телефоне) — день недели над числом */
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 1px 5px;
   padding: 7px 4px 5px;
   font-size: 12.5px;
   color: var(--text-soft);
@@ -481,7 +482,7 @@
 
 .cal-grid {
   display: grid;
-  grid-template-columns: var(--cal-gutter-w) repeat(var(--cal-days), 1fr);
+  grid-template-columns: var(--cal-gutter-w) repeat(var(--cal-days), minmax(0, 1fr));
   height: calc(var(--cal-hour-h) * 24);
 }
 
@@ -1626,4 +1627,56 @@
 .cal-side-card {
   content-visibility: auto;
   contain-intrinsic-size: auto 52px;
+}
+
+/* Телефон, несколько дней: колонки узкие — аватарки в блоках событий закрывали
+   название. Доску и так видно по цвету полосы, исполнителя — в окне задачи. */
+@media (max-width: 640px) {
+  .cal-root.multi-day .cal-event-avatars {
+    display: none;
+  }
+  .cal-root.multi-day .cal-day-name {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+}
+@media (max-width: 720px) {
+  .cal-today-btn {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .cal-today-ico.label-narrow {
+    display: inline-flex;
+  }
+}
+@media (max-width: 640px) {
+  /* Карточки «на весь день» в узких колонках: место — названию */
+  .cal-root.multi-day .cal-allday .cal-chip-avatars {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .cal-nav .icon-btn {
+    width: 26px;
+    min-width: 26px;
+  }
+}
+/* Совсем узкий телефон (до 360px): плотнее, чтобы диапазон дат целиком помещался */
+@media (max-width: 360px) {
+  .cal-root .subheader {
+    padding-left: 6px;
+    padding-right: 6px;
+    gap: 4px;
+  }
+  .cal-root .subheader-controls {
+    gap: 4px;
+  }
+  .cal-root .cal-title {
+    font-size: 12.5px;
+  }
+  .cal-root .subheader .cal-view-select {
+    padding-left: 8px;
+    padding-right: 20px;
+    background-position: right 5px center;
+  }
 }

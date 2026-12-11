@@ -21,6 +21,17 @@ export type Phase =
   | { kind: 'setup' }
   | { kind: 'error'; message: string }
 
+// Адрес воркера меняется крайне редко, а запрос за ним идёт в GitHub без ключа
+// (лимит — 60 в час на IP, общий на всех в одной сети). Поэтому сверяем его не
+// при каждом запуске, а раз в несколько часов — или сразу, если воркер не отвечает.
+const API_CHECK_KEY = 'tt.authApiCheckedAt'
+const API_CHECK_EVERY_MS = 6 * 60 * 60 * 1000
+
+function apiCheckedRecently(): boolean {
+  const at = Number(localStorage.getItem(API_CHECK_KEY) || 0)
+  return Date.now() - at < API_CHECK_EVERY_MS
+}
+
 export function useAuthPhase() {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' })
 
@@ -56,6 +67,8 @@ export function useAuthPhase() {
         void clearBoardCache()
         setPhase({ kind: 'email-login', api, error: 'Сессия закончилась или доступ закрыт. Войдите снова.' })
       }
+      // Воркер не ответил — возможно, его адрес сменился: сверим при следующем запуске
+      if (ok === null) localStorage.removeItem(API_CHECK_KEY)
     })
   }, [])
 
@@ -67,9 +80,11 @@ export function useAuthPhase() {
     const cachedApi = getCachedAuthApi()
     if (cachedApi) {
       void startEmail(cachedApi)
-      // Адрес воркера мог смениться — сверяем в фоне
+      // Адрес воркера мог смениться — сверяем в фоне (не чаще раза в несколько часов)
+      if (apiCheckedRecently()) return
       void loadAuthApi()
         .then((api) => {
+          localStorage.setItem(API_CHECK_KEY, String(Date.now()))
           if (api && api !== cachedApi) {
             setCachedAuthApi(api)
             void startEmail(api)

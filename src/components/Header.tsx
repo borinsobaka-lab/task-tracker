@@ -4,11 +4,11 @@ import type { ViewKind } from '../viewProps'
 import { useBoard } from '../store'
 import type { ID } from '../types'
 import { cardMatchesQuery, NO_BOARD } from '../utils'
-import { IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavRecurring, IcoNone, IcoPlus, IcoSearch, IcoSettings, IcoSwitchBoard } from '../icons'
+import { IcoChevronDown, IcoNavBoard, IcoNavCalendar, IcoNavNotes, IcoNavRecurring, IcoNone, IcoPlus, IcoSearch, IcoSettings, IcoSwitchBoard } from '../icons'
 import type { IconProps } from '../icons'
 import { NOTES_COLOR } from '../notes'
 import './header.css'
-import { Button, IconButton, useDismiss, useMenuKeys, useEscape, useFocusTrap, useGhostExit } from '../ui'
+import { Button, IconButton, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, useDismiss, useMenuKeys, useEscape, useFocusTrap, useGhostExit } from '../ui'
 import { NotificationBell } from './notifications/NotificationBell'
 import { BoardInitial } from './Avatar'
 
@@ -69,6 +69,8 @@ export function Header({
 
       {/* В разделе «Доска» открыта одна доска — она выбирается в панели доски */}
       {view !== 'board' && <BoardTabs boardFilter={boardFilter} onChange={onBoardFilterChange} />}
+      {/* Телефон: вместо ряда логотипов (не помещался) — одна кнопка с меню досок */}
+      {view !== 'board' && <BoardFilterMenu boardFilter={boardFilter} onChange={onBoardFilterChange} />}
 
       <div className="header-center">
         {/* Поиск задач к заметкам не относится — у них свой поиск */}
@@ -241,6 +243,83 @@ function BoardTabs({ boardFilter, onChange }: { boardFilter: ReadonlySet<ID>; on
         Все
       </button>
     </div>
+  )
+}
+
+/**
+ * Фильтр по доскам на телефоне: кнопка с логотипами выбранных досок (или «Все»),
+ * по нажатию — меню с отметками. Тот же набор, что и у табов на десктопе.
+ */
+function BoardFilterMenu({ boardFilter, onChange }: { boardFilter: ReadonlySet<ID>; onChange: (f: ReadonlySet<ID>) => void }) {
+  const store = useBoard()
+  const boards = store.boards
+  const pop = useAnchoredPopover(260)
+  if (boards.length < 1) return null
+
+  const toggle = (id: ID) => {
+    const next = new Set(boardFilter)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    onChange(next)
+  }
+  const picked = boards.filter((b) => boardFilter.has(b.id))
+  const none = boardFilter.has(NO_BOARD)
+  const shown = picked.slice(0, 2)
+  const extra = picked.length - shown.length + (none ? 1 : 0)
+  const summary = boardFilter.size === 0 ? 'Все доски' : [...picked.map((b) => b.name?.trim() || 'Доска'), ...(none ? ['Без доски'] : [])].join(', ')
+
+  const logo = (b: (typeof boards)[number]) =>
+    b.icon ? <img className="project-tab-icon" src={b.icon} alt="" /> : <BoardInitial board={b} className="project-tab-ph" />
+
+  return (
+    <>
+      <button
+        ref={pop.anchorRef}
+        type="button"
+        className={'board-filter-menu-btn' + (boardFilter.size ? ' active' : '')}
+        onClick={pop.toggle}
+        aria-haspopup="menu"
+        aria-expanded={pop.isOpen}
+        aria-label={`Доски: ${summary}`}
+        title={`Доски: ${summary}`}
+      >
+        {boardFilter.size === 0 ? (
+          <span className="board-filter-menu-all">Все</span>
+        ) : (
+          <span className="board-filter-menu-logos">
+            {shown.map((b) => (
+              <span key={b.id} className="board-filter-menu-logo">{logo(b)}</span>
+            ))}
+            {shown.length === 0 && none && (
+              <span className="board-filter-menu-logo"><span className="project-tab-ph project-tab-none"><IcoNone size={14} /></span></span>
+            )}
+            {extra > 0 && shown.length > 0 && <span className="board-filter-menu-more">+{extra}</span>}
+          </span>
+        )}
+        <IcoChevronDown size={14} />
+      </button>
+      {pop.pos && (
+        <Popover ref={pop.panelRef} pos={pop.pos} className="board-filter-menu-pop">
+          <PopoverLabel>Доски</PopoverLabel>
+          <PopoverRow role="menuitemradio" active={boardFilter.size === 0} onClick={() => onChange(new Set())}>
+            Все доски
+          </PopoverRow>
+          {boards.map((b) => (
+            <PopoverRow key={b.id} role="menuitemcheckbox" active={boardFilter.has(b.id)} onClick={() => toggle(b.id)} leading={<span className="board-filter-menu-logo">{logo(b)}</span>}>
+              {b.name?.trim() || 'Доска'}
+            </PopoverRow>
+          ))}
+          <PopoverRow
+            role="menuitemcheckbox"
+            active={none}
+            onClick={() => toggle(NO_BOARD)}
+            leading={<span className="board-filter-menu-logo"><span className="project-tab-ph project-tab-none"><IcoNone size={14} /></span></span>}
+          >
+            Без доски
+          </PopoverRow>
+        </Popover>
+      )}
+    </>
   )
 }
 

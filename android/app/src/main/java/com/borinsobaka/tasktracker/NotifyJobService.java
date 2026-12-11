@@ -121,36 +121,89 @@ public class NotifyJobService extends JobService {
         if (latest != null && !latest.isEmpty()) markSeenUntil(ctx, latest);
     }
 
+    /** Заголовок и текст уведомления — как в src/notificationText.ts (держать в согласии):
+     *  кто, что именно сделал и где — доска и этап. */
     private static String[] message(JSONObject n, JSONObject data) {
         JSONObject cards = data.optJSONObject("cards");
         JSONObject card = cards == null ? null : cards.optJSONObject(n.optString("cardId"));
         boolean meeting = card != null && "meeting".equals(card.optString("kind"));
-        String actor = null;
-        JSONArray members = data.optJSONArray("members");
-        if (members != null) {
-            for (int i = 0; i < members.length(); i++) {
-                JSONObject m = members.optJSONObject(i);
-                if (m != null && m.optString("id").equals(n.optString("actorId"))) actor = m.optString("name");
+        String kind = n.optString("kind");
+
+        String name = findName(data.optJSONArray("members"), "id", n.optString("actorId"), "name");
+        String who = !n.optString("via", "").isEmpty()
+                ? (name != null ? "Claude (по поручению: " + name + ")" : "Claude")
+                : (name != null ? name : "");
+        String what = action(kind, n.optString("text", "").trim(), n.optString("from", ""), meeting);
+        String line = "reminder".equals(kind) || who.isEmpty() ? cap(what) : who + " " + what;
+
+        String where;
+        if (card == null || card.optBoolean("deleted")) {
+            where = "Задача удалена";
+        } else {
+            String board = findName(data.optJSONArray("boards"), "id", card.optString("boardId"), "name");
+            String column = findName(data.optJSONArray("columns"), "id", card.optString("columnId"), "title");
+            where = board != null ? "Доска " + board : "";
+            if (column != null) where += (where.isEmpty() ? "" : " · ") + "этап «" + column + "»";
+        }
+
+        String title = card != null ? card.optString("title", "").trim() : "";
+        if (title.isEmpty()) title = n.optString("cardTitle", "").trim();
+        if (title.isEmpty()) title = meeting ? "Встреча" : "Задача";
+        else if (meeting) title = "Встреча: " + title;
+        return new String[] { title, where.isEmpty() ? line : line + "\n" + where };
+    }
+
+    private static String action(String kind, String t, String from, boolean meeting) {
+        String item = meeting ? "встречу" : "задачу";
+        switch (kind) {
+            case "assigned":
+                return meeting ? "пригласил(а) вас на встречу" : "назначил(а) вас ответственным за задачу";
+            case "stage": {
+                int i = t.indexOf(" → ");
+                return i >= 0 ? "перенёс(ла) " + item + " из «" + t.substring(0, i) + "» в «" + t.substring(i + 3) + "»"
+                        : "перенёс(ла) " + item + " на другой этап";
+            }
+            case "done":
+                return "Снова не выполнена".equals(t) ? "снял(а) с " + (meeting ? "встречи" : "задачи") + " отметку «выполнено»"
+                        : "отметил(а) " + item + " выполненной";
+            case "comment":
+                return t.isEmpty() ? "написал(а) комментарий" : "прокомментировал(а): «" + t + "»";
+            case "mention":
+                return "упомянул(а) вас в комментарии" + (t.isEmpty() ? "" : ": «" + t + "»");
+            case "reply":
+                return "ответил(а) на ваш комментарий" + (t.isEmpty() ? "" : ": «" + t + "»");
+            case "description":
+                return "изменил(а) описание" + (t.isEmpty() ? "" : ": «" + t + "»");
+            case "title":
+                if (!from.isEmpty() && !t.isEmpty()) return "переименовал(а) " + item + ": было «" + from + "», стало «" + t + "»";
+                return t.isEmpty() ? "переименовал(а) " + item : "переименовал(а) " + item + " в «" + t + "»";
+            case "date": {
+                String was = !from.isEmpty() && !"срок снят".equals(from) ? " (было " + from + ")" : "";
+                if (t.isEmpty() || "срок снят".equals(t)) return (meeting ? "убрал(а) время встречи" : "снял(а) срок") + was;
+                return (meeting ? "перенёс(ла) встречу на " : "поставил(а) срок ") + t + was;
+            }
+            case "reminder":
+                return meeting ? "Встреча скоро начнётся" : "Задача скоро начнётся";
+            default:
+                return "изменил(а) " + item;
+        }
+    }
+
+    /** Поле field у элемента массива, где key == value; нет — null */
+    private static String findName(JSONArray arr, String key, String value, String field) {
+        if (arr == null || value == null || value.isEmpty()) return null;
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o != null && value.equals(o.optString(key))) {
+                String v = o.optString(field, "").trim();
+                return v.isEmpty() ? null : v;
             }
         }
-        String what;
-        switch (n.optString("kind")) {
-            case "assigned": what = meeting ? "пригласил(а) вас на встречу" : "назначил(а) вас ответственным"; break;
-            case "stage": what = "сменил(а) этап"; break;
-            case "done": what = "изменил(а) отметку «выполнено»"; break;
-            case "comment": what = "написал(а) комментарий"; break;
-            case "mention": what = "упомянул(а) вас в комментарии"; break;
-            case "reply": what = "ответил(а) на ваш комментарий"; break;
-            case "description": what = "изменил(а) описание"; break;
-            case "title": what = "переименовал(а) задачу"; break;
-            case "date": what = meeting ? "перенёс(ла) встречу" : "изменил(а) срок"; break;
-            default: what = "изменил(а) задачу";
-        }
-        String line = actor != null && !actor.isEmpty() ? actor + " " + what : what;
-        String text = n.optString("text", "");
-        String title = card != null ? card.optString("title", "").trim() : "";
-        if (title.isEmpty()) title = n.optString("cardTitle", "Задача");
-        return new String[] { title, text.isEmpty() ? line : line + ": " + text };
+        return null;
+    }
+
+    private static String cap(String s) {
+        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
     // ---------- Напоминания ----------
