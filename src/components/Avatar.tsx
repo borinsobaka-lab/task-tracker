@@ -1,3 +1,4 @@
+import assistantAvatar from '../assets/claude-avatar.jpg'
 import type { CSSProperties } from 'react'
 import type { CustomBoard, Member, Via } from '../types'
 import { initials } from '../utils'
@@ -68,7 +69,7 @@ export function AssistantAvatar({ onBehalfOf, size }: { onBehalfOf?: string; siz
       title={onBehalfOf ? `${ASSISTANT_NAME} — по поручению: ${onBehalfOf}` : ASSISTANT_NAME}
       aria-label={ASSISTANT_NAME}
     >
-      ✳
+      <img className="avatar-img" src={assistantAvatar} alt="" draggable={false} />
     </span>
   )
 }
