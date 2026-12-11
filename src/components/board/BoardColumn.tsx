@@ -22,6 +22,7 @@ export function BoardColumn({
   onOpenCard,
   index,
   total,
+  onOpenArchive,
 }: {
   column: Column
   /** Задачи этапа и зеркала задач других досок */
@@ -34,6 +35,7 @@ export function BoardColumn({
   /** Место этапа на доске — для пунктов «Сдвинуть влево/вправо» */
   index: number
   total: number
+  onOpenArchive?: () => void
 }) {
   const store = useBoard()
   const { seenAt } = useCommentsSeen()
@@ -95,7 +97,7 @@ export function BoardColumn({
         <span className="board-col-count" title="Карточек в колонке">
           {items.length}
         </span>
-        <ColumnMenu column={column} count={items.length} index={index} total={total} onRename={startEdit} />
+        <ColumnMenu column={column} count={items.length} index={index} total={total} onRename={startEdit} onOpenArchive={onOpenArchive} />
       </div>
 
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>

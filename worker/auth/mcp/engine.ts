@@ -148,7 +148,7 @@ export class HeadlessEngine {
     return {
       ctx,
       /** Живые карточки, видимые участнику (как store.liveCards в приложении) */
-      liveCards: () => Object.values(ctx.data.cards).filter((c) => !c.deleted && ctx.cardVisible(c)),
+      liveCards: () => Object.values(ctx.data.cards).filter((c) => !c.deleted && !c.archivedAt && ctx.cardVisible(c)),
       ...membersActions(ctx),
       ...boardsActions(ctx),
       ...columnsActions(ctx),

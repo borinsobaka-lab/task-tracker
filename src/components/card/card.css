@@ -1742,3 +1742,66 @@
   padding: 12px;
   font-size: 13px;
 }
+
+/* ---------- Подзадачи: срок и ответственный у пункта чек-листа ---------- */
+.cm-check-due,
+.cm-check-who {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  min-width: 26px;
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: none;
+  font: 600 12px/1 var(--font);
+  color: var(--text-faint);
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s, background 0.12s;
+}
+.cm-check-due:hover,
+.cm-check-who:hover {
+  background: var(--fill);
+  color: var(--text);
+}
+.cm-check-row:hover .cm-check-due,
+.cm-check-row:hover .cm-check-who,
+.cm-check-due:focus-visible,
+.cm-check-who:focus-visible,
+.cm-check-due[aria-expanded='true'],
+.cm-check-due.set,
+.cm-check-who.set {
+  opacity: 1;
+}
+.cm-check-due.set {
+  padding: 0 7px;
+  background: var(--fill);
+  color: var(--text-soft);
+}
+.cm-check-due.overdue {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.cm-check-row.done .cm-check-due.set {
+  opacity: 0.6;
+}
+.cm-check-pop {
+  width: 220px;
+  padding: 8px;
+}
+.cm-check-pop .input {
+  width: 100%;
+  margin-bottom: 4px;
+}
+/* На сенсорных экранах наведения нет — кнопки подзадачи видны всегда */
+@media (hover: none) {
+  .cm-check-due,
+  .cm-check-who,
+  .cm-check-del {
+    opacity: 1;
+  }
+}

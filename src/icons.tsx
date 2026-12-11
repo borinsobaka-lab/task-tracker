@@ -5,6 +5,10 @@
 import { memo } from 'react'
 import type { ComponentType } from 'react'
 import {
+  Archive,
+  ArchiveRestore,
+  Keyboard,
+  CalendarDays,
   GalleryHorizontalEnd,
   Video,
   Phone,
@@ -137,6 +141,10 @@ export const IcoChevronLeft = lucide(ChevronLeft)
 export const IcoChevronRight = lucide(ChevronRight)
 export const IcoOpen = lucide(ArrowUpRight)
 export const IcoTrash = lucide(Trash2)
+export const IcoArchive = lucide(Archive)
+export const IcoRestore = lucide(ArchiveRestore)
+export const IcoKeyboard = lucide(Keyboard)
+export const IcoCalendarDays = lucide(CalendarDays)
 export const IcoSort = lucide(ArrowUpDown)
 export const IcoSettings = lucide(Settings)
 export const IcoPaperclip = lucide(Paperclip)

@@ -49,6 +49,10 @@ export interface StoreCore {
   liveCards(): Card[]
   /** Все живые карточки без фильтра доступа — для системных вещей (публикация таймлайна) */
   allLiveCards(): Card[]
+  /** Задачи в архиве (видимые текущему участнику), свежие сверху */
+  archivedCards(): Card[]
+  /** Корзина: удалённые задачи, которые ещё можно восстановить; свежие сверху */
+  trashedCards(): Card[]
   identity: Member | null
   setIdentity(id: ID | null): void
   flush(): Promise<void>
@@ -58,7 +62,7 @@ export interface StoreCore {
 /** Участники */
 export interface MemberActions {
   addMember(name: string, color: string, email?: string): Member
-  updateMember(id: ID, patch: Partial<Pick<Member, 'name' | 'color' | 'sleepUntil' | 'avatar' | 'filters' | 'email' | 'starredBoards'>>): void
+  updateMember(id: ID, patch: Partial<Pick<Member, 'name' | 'color' | 'sleepUntil' | 'avatar' | 'filters' | 'email' | 'starredBoards' | 'digest'>>): void
   archiveMember(id: ID): void
 }
 
@@ -76,7 +80,7 @@ export interface BoardActions {
   toggleCardLabel(cardId: ID, labelId: ID): void
   /** Создать доску с этапами по умолчанию (создатель — текущий участник); возвращает её id */
   addBoard(init: { name: string; icon?: string; memberIds: ID[] }): ID
-  updateBoard(id: ID, patch: { name?: string; icon?: string | undefined; memberIds?: ID[]; automations?: AutomationRule[]; dueRules?: DueRule[]; labels?: BoardLabel[] }): void
+  updateBoard(id: ID, patch: { name?: string; icon?: string | undefined; memberIds?: ID[]; automations?: AutomationRule[]; dueRules?: DueRule[]; labels?: BoardLabel[]; autoArchiveDays?: number }): void
   /** Копия доски: этапы, фон, иконка и участники; название с припиской «копия»; без задач. Возвращает id */
   duplicateBoard(id: ID): ID | undefined
   /** Удалить доску вместе с её колонками и задачами */
@@ -111,14 +115,27 @@ export interface CardActions {
   /** Копия задачи рядом с исходной (без комментариев, вложений и истории). Возвращает id копии. */
   copyCard(id: ID): ID | undefined
   updateCard(id: ID, patch: Partial<Omit<Card, 'id' | 'createdAt' | 'updatedAt' | 'attachments'>>): void
+  /** Удалить в корзину: 30 дней задачу можно восстановить (пустой черновик — сразу насовсем) */
   deleteCard(id: ID): void
+  /** Вернуть задачу из корзины на её доску */
+  restoreCard(id: ID): void
+  /** Удалить из корзины насовсем; 'all' — очистить корзину (то, что видно участнику) */
+  purgeTrash(ids: ID[] | 'all'): void
+  /** Убрать задачу в архив (с доски и из календаря) / вернуть из архива */
+  archiveCard(id: ID): void
+  unarchiveCard(id: ID): void
+  /** Все выполненные задачи этапа — в архив; возвращает, сколько убрано */
+  archiveDoneInColumn(columnId: ID): number
+  /** Автоархив: выполненные задачи, пролежавшие в «Готово» дольше срока доски (вызывается при загрузке) */
+  autoArchive(): void
   moveCard(id: ID, toColumnId: ID, toIndex: number): void
   /** Перенести задачу на другую доску: в этап с тем же названием, иначе в первый */
   moveCardToBoard(id: ID, boardId: ID): void
   /** Отметить выполненной/невыполненной (колонка не меняется) */
   setCardDone(id: ID, done: boolean): void
   addChecklistItem(cardId: ID, text: string): void
-  updateChecklistItem(cardId: ID, itemId: ID, patch: Partial<ChecklistItem>): void
+  /** assigneeId / date: null — снять ответственного / срок подзадачи */
+  updateChecklistItem(cardId: ID, itemId: ID, patch: { text?: string; done?: boolean; assigneeId?: ID | null; date?: string | null }): void
   removeChecklistItem(cardId: ID, itemId: ID): void
   /** replyToId — ответ на комментарий: автору придёт уведомление */
   addComment(cardId: ID, html: string, replyToId?: ID): void

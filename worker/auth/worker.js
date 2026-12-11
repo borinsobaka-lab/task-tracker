@@ -7,6 +7,7 @@
 // 2. POST /auth/verify {link} или {reqId, code} — выдаёт сессию (подписанный
 //    токен на 90 дней).
 // 4. /push/* и cron каждую минуту — push-уведомления (см. push.js).
+//    В 9:00 — утренняя сводка участникам: push и письмо (см. digest.js).
 // 5. /cal/* — Google Календарь и Яндекс Календарь (см. calendar.js).
 // 6. /mcp — MCP-сервер для ИИ-ассистента (Claude), вход — OAuth (/oauth/*,
 //    /.well-known/*) с подтверждением кодом из письма. См. mcp/.
@@ -19,6 +20,7 @@
 // Хранилище KV (AUTH_KV): одноразовые коды входа и ключ подписи сессий.
 
 import { fetchBoard, pushKey, runScheduled, subscribe, unsubscribe } from './push.js'
+import { runDigest } from './digest.js'
 import { calendarRoutes, externalEvents, externalRespond, syncCalendars } from './calendar.js'
 import { handleMcp } from './mcp/server.ts'
 import { authenticate, corsHeaders as oauthCors, metadata, oauthRoutes } from './mcp/oauth.ts'
@@ -75,6 +77,8 @@ export default {
         let data = null
         try {
           data = await runScheduled(env)
+          // Утренняя сводка (9:00): сбой в ней не должен мешать остальному
+          await runDigest(env, data, () => fetchBoard(env)).catch((e) => console.log('digest', String(e && e.message ? e.message : e)))
         } finally {
           await syncCalendars(env, data, () => fetchBoard(env))
         }

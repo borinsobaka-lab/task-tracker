@@ -180,7 +180,7 @@ function fullCard(st: Store, c: Card) {
   return {
     ...brief(st, c),
     description: c.description,
-    checklist: c.checklist.map((i) => ({ id: i.id, text: i.text, done: i.done })),
+    checklist: c.checklist.map((i) => ({ id: i.id, text: i.text, done: i.done, ...(i.assigneeId ? { assigneeId: i.assigneeId } : {}), ...(i.date ? { due: i.date } : {}) })),
     comments: (c.comments ?? [])
       .filter((x) => !x.deleted)
       .map((x) => ({
@@ -849,7 +849,7 @@ export const TOOLS: Tool[] = [
     title: 'Удалить задачу / событие',
     destructive: true,
     description:
-      'Удалить задачу, встречу или блок (событие календаря). scope=series — удалить всю серию повторений (регулярную задачу или повторяющуюся встречу целиком), иначе только это повторение.',
+      'Удалить задачу, встречу или блок (событие календаря). Удалённое попадает в корзину: 30 дней его можно восстановить в приложении (на доске — «Архив и корзина»). scope=series — удалить всю серию повторений (регулярную задачу или повторяющуюся встречу целиком), иначе только это повторение.',
     inputSchema: {
       type: 'object',
       properties: { id: S.str('id задачи'), scope: { type: 'string', enum: ['this', 'series'], description: 'По умолчанию this' } },
@@ -885,7 +885,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'update_checklist',
     title: 'Чек-лист задачи',
-    description: 'Правка чек-листа: добавить пункты, отметить/снять, переименовать, удалить. id пунктов — из get_task.',
+    description: 'Правка чек-листа: добавить пункты, отметить/снять, переименовать, удалить. Пункт можно сделать подзадачей (assign): назначить ответственного и срок — он появится в календаре и в утренней сводке. id пунктов — из get_task.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -895,6 +895,11 @@ export const TOOLS: Tool[] = [
         uncheck: S.strs('id пунктов — снять отметку'),
         rename: { type: 'array', items: { type: 'object', properties: { itemId: { type: 'string' }, text: { type: 'string' } }, required: ['itemId', 'text'] } },
         remove: S.strs('id пунктов — удалить'),
+        assign: {
+          type: 'array',
+          description: 'Подзадачи: ответственный (id участника) и срок YYYY-MM-DD пункта; пустая строка — снять',
+          items: { type: 'object', properties: { itemId: { type: 'string' }, assigneeId: { type: 'string' }, due: { type: 'string' } }, required: ['itemId'] },
+        },
       },
       required: ['taskId'],
     },
@@ -910,8 +915,16 @@ export const TOOLS: Tool[] = [
         for (const id of a.check ?? []) st().updateChecklistItem(card.id, has(id).id, { done: true })
         for (const id of a.uncheck ?? []) st().updateChecklistItem(card.id, has(id).id, { done: false })
         for (const r of a.rename ?? []) st().updateChecklistItem(card.id, has(r.itemId).id, { text: String(r.text).trim() })
+        for (const r of a.assign ?? []) {
+          if (r.due && !/^\d{4}-\d{2}-\d{2}$/.test(r.due)) throw new ToolError('Срок пункта — в формате YYYY-MM-DD')
+          if (r.assigneeId && !st().ctx.activeMembers.some((m) => m.id === r.assigneeId)) throw new ToolError(`Участник ${r.assigneeId} не найден`)
+          st().updateChecklistItem(card.id, has(r.itemId).id, {
+            ...(r.assigneeId !== undefined ? { assigneeId: r.assigneeId || null } : {}),
+            ...(r.due !== undefined ? { date: r.due || null } : {}),
+          })
+        }
         for (const id of a.remove ?? []) st().removeChecklistItem(card.id, has(id).id)
-        return { checklist: findCard(st(), card.id).checklist.map((i) => ({ id: i.id, text: i.text, done: i.done })) }
+        return { checklist: findCard(st(), card.id).checklist.map((i) => ({ id: i.id, text: i.text, done: i.done, ...(i.assigneeId ? { assigneeId: i.assigneeId } : {}), ...(i.date ? { due: i.date } : {}) })) }
       })
     },
   },

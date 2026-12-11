@@ -337,7 +337,7 @@ test('десктоп: кнопка «Создать» в шапке открыв
   await createIdentity(page)
   const fab = page.locator('.app-header .fab')
   await expect(fab).toBeVisible()
-  await expect(fab).toHaveText('Создать')
+  await expect(fab).toContainText('Создать')
   await expect(fab).toHaveAttribute('aria-label', 'Создать задачу')
   await fab.click()
   // Открылась модалка создания задачи
@@ -2341,4 +2341,135 @@ test('телефон: шапки и панели разделов помещаю
   await page.getByRole('button', { name: 'Фильтр по ответственным' }).locator('visible=true').click()
   await page.getByRole('menuitemcheckbox', { name: 'Аня' }).click()
   await expect(page.locator('.board-filters-count:visible')).toHaveText('1')
+})
+
+// ---------- Поиск, корзина, архив, подзадачи, месяц, горячие клавиши ----------
+
+async function addCard(page: import('@playwright/test').Page, title: string) {
+  await page.getByText('Добавить карточку').first().click()
+  await page.locator('textarea').first().fill(title)
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.board-card', { hasText: title })).toBeVisible()
+}
+
+const isoToday = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+test('поиск: «/» ставит курсор, находит по пункту чек-листа, Enter открывает задачу', async ({ page }) => {
+  await createIdentity(page)
+  await addCard(page, 'Квартальный отчёт')
+  await page.getByText('Квартальный отчёт').click()
+  const addItem = page.getByPlaceholder(/пункт/i)
+  await addItem.fill('Сверить цифры с бухгалтерией')
+  await addItem.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.cm')).toHaveCount(0)
+
+  await page.keyboard.press('/')
+  await expect(page.locator('.header-search-input')).toBeFocused()
+  await page.keyboard.type('бухгалтер')
+  const hit = page.locator('.search-result', { hasText: 'Квартальный отчёт' })
+  await expect(hit).toBeVisible()
+  await expect(hit.locator('.search-result-snippet')).toContainText('Чек-лист')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.cm .cm-check-text').first()).toHaveValue('Сверить цифры с бухгалтерией')
+})
+
+test('корзина: удалённую задачу можно восстановить', async ({ page }) => {
+  await createIdentity(page)
+  await addCard(page, 'Удалю и верну')
+  await page.getByText('Удалю и верну').click()
+  await page.getByRole('button', { name: 'Действия с задачей' }).click()
+  await page.getByRole('menuitem', { name: /Удалить/ }).click()
+  await confirmIn(page, 'Удалить')
+  await expect(page.locator('.board-card', { hasText: 'Удалю и верну' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: /Архив и корзина/ }).click()
+  await page.getByRole('tab', { name: /Корзина/ }).click()
+  await expect(page.locator('.archive-row', { hasText: 'Удалю и верну' })).toBeVisible()
+  await page.getByRole('button', { name: 'Восстановить' }).click()
+  await expect(page.locator('.archive-row')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.board-card', { hasText: 'Удалю и верну' })).toBeVisible()
+  // После перезагрузки задача на месте (данные сохранены)
+  await page.reload()
+  await expect(page.locator('.board-card', { hasText: 'Удалю и верну' })).toBeVisible()
+})
+
+test('архив: задача уходит с доски, находится поиском и возвращается', async ({ page }) => {
+  await createIdentity(page)
+  await addCard(page, 'Старая задача')
+  await page.locator('.board-card', { hasText: 'Старая задача' }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'В архив' }).click()
+  await expect(page.locator('.board-card', { hasText: 'Старая задача' })).toHaveCount(0)
+
+  // Поиск находит архивную задачу с пометкой
+  await page.locator('.header-search-input').fill('Старая')
+  await expect(page.locator('.search-result', { hasText: 'Старая задача' }).locator('.search-result-archived')).toBeVisible()
+  await page.locator('.search-result', { hasText: 'Старая задача' }).click()
+  await expect(page.locator('.cm-archived')).toBeVisible()
+  await page.locator('.cm-archived').getByRole('button', { name: 'Вернуть' }).click()
+  await expect(page.locator('.cm-archived')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.board-card', { hasText: 'Старая задача' })).toBeVisible()
+})
+
+test('подзадача со сроком видна в календаре; месячный вид', async ({ page }) => {
+  await createIdentity(page)
+  await addCard(page, 'Большая задача')
+  await page.getByText('Большая задача').click()
+  const addItem = page.getByPlaceholder(/пункт/i)
+  await addItem.fill('Маленький шаг')
+  await addItem.press('Enter')
+  await page.locator('.cm-check-row').first().hover()
+  await page.locator('.cm-check-due').first().click()
+  await page.locator('.cm-check-pop input[type="date"]').fill(isoToday())
+  await expect(page.locator('.cm-check-due.set')).toBeVisible()
+  await page.locator('.cm-check-who').first().click()
+  await page.getByRole('menuitemradio', { name: 'Борис' }).click()
+  await expect(page.locator('.cm-check-who.set')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.cm')).toHaveCount(0)
+
+  // Клавиша «2» — календарь, «W» — неделя: подзадача в зоне «весь день»
+  await page.keyboard.press('2')
+  await page.keyboard.press('w')
+  await expect(page.locator('.cal-allday [data-testid="cal-subtask"]', { hasText: 'Маленький шаг' })).toBeVisible()
+  // «M» — месяц
+  await page.keyboard.press('m')
+  await expect(page.locator('.cal-month-day.today [data-testid="cal-subtask"]', { hasText: 'Маленький шаг' })).toBeVisible()
+  await expect(page.getByLabel('Как показывать календарь')).toHaveValue('30')
+  // Галочка на подзадаче отмечает пункт чек-листа
+  await page.locator('.cal-month-day.today .cal-subtask-check').click()
+  await expect(page.locator('.cal-month-day.today [data-testid="cal-subtask"].done')).toBeVisible()
+  // Клик по пустому месту дня — новая задача на этот день
+  await page.locator('.cal-month-day.today .cal-month-items').click({ position: { x: 20, y: 70 } })
+  await expect(page.locator('.cm')).toBeVisible()
+})
+
+test('горячие клавиши: «?» открывает список, «N» создаёт задачу, в поле ввода не срабатывают', async ({ page }) => {
+  await createIdentity(page)
+  await expect(page.getByText('Нужно сделать')).toBeVisible()
+  await page.keyboard.press('Shift+Slash')
+  const dlg = page.getByRole('dialog', { name: 'Горячие клавиши' })
+  await expect(dlg).toBeVisible()
+  await expect(dlg.getByText('Поиск задач и заметок')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dlg).toHaveCount(0)
+
+  // Кнопка в шапке открывает тот же список
+  await page.getByRole('button', { name: /Горячие клавиши/ }).click()
+  await expect(dlg).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dlg).toHaveCount(0)
+
+  await page.keyboard.press('n')
+  await expect(page.locator('.cm')).toBeVisible()
+  // В поле названия буквы — это текст, а не команды
+  await page.keyboard.type('n2b')
+  await expect(page.locator('.cm')).toHaveCount(1)
+  await expect(page.getByRole('dialog', { name: 'Горячие клавиши' })).toHaveCount(0)
 })
