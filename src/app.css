@@ -765,15 +765,15 @@
   --hdr-soft: var(--text-soft);
   --hdr-faint: var(--text-faint);
   --hdr-fill: var(--fill);
-  --hdr-fill-hover: rgba(9, 30, 66, 0.1);
+  --hdr-fill-hover: rgba(0, 0, 0, 0.1);
   --hdr-active: var(--fill-strong);
-  border-bottom-color: rgba(9, 30, 66, 0.1);
+  border-bottom-color: rgba(0, 0, 0, 0.1);
 }
 .app-shell.bg-light .app-header .header-search-input::-webkit-search-cancel-button {
   filter: none;
 }
 .app-shell.bg-light .header-search-input {
-  border-color: rgba(9, 30, 66, 0.15);
+  border-color: rgba(0, 0, 0, 0.15);
 }
 .app-shell.bg-light .subheader.subheader-board {
   background: rgba(255, 255, 255, 0.35);
@@ -788,9 +788,9 @@
 .app-shell.bg-light .subheader-board .subheader-controls .btn:hover,
 .app-shell.bg-light .subheader-board .subheader-controls .icon-btn:hover,
 .app-shell.bg-light .subheader-board .subheader-right .board-filters-btn:not(.active):hover {
-  background: rgba(9, 30, 66, 0.16);
+  background: rgba(0, 0, 0, 0.16);
 }
 .app-shell.bg-light .subheader-board .board-pick-ph {
-  background: rgba(9, 30, 66, 0.1);
+  background: rgba(0, 0, 0, 0.1);
   color: var(--text);
 }

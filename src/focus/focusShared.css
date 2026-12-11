@@ -110,7 +110,7 @@
     padding: 0 14px;
     border-radius: var(--radius-pill);
     font-size: var(--fs-lg);
-    box-shadow: 0 4px 14px rgba(9, 30, 66, 0.3);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
   }
   .header-focus.in-view {
     display: none;

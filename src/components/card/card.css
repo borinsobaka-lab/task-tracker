@@ -304,7 +304,7 @@
   transition: background 0.12s, box-shadow 0.12s;
 }
 .cm-title:hover {
-  background: rgba(30, 33, 48, 0.04);
+  background: rgba(0, 0, 0, 0.04);
 }
 .cm-title:focus {
   background: var(--field-bg);
@@ -536,7 +536,7 @@
   transition: background 0.12s, box-shadow 0.12s;
 }
 .cm-check-row:hover .cm-check-text {
-  background: rgba(30, 33, 48, 0.04);
+  background: rgba(0, 0, 0, 0.04);
 }
 /* В фокусе пункт чек-листа выглядит как обычное поле ввода (--field-*) */
 .cm-check-text:focus {
@@ -682,8 +682,9 @@
   width: 400px;
   flex-shrink: 0;
   border-left: 1px solid var(--border);
-  /* Как в Trello: панель комментариев и активности — серая */
-  background: var(--surface-2);
+  /* Панель комментариев и активности — чуть серее окна (#fafafa, как фон
+     страницы у Lovable), отделена тонкой линией */
+  background: var(--bg);
   overflow-y: auto;
   padding: 16px 20px 20px;
   display: flex;
@@ -1010,7 +1011,7 @@
     border-top: 1px solid var(--border);
     /* Серый фон — как у панели комментариев на десктопе: блок визуально
        отделяется от контента задачи, а не сливается с ним. */
-    background: var(--surface-2);
+    background: var(--bg);
   }
 }
 
