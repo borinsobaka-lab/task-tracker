@@ -40,9 +40,17 @@ input,
 select {
   font-weight: 500;
 }
-input::placeholder,
-textarea::placeholder {
-  font-weight: 400;
+/* ПОДСКАЗКА В ПУСТОМ ПОЛЕ — один вид везде: обычные поля, описание и
+   комментарий (редактор), заметки, поиски. Размер — как у текста самого поля.
+   Для «поля-кнопки» (нажал — открылся редактор) — класс .placeholder.
+   :where() — нулевая специфичность: поле на тёмном фоне (поиск в шапке)
+   задаёт свой цвет. opacity: 1 — Firefox иначе бледнит подсказку. */
+:where(input, textarea)::placeholder,
+:where(.rte-content p.is-editor-empty:first-child)::before,
+:where(.placeholder) {
+  color: var(--field-placeholder);
+  font-weight: var(--field-placeholder-weight);
+  opacity: 1;
 }
 
 /* Иконки — ровное выравнивание по строке */
