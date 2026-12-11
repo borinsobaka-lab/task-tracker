@@ -15,7 +15,8 @@ import android.widget.RemoteViews;
 import java.util.Calendar;
 
 /**
- * Виджет-таймлайн на рабочем столе: задачи из публичного timeline.json — только
+ * Виджет-таймлайн на рабочем столе: задачи от воркера входа (только с досок
+ * вошедшего участника) — только
  * те, что назначены на участника, выбранного в приложении («Кто вы?»).
  */
 public class TimelineWidgetProvider extends AppWidgetProvider {

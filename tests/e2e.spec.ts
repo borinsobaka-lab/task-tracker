@@ -486,6 +486,26 @@ test('календарь: панель «Без даты» скрывает го
   await expect(sidebar.locator('.cal-side-status', { hasText: 'Нужно сделать' })).toBeVisible()
 })
 
+test('страница таймлайна: без входа просит войти, после входа — задачи от воркера по сессии', async ({ page, context }) => {
+  const pub = await context.newPage()
+  let auth = ''
+  await pub.route('https://auth.example/timeline', (route) => {
+    auth = route.request().headers()['authorization'] ?? ''
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [{ id: 'x', title: 'Задача моей доски', date: '2026-01-01', members: [] }], boards: {} }) })
+  })
+  // Нет входа — задач нет, только просьба войти
+  await pub.goto('?demo=1#timeline')
+  await expect(pub.locator('.public-tl')).toContainText('только после входа')
+  // Есть сессия — запрос к воркеру с ключом сессии
+  await page.evaluate(() => {
+    localStorage.setItem('tt.authApi', 'https://auth.example')
+    localStorage.setItem('tt.session', JSON.stringify({ token: 'sess.sig', memberId: 'm1' }))
+  })
+  await pub.reload()
+  await expect(pub.locator('.tl-card', { hasText: 'Задача моей доски' })).toBeVisible()
+  expect(auth).toBe('Bearer sess.sig')
+})
+
 test('живая публичная ссылка на таймлайн — внешняя страница только для просмотра', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await createIdentity(page)
@@ -496,11 +516,15 @@ test('живая публичная ссылка на таймлайн — вн�
   const url = await page.evaluate(() => navigator.clipboard.readText())
   expect(url).toMatch(/#timeline$/)
 
-  // Живая страница читает публичный timeline.json (мокаем сеть) и рендерит только просмотр
+  // Живая страница берёт задачи у воркера по сессии (мокаем сеть) и рендерит только просмотр
   const today = new Date()
   const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  await page.evaluate(() => {
+    localStorage.setItem('tt.authApi', 'https://auth.example')
+    localStorage.setItem('tt.session', JSON.stringify({ token: 'sess.sig', memberId: 'm1' }))
+  })
   const pub = await context.newPage()
-  await pub.route('**/raw.githubusercontent.com/**', (route) =>
+  await pub.route('https://auth.example/timeline', (route) =>
     route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({

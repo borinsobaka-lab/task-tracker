@@ -26,6 +26,8 @@ final class SyncSource {
     final String repo;
     final String branch;
     final String token;
+    /** Таймлайн виджета у воркера (GET /timeline) — задачи только с досок вошедшего */
+    final String timelineUrl;
 
     private SyncSource(JSONObject o) {
         apiBase = o.optString("apiBase", "https://api.github.com");
@@ -33,6 +35,10 @@ final class SyncSource {
         repo = o.optString("repo");
         branch = o.optString("branch");
         token = o.optString("token");
+        String t = o.optString("timelineUrl", "");
+        // Старое приложение не присылало адрес: при входе по почте он рядом с прокси (…/gh)
+        if (t.isEmpty() && apiBase.matches(".*/gh/?$")) t = apiBase.replaceAll("/gh/?$", "") + "/timeline";
+        timelineUrl = t;
     }
 
     static SharedPreferences prefs(Context ctx) {
