@@ -10,7 +10,7 @@ import { eventLine } from '../../notifications'
 import { boardAccentOf } from '../../boardBackgrounds'
 import { fmtDayMonth, parseDateKey, toDateKey } from '../../utils'
 import { IcoBell, IcoCheckCircle, IcoChevronDown, IcoClock } from '../../icons'
-import { Avatar } from '../Avatar'
+import { AssistantAvatar, Avatar, actorName } from '../Avatar'
 import { IconButton, Popover, Switch, useAnchoredPopover } from '../../ui'
 import { fmtEventTime } from './format'
 import './notifications.css'
@@ -150,7 +150,7 @@ function NotificationGroup({ g, onOpen, onMarkRead }: { g: Group; onOpen: () => 
             </button>
           )}
           {events.map((n, i) => (
-            <EventRow key={n.id} n={n} meeting={meeting} sameActorAsPrev={i > 0 && events[i - 1].actorId === n.actorId} />
+            <EventRow key={n.id} n={n} meeting={meeting} sameActorAsPrev={i > 0 && events[i - 1].actorId === n.actorId && events[i - 1].via === n.via} />
           ))}
         </div>
       </div>
@@ -170,9 +170,11 @@ function EventRow({ n, meeting, sameActorAsPrev }: { n: AppNotification; meeting
   const unread = !store.isRead(n)
   return (
     <div className={'notif-event' + (unread ? ' unread' : '') + (sameActorAsPrev ? ' cont' : '')}>
-      <span className="notif-event-avatar">{actor && !sameActorAsPrev ? <Avatar member={actor} size="sm" /> : null}</span>
+      <span className="notif-event-avatar">
+        {sameActorAsPrev ? null : n.via ? <AssistantAvatar onBehalfOf={actor?.name} size="sm" /> : actor ? <Avatar member={actor} size="sm" /> : null}
+      </span>
       <span className="notif-event-body">
-        {actor && !sameActorAsPrev && <span className="notif-event-actor">{actor.name}</span>}
+        {!sameActorAsPrev && (actor || n.via) && <span className="notif-event-actor">{actorName(n.via, actor)}</span>}
         <span className="notif-event-line">
           {line} <span className="notif-event-time">{fmtEventTime(n.updatedAt)}</span>
         </span>

@@ -1794,6 +1794,25 @@ test('метки, история и ответ на комментарий в о
   expect((notif as { recipientIds: string[] }).recipientIds).toEqual(['anya'])
 })
 
+test('действия ИИ-ассистента в истории и комментариях — от имени Claude', async ({ page }) => {
+  await seedBoards(page, ['Альфа'], [['c0', 'Задача ассистента', 0, 'boris']])
+  await page.waitForTimeout(1500)
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('tt.local.data')!)
+    const ts = new Date().toISOString()
+    const me = d.members[0].id
+    d.cards.c0.history = [{ id: 'h1', kind: 'done', actorId: me, via: 'claude', at: ts }]
+    d.cards.c0.comments = [{ id: 'k1', authorId: me, authorName: d.members[0].name, via: 'claude', md: 'Сделал ассистент', createdAt: ts, updatedAt: ts }]
+    localStorage.setItem('tt.local.data', JSON.stringify(d))
+    localStorage.setItem('tt.local.rev', String(Number(localStorage.getItem('tt.local.rev') ?? '1') + 1))
+  })
+  await page.reload()
+  await page.locator('.board-card', { hasText: 'Задача ассистента' }).click()
+  await expect(page.locator('.card-event', { hasText: 'отметил(а) эту карточку как выполненную' }).locator('b')).toHaveText('Claude')
+  await expect(page.locator('.comment', { hasText: 'Сделал ассистент' }).locator('.comment-author')).toHaveText('Claude')
+  if (process.env.SHOT) await page.getByRole('dialog').screenshot({ path: process.env.SHOT })
+})
+
 test('быстрое меню карточки по правому клику', async ({ page }) => {
   await seedBoards(page, ['Альфа'], [['c0', 'Быстрая', 0, 'boris']])
   const card = page.locator('.board-card', { hasText: 'Быстрая' })

@@ -13,7 +13,7 @@ import { isPushActive } from '../../pushClient'
 import { nativeCanNotify, nativeNotify, nativeSeenUntil } from '../../nativeBridge'
 import { IcoBell } from '../../icons'
 import { CloseButton, useGhostExit } from '../../ui'
-import { Avatar } from '../Avatar'
+import { AssistantAvatar, Avatar } from '../Avatar'
 import { notificationMessage } from './format'
 import './notifications.css'
 
@@ -93,7 +93,7 @@ export function NotificationWatcher({ onOpenCard }: { onOpenCard: (id: ID) => vo
                 onOpenCard(n.cardId)
               }}
             >
-              <span className="notif-row-avatar">{actor ? <Avatar member={actor} size="sm" /> : <span className="notif-row-sys"><IcoBell size={16} /></span>}</span>
+              <span className="notif-row-avatar">{n.via ? <AssistantAvatar onBehalfOf={actor?.name} size="sm" /> : actor ? <Avatar member={actor} size="sm" /> : <span className="notif-row-sys"><IcoBell size={16} /></span>}</span>
               <span className="notif-row-body">
                 <span className="notif-row-card">{title}</span>
                 <span className="notif-row-line">{body}</span>

@@ -8,7 +8,7 @@
 // Автору изменения уведомление не приходит. Частые правки одного поля одним
 // человеком (описание, название, срок) склеиваются в одно уведомление.
 
-import type { AppNotification, BoardData, Card, Comment, ID, NotifKind } from './types'
+import type { AppNotification, BoardData, Card, Comment, ID, NotifKind, Via } from './types'
 import { fmtDayMonth, parseDateKey, uid } from './utils'
 import { mdToPlain, mentionIdsIn } from './markdownText'
 
@@ -33,12 +33,12 @@ function dateLabel(c: Card): string {
 
 const liveComments = (c: Card | undefined): Comment[] => (c?.comments ?? []).filter((x) => !x.deleted)
 
-export function recordNotifications(prev: BoardData, next: BoardData, draft: BoardData, actorId: ID | null, ts: string): void {
+export function recordNotifications(prev: BoardData, next: BoardData, draft: BoardData, actorId: ID | null, ts: string, via?: Via): void {
   if (!actorId) return
   const events: Omit<AppNotification, 'id' | 'createdAt' | 'updatedAt'>[] = []
   const add = (card: Card, kind: NotifKind, recipients: Iterable<ID>, text?: string) => {
     const ids = [...new Set(recipients)].filter((id) => id !== actorId)
-    if (ids.length) events.push({ cardId: card.id, kind, actorId, recipientIds: ids, cardTitle: card.title.trim(), ...(text ? { text } : {}) })
+    if (ids.length) events.push({ cardId: card.id, kind, actorId, recipientIds: ids, cardTitle: card.title.trim(), ...(via ? { via } : {}), ...(text ? { text } : {}) })
   }
 
   for (const [id, n] of Object.entries(next.cards)) {
@@ -86,7 +86,7 @@ export function recordNotifications(prev: BoardData, next: BoardData, draft: Boa
     // Частые правки одного поля одним человеком — обновляем недавнее уведомление
     if (COALESCED.includes(e.kind)) {
       const recent = Object.values(list).find(
-        (x) => x.cardId === e.cardId && x.kind === e.kind && x.actorId === e.actorId && !x.readBy?.length && now - Date.parse(x.createdAt) < COALESCE_MS,
+        (x) => x.cardId === e.cardId && x.kind === e.kind && x.actorId === e.actorId && x.via === e.via && !x.readBy?.length && now - Date.parse(x.createdAt) < COALESCE_MS,
       )
       if (recent) {
         recent.recipientIds = [...new Set([...recent.recipientIds, ...e.recipientIds])]

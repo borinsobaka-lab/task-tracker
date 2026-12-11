@@ -13,7 +13,7 @@ import { useBoard } from '../store'
 import type { Card, CardEvent, Comment, ID, Member } from '../types'
 import { fmtDateTime, initials } from '../utils'
 import { renderMarkdown } from '../markdownRender'
-import { Avatar } from './Avatar'
+import { AssistantAvatar, Avatar, actorName } from './Avatar'
 import { IcoComment, IcoReply } from '../icons'
 import { EditorToolbar, richTextExtensions } from './RichTextEditor'
 import { liveComments, useCommentsSeen } from './commentsSeen'
@@ -159,11 +159,11 @@ function EventItem({ event, card, members }: { event: CardEvent; card: Card; mem
   return (
     <div className="card-event">
       <div className="card-event-avatar">
-        <PersonAvatar member={actor} name={actor?.name ?? '?'} size="sm" />
+        {event.via ? <AssistantAvatar onBehalfOf={actor?.name} size="sm" /> : <PersonAvatar member={actor} name={actor?.name ?? '?'} size="sm" />}
       </div>
       <div className="card-event-body">
         <div className="card-event-text">
-          <b>{actor?.name ?? 'Кто-то'}</b> {eventText(event, card, who?.name)}
+          <b title={event.via && actor ? `по поручению: ${actor.name}` : undefined}>{actorName(event.via, actor, 'Кто-то')}</b> {eventText(event, card, who?.name)}
         </div>
         <time className="card-event-time" dateTime={event.at} title={fmtDateTime(new Date(event.at))}>
           {relTime(event.at)}
@@ -299,11 +299,13 @@ function CommentItem({
   return (
     <div className="comment">
       <div className="comment-avatar">
-        <PersonAvatar member={author} name={comment.authorName} />
+        {comment.via ? <AssistantAvatar onBehalfOf={author?.name ?? comment.authorName} /> : <PersonAvatar member={author} name={comment.authorName} />}
       </div>
       <div className="comment-body">
         <div className="comment-head">
-          <span className="comment-author">{author?.name ?? comment.authorName}</span>
+          <span className="comment-author" title={comment.via ? `по поручению: ${author?.name ?? comment.authorName}` : undefined}>
+            {actorName(comment.via, author, comment.authorName)}
+          </span>
           <time className="comment-time" dateTime={comment.createdAt} title={fmtDateTime(new Date(comment.createdAt))}>
             {relTime(comment.createdAt)}
             {comment.editedAt ? ' (изменён)' : ''}

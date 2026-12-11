@@ -183,7 +183,8 @@ function messageOf(n, data) {
   const actor = (data.members || []).find((m) => m.id === n.actorId)
   const verbs = VERB[n.kind] || ['изменил(а) задачу']
   const what = (meeting && verbs[1]) || verbs[0]
-  const line = actor ? `${actor.name} ${what}` : what
+  const who = n.via ? 'Claude' : actor?.name
+  const line = who ? `${who} ${what}` : what
   return {
     title: (card?.title || n.cardTitle || 'Задача').trim(),
     body: n.text ? `${line}: ${n.text}` : line,
