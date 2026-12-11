@@ -233,7 +233,7 @@ public class ClaudeTasksWidgetProvider extends AppWidgetProvider {
         if (Build.VERSION.SDK_INT >= 31) {
             rv.setColorStateList(barId, "setProgressTintList", ColorStateList.valueOf(color));
         }
-        rv.setTextViewText(resetId, ClaudeUsage.resetText(w, now));
+        rv.setTextViewText(resetId, ClaudeUsage.resetBrief(w, now));
     }
 
     /** Неточный таймер раз в 5 минут, пока на экране есть хотя бы один виджет. */
