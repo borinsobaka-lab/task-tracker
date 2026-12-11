@@ -1,0 +1,23 @@
+name = "task-tracker-telegram-bot"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Часовой пояс владельца (Тбилиси, UTC+4) — для «сегодня/завтра» и дат пересланных сообщений
+USER_TZ_OFFSET_MIN = "240"
+
+# По одному объекту на чат: пачка сообщений, таймер ответа и история диалога
+[[durable_objects.bindings]]
+name = "CHAT"
+class_name = "ChatSession"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatSession"]
+
+[observability]
+enabled = true
+
+# Секреты (wrangler secret put …): TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET,
+# ANTHROPIC_API_KEY, MCP_URL, MCP_TOKEN, ALLOWED_USER_ID

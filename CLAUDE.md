@@ -12,6 +12,8 @@
    `android/**`, `android.yml` (APK в релизе `android-latest`); если менялся
    `worker/auth/**`, `src/*.ts` или `src/store/**` — `auth-worker.yml` (воркер входа по почте
    и MCP-сервер для ИИ-ассистента на Cloudflare; MCP использует код хранилища приложения).
+   Если менялся `integrations/telegram-bot/**` — `telegram-bot.yml` (Telegram-бот; без его
+   секретов только тесты, развёртывание пропускается).
 4. Проверь, что на https://borinsobaka-lab.github.io/task-tracker/ новая версия,
    и коротко сообщи владельцу, что опубликовано.
 
