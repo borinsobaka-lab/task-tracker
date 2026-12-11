@@ -5,21 +5,24 @@ import { startTransition, useEffect, useRef, useState } from 'react'
 import { KeepAlive, useMaybeBoard, useSyncMeta } from '../store'
 import type { BoardStore } from '../store'
 import { getBoardSel, getNotifyOn, getSavedView, OWNER_PASSWORD, setBoardSel, setSavedView } from '../config'
-import { Header, BottomNav, viewLabel } from '../components/Header'
+import { Header, BottomNav, HotkeysModal, viewLabel } from '../components/Header'
+import { applyKbdHints, useHotkeys } from '../hotkeys'
 import { boardBackgroundOf } from '../boardBackgrounds'
 import { setFavicon } from './favicon'
 import { Confetti } from '../components/Confetti'
 import { TaskStartChime } from '../components/TaskStartChime'
 import { NotifyPrompt } from '../components/NotifyPrompt'
 import { NotificationWatcher } from '../components/notifications/NotificationWatcher'
+import { FocusRunner } from '../focus/FocusRunner'
 import { ensurePushSubscription } from '../pushClient'
 import { QuickAddSheet } from '../components/QuickAddSheet'
 import { IdentityScreen } from '../components/IdentityScreen'
 import { LazyBoundary as Lazy, ViewFallback } from '../components/LazyBoundary'
 import { BootScreen } from '../components/BootScreen'
-import { reportIdentityToNative } from '../nativeBridge'
+import { nativeStatusBar, reportIdentityToNative } from '../nativeBridge'
+import { headerTopColor } from './headerColor'
 import type { ViewKind, ViewProps } from '../viewProps'
-import { BoardSwitcher, BoardView, CalendarView, CardModal, NotesView, RecurringView, SettingsModal, prefetchChunks } from './lazyChunks'
+import { BoardSwitcher, BoardView, CalendarView, CardModal, FocusView, NotesView, RecurringView, SettingsModal, prefetchChunks } from './lazyChunks'
 import { boardForNewTask, resolveBoardSel } from './boardSelection'
 import { FullscreenError } from './FullscreenError'
 import { useCardDrafts } from './useCardDrafts'
@@ -42,6 +45,7 @@ function useShellEffects(store: BoardStore | null, view: ViewKind) {
     if (store?.fresh && !toppedUp.current) {
       toppedUp.current = true
       store.topUpMeetings()
+      store.autoArchive() // выполненные, залежавшиеся в «Готово», — в архив
     }
   }, [store])
 
@@ -92,6 +96,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   const [boardSel, changeBoardSel] = useSaved<string>(getBoardSel, setBoardSel)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [quickAddOpen, setQuickAddOpen] = useState(false)
+  const [hotkeysOpen, setHotkeysOpen] = useState(false)
   // Окно выбора доски: 'center' — повторным нажатием на «Доску», 'docked' — над панелью разделов
   const [switcherOpen, setSwitcherOpen] = useState<false | 'center' | 'docked'>(false)
   // «+» в разделе «Заметки» создаёт заметку (функцию кладёт NotesView)
@@ -131,15 +136,42 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   const openBoardId = store ? resolveBoardSel(store, boardSel) : ''
   const boardBg = boardBackgroundOf((k) => store?.boardBackground(k), openBoardId)
   useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', boardBg.solid)
+    // Строка состояния телефона — в цвет верха шапки (браузер — theme-color, APK — мост)
+    const bar = headerTopColor(boardBg)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bar)
+    nativeStatusBar(bar, !!boardBg.light)
     setFavicon(boardBg.solid, !!boardBg.light) // значок вкладки — цвета доски
-  }, [boardBg.solid, boardBg.light])
+  }, [boardBg])
   // Заголовок вкладки: «Название доски | Задачи» (в других разделах — название раздела)
   const boardName = store?.boards.find((b) => b.id === openBoardId)?.name
+  // (сам заголовок ставит FocusRunner: при идущем таймере впереди — оставшееся время)
+  const pageTitle = `${view === 'board' && boardName ? boardName : viewLabel(view)} | Задачи`
   useEffect(() => {
-    const head = view === 'board' && boardName ? boardName : viewLabel(view)
-    document.title = `${head} | Задачи`
-  }, [view, boardName])
+    if (!store?.identity) document.title = pageTitle
+  }, [pageTitle, store?.identity])
+
+  // «Начать фокус» из окна задачи или меню карточки — открыть раздел «Фокус»
+  const openFocus = useRef<() => void>(() => {})
+  useEffect(() => {
+    const open = () => openFocus.current()
+    window.addEventListener('tt:focus-open', open)
+    return () => window.removeEventListener('tt:focus-open', open)
+  }, [])
+
+  // Горячие клавиши (десктоп): работают после входа, когда не открыто окно и курсор не в поле
+  const keys = useRef<Record<string, () => void>>({})
+  useHotkeys(!!store?.identity, {
+    Slash: () => keys.current.search?.(),
+    KeyN: () => keys.current.create?.(),
+    Digit1: () => keys.current.view1?.(),
+    Digit2: () => keys.current.view2?.(),
+    Digit3: () => keys.current.view3?.(),
+    Digit4: () => keys.current.view4?.(),
+    Digit5: () => keys.current.view5?.(),
+    KeyB: () => setSwitcherOpen('center'),
+    'Shift+Slash': () => setHotkeysOpen(true),
+  })
+  useEffect(applyKbdHints, [])
 
   if (!store) {
     if (status !== 'error') return <BootScreen text="Загружаем задачи…" />
@@ -186,6 +218,26 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   // Черновик с пустым заголовком (курсор сразу в поле)
   const createDraft: ViewProps['onCreateDraft'] = (schedule) => void cards.createDraft(newTaskBoard, { schedule })
 
+  const openNote = (id: string) => {
+    setNoteRequest((r) => ({ id, seq: (r?.seq ?? 0) + 1 }))
+    startTransition(() => setView('notes'))
+  }
+  const onCreate = () => (view === 'notes' ? composeNoteRef.current?.() : createDraft())
+  openFocus.current = () => {
+    cards.closeCard()
+    startTransition(() => setView('focus'))
+  }
+  keys.current = {
+    // «/» — в поле поиска раздела (в «Заметках» у них свой поиск)
+    search: () => document.querySelector<HTMLInputElement>(view === 'notes' ? '.notes-search-input' : '.header-search-input')?.focus(),
+    create: onCreate,
+    view1: () => startTransition(() => setView('board')),
+    view2: () => startTransition(() => setView('calendar')),
+    view3: () => startTransition(() => setView('notes')),
+    view4: () => startTransition(() => setView('recurring')),
+    view5: () => startTransition(() => setView('focus')),
+  }
+
   const shared: ViewProps = {
     memberFilter: filters.memberFilter,
     onMemberFilterChange: filters.setMemberFilter,
@@ -197,7 +249,12 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   return (
     <div
       className={'app-shell' + (boardBg.light ? ' bg-light' : '')}
-      style={{ ['--board-bg' as string]: boardBg.css, ['--board-bg-solid' as string]: boardBg.solid }}
+      style={{
+        ['--board-bg-d' as string]: boardBg.css,
+        // Телефон: градиент сверху вниз — верх шапки одного цвета, без шва со строкой состояния
+        ['--board-bg-v' as string]: boardBg.css.replace('135deg', '180deg'),
+        ['--board-bg-solid' as string]: boardBg.solid,
+      }}
     >
       <Header
         view={view}
@@ -205,7 +262,9 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
         onSwitchBoard={() => setSwitcherOpen('docked')}
         onOpenSettings={openSettings}
         onOpenCard={cards.openCard}
-        onCreate={() => (view === 'notes' ? composeNoteRef.current?.() : createDraft())}
+        onOpenNote={openNote}
+        onOpenHotkeys={() => setHotkeysOpen(true)}
+        onCreate={onCreate}
         boardFilter={filters.boardFilter}
         onBoardFilterChange={filters.setBoardFilter}
       />
@@ -231,6 +290,11 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
               <RecurringView {...shared} />
             </KeepAlive>
           )}
+          {visited.has('focus') && (
+            <KeepAlive active={view === 'focus'}>
+              <FocusView onOpenCard={cards.openCard} inboxBoardId={newTaskBoard} />
+            </KeepAlive>
+          )}
         </Lazy>
       </main>
       <BottomNav
@@ -246,8 +310,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
             onOpenCard={cards.openCard}
             onOpenNote={(id) => {
               cards.closeCard()
-              setNoteRequest((r) => ({ id, seq: (r?.seq ?? 0) + 1 }))
-              startTransition(() => setView('notes'))
+              openNote(id)
             }}
           />
         )}
@@ -265,11 +328,13 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
         )}
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} onLogout={onLogout} />}
       </Lazy>
+      {hotkeysOpen && <HotkeysModal onClose={() => setHotkeysOpen(false)} />}
       {quickAddOpen && <QuickAddSheet boardId={newTaskBoard} onClose={() => setQuickAddOpen(false)} />}
       <Confetti />
       <TaskStartChime />
       <NotifyPrompt />
       <NotificationWatcher onOpenCard={cards.openCard} />
+      <FocusRunner baseTitle={pageTitle} />
     </div>
   )
 }

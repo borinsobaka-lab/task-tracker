@@ -8,6 +8,7 @@ import type { AutomationRule, CustomBoard, DueRule, ID } from '../types'
 import { AutomationEditor } from './AutomationEditor'
 import { BoardBackgroundGrid } from './BoardBackgroundPicker'
 import { imageFileToIcon } from '../utils'
+import { AUTO_ARCHIVE_DAYS } from '../merge'
 import { IcoCamera, IcoCheck, IcoChevronDown, IcoClose, IcoMirror, IcoNone, IcoPlus, IcoMenu, IcoX, IcoZap } from '../icons'
 import { Avatar, BoardAvatar, BoardInitial } from './Avatar'
 import { Button, IconButton, Modal, ModalActions, ModalHeader, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, alertDialog, confirmDialog } from '../ui'
@@ -87,6 +88,7 @@ export function BoardEditor({
   const [automations, setAutomations] = useState<AutomationRule[]>(board?.automations ?? [])
   const [dueRules, setDueRules] = useState<DueRule[]>(board?.dueRules ?? [])
   const [tab, setTab] = useState<'main' | 'auto'>('main')
+  const [archiveDays, setArchiveDays] = useState<number>(board?.autoArchiveDays ?? AUTO_ARCHIVE_DAYS)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const pickIcon = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -112,7 +114,7 @@ export function BoardEditor({
       // Соответствия без этапа ни на что не влияют — не храним их
       const rules = automations.map((r) => ({ ...r, stages: r.stages.filter((x) => x.from && x.to) }))
       const due = dueRules.map((r) => ({ ...r, fromColumnIds: r.fromColumnIds.filter(Boolean) })).filter((r) => r.to && r.fromColumnIds.length)
-      store.updateBoard(board.id, { name: nm, icon, memberIds: access, automations: rules, dueRules: due })
+      store.updateBoard(board.id, { name: nm, icon, memberIds: access, automations: rules, dueRules: due, autoArchiveDays: archiveDays })
     } else {
       onCreated(store.addBoard({ name: nm, icon, memberIds: access }))
     }
@@ -131,7 +133,7 @@ export function BoardEditor({
     const count = store.columnsOf(board.id).reduce((n, c) => n + store.cardsInColumn(c.id).length, 0)
     const ok = await confirmDialog({
       title: `Удалить доску «${board.name}»?`,
-      text: `Вместе с ней удалятся все её задачи (${count}). Это действие нельзя отменить.`,
+      text: `Вместе с ней удалятся все её задачи (${count}) — в корзину они не попадут. Это действие нельзя отменить.`,
       confirmLabel: 'Удалить доску',
       danger: true,
     })
@@ -243,6 +245,24 @@ export function BoardEditor({
             </label>
             <p className="muted board-editor-hint">Применяется сразу и одинаков у всех участников.</p>
             <BoardBackgroundGrid boardId={board.id} />
+          </>
+        )}
+
+        {board && (
+          <>
+            <label className="field-label" style={{ marginTop: 14 }} htmlFor="board-archive-days">
+              Архив выполненных
+            </label>
+            <div className="board-editor-archive">
+              <select id="board-archive-days" value={archiveDays} onChange={(e) => setArchiveDays(Number(e.target.value))}>
+                <option value={7}>Через 7 дней в «Готово»</option>
+                <option value={14}>Через 14 дней в «Готово»</option>
+                <option value={30}>Через 30 дней в «Готово»</option>
+                <option value={90}>Через 90 дней в «Готово»</option>
+                <option value={0}>Не убирать в архив</option>
+              </select>
+              <span className="muted board-editor-hint" style={{ margin: 0 }}>Архив — кнопка-коробка на панели доски.</span>
+            </div>
           </>
         )}
 

@@ -1,6 +1,6 @@
 // Доски: у каждой свои этапы (колонки) и задачи; доступ — создатель и отмеченные участники.
 
-import { defaultColumns } from '../merge'
+import { AUTO_ARCHIVE_DAYS, defaultColumns } from '../merge'
 import { nowISO, uid } from '../utils'
 import { boardBgKey, legacyBgKey } from '../boardBackgrounds'
 import { touch } from './helpers'
@@ -85,6 +85,10 @@ export function boardsActions(ctx: StoreCtx): BoardActions {
         if (patch.dueRules !== undefined) {
           if (patch.dueRules.length) b.dueRules = patch.dueRules
           else delete b.dueRules
+        }
+        if (patch.autoArchiveDays !== undefined) {
+          if (patch.autoArchiveDays === AUTO_ARCHIVE_DAYS) delete b.autoArchiveDays
+          else b.autoArchiveDays = Math.max(0, Math.round(patch.autoArchiveDays))
         }
         if (patch.memberIds !== undefined) {
           if (patch.memberIds.length) b.memberIds = [...patch.memberIds]

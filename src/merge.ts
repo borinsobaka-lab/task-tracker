@@ -9,6 +9,19 @@ import { mergeNotification, pruneNotifications } from './notifications'
 import { mergeHistory } from './cardHistory'
 
 const TOMBSTONE_TTL_MS = 45 * 24 * 60 * 60 * 1000
+/** Сколько удалённая задача лежит в корзине (потом от неё остаётся каркас-надгробие) */
+export const TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1000
+/** Через сколько дней выполненные задачи уходят в архив, если у доски не задано иное */
+export const AUTO_ARCHIVE_DAYS = 30
+/** Сколько хранится статистика фокуса */
+const FOCUS_TTL_MS = 366 * 24 * 60 * 60 * 1000
+
+/** Удалённая задача ещё лежит в корзине (её можно восстановить) */
+export function inTrash(card: Card, nowMs = Date.now()): boolean {
+  if (!card.deleted || !card.trashedAt) return false
+  const t = Date.parse(card.trashedAt)
+  return !Number.isNaN(t) && nowMs - t < TRASH_TTL_MS
+}
 
 function newer<T extends { updatedAt: string }>(a: T, b: T): T {
   return a.updatedAt >= b.updatedAt ? a : b
@@ -22,7 +35,10 @@ function newer<T extends { updatedAt: string }>(a: T, b: T): T {
  * изменения проигравшей стороны.
  */
 function mergeCard(a: Card, b: Card): Card {
-  const base = newer(a, b)
+  let base = newer(a, b)
+  // Два надгробия с одной отметкой времени: берём то, что с содержимым корзины
+  // (старая версия приложения могла урезать его до каркаса)
+  if (a.deleted && b.deleted && a.updatedAt === b.updatedAt && !a.trashedAt && b.trashedAt) base = b
   if (base.deleted) return base // надгробие — сливать нечего
   const other = base === a ? b : a
   return {
@@ -174,6 +190,7 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
   const bgs = mergeRecords(local.boardBackgrounds, remote.boardBackgrounds)
   const mirrors = mergeRecords(local.mirrors, remote.mirrors)
   const notifications = mergeRecords(local.notifications, remote.notifications, mergeNotification)
+  const focus = mergeRecords(local.focus, remote.focus)
 
   return normalizeBoard({
     schemaVersion: 1,
@@ -187,6 +204,7 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
     notes,
     ...(Object.keys(mirrors).length ? { mirrors } : {}),
     ...(Object.keys(notifications).length ? { notifications } : {}),
+    ...(Object.keys(focus).length ? { focus } : {}),
     updatedAt: local.updatedAt >= remote.updatedAt ? local.updatedAt : remote.updatedAt,
   })
 }
@@ -203,9 +221,10 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
 export function normalizeBoard(input: BoardData): BoardData {
   const data = ensureBoards(migrateToBoards(input))
   const liveColumns = data.columns.filter((c) => !c.deleted)
+  // Задача лежит на доске: живая и не в архиве (архивные в этапах не показываются)
   const isLiveCard = (id: ID) => {
     const c = data.cards[id]
-    return !!c && !c.deleted
+    return !!c && !c.deleted && !c.archivedAt
   }
 
   const colBoard = new Map(liveColumns.map((c) => [c.id, c.boardId]))
@@ -263,7 +282,7 @@ export function normalizeBoard(input: BoardData): BoardData {
   const placed = new Set(homeOf.keys())
   const liveColsAfter = columns.filter((c) => !c.deleted)
   for (const [id, card] of Object.entries(data.cards)) {
-    if (card.deleted || card.seriesId || placed.has(id)) continue
+    if (card.deleted || card.archivedAt || card.seriesId || placed.has(id)) continue
     const own = liveColsAfter.filter((c) => c.boardId === card.boardId)
     if (own.length === 0) continue
     const target = own.find((c) => c.id === card.columnId) ?? own.find((c) => c.id === `${card.boardId}~${card.columnId}`) ?? own[0]
@@ -343,6 +362,18 @@ export function normalizeBoard(input: BoardData): BoardData {
   const notifications = pruneNotifications(data.notifications)
   if (notifications && Object.keys(notifications).length) result.notifications = notifications
   else delete result.notifications
+  // Отрезки фокуса: старые надгробия и записи старше года — выкидываем
+  if (data.focus) {
+    const old = Date.now() - FOCUS_TTL_MS
+    const focus: BoardData['focus'] = {}
+    for (const [id, f] of Object.entries(data.focus)) {
+      const t = Date.parse(f.deleted ? f.updatedAt : f.end)
+      if (!Number.isNaN(t) && t < (f.deleted ? cutoff : old)) continue
+      focus[id] = f
+    }
+    if (Object.keys(focus).length) result.focus = focus
+    else delete result.focus
+  }
   // Журнал истории проекта убран из приложения — вычищаем его из старых данных,
   // чтобы не хранить и не тащить при загрузке.
   delete (result as { activity?: unknown }).activity
@@ -361,6 +392,7 @@ export function normalizeBoard(input: BoardData): BoardData {
  * загрузке и каждом сохранении доски — поэтому оставляем один каркас.
  */
 function slimTombstone(card: Card): Card {
+  if (inTrash(card)) return card // в корзине — содержимое нужно для восстановления
   const slim: Card = {
     id: card.id,
     title: '',

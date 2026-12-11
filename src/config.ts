@@ -106,10 +106,10 @@ export function setIdentityId(id: string | null): void {
   else localStorage.removeItem(LS.identity)
 }
 
-export type SavedView = 'board' | 'calendar' | 'recurring' | 'notes'
+export type SavedView = 'board' | 'calendar' | 'recurring' | 'notes' | 'focus'
 export function getSavedView(): SavedView {
   const v = localStorage.getItem(LS.view)
-  return v === 'calendar' || v === 'recurring' || v === 'notes' ? v : 'board'
+  return v === 'calendar' || v === 'recurring' || v === 'notes' || v === 'focus' ? v : 'board'
 }
 export function setSavedView(v: SavedView): void {
   localStorage.setItem(LS.view, v)
@@ -141,10 +141,13 @@ function pushRecentBoard(id: string): void {
   localStorage.setItem('tt.recentBoards', JSON.stringify([id, ...getRecentBoards().filter((x) => x !== id)].slice(0, 8)))
 }
 
-/** Сколько дней показывать в календаре: 1 / 3 / 7. По умолчанию — 3 на телефоне, 7 иначе. */
+/** Число дней, которым в настройке обозначен месячный вид */
+export const CAL_MONTH = 30
+
+/** Сколько дней показывать в календаре: 1 / 3 / 7 или месяц (CAL_MONTH). По умолчанию — 3 на телефоне, 7 иначе. */
 export function getCalDays(): number {
   const v = Number(localStorage.getItem('tt.calDays'))
-  if (v === 1 || v === 3 || v === 7) return v
+  if (v === 1 || v === 3 || v === 7 || v === CAL_MONTH) return v
   if (typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches) return 3
   return 7
 }

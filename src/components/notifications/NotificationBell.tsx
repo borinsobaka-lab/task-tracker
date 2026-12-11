@@ -86,6 +86,7 @@ export function NotificationBell({ onOpenCard }: { onOpenCard: (id: ID) => void 
               Отметить все как прочитанное
             </button>
           </div>
+          <DigestSettings />
           <div className="notif-list">
             {shown.length === 0 ? (
               <div className="notif-empty muted">
@@ -100,6 +101,31 @@ export function NotificationBell({ onOpenCard }: { onOpenCard: (id: ID) => void 
         </Popover>
       )}
     </span>
+  )
+}
+
+/** Утренняя сводка в 9:00: push (по умолчанию включён) и письмо (включает сам участник) */
+function DigestSettings() {
+  const store = useBoard()
+  const me = store.identity
+  if (!me) return null
+  const push = me.digest?.push !== false
+  const email = me.digest?.email === true
+  const set = (patch: { push?: boolean; email?: boolean }) => store.updateMember(me.id, { digest: { push, email, ...patch } })
+  return (
+    <div className="notif-digest" title="Раз в день в 9:00: что сегодня, что просрочено, встречи и подзадачи. Если на сегодня ничего нет — сводка не приходит.">
+      <span className="notif-digest-title">Утренняя сводка в 9:00</span>
+      <label>
+        <span>Push</span>
+        <Switch checked={push} onChange={(v) => set({ push: v })} label="Утренняя сводка: push-уведомление" />
+      </label>
+      {me.email && (
+        <label>
+          <span>Письмо</span>
+          <Switch checked={email} onChange={(v) => set({ email: v })} label="Утренняя сводка: письмо на почту" />
+        </label>
+      )}
+    </div>
   )
 }
 

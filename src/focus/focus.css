@@ -1,0 +1,824 @@
+/* Раздел «Фокус»: слева задачи, по центру таймер, справа статистика */
+
+.fx-root {
+  --fx: #e5484d;
+  --fx-soft: #ffe9e8;
+  --fx-strong: #c62a2f;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--text);
+}
+.fx-root.tone-break {
+  --fx: #1f845a;
+  --fx-soft: #dcfff1;
+  --fx-strong: #16663f;
+}
+.fx-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(360px, 560px) minmax(260px, 340px);
+  justify-content: center;
+  align-items: start;
+  gap: 16px;
+  padding: 16px;
+}
+.fx-side,
+.fx-center {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  min-width: 0;
+}
+.fx-h {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.fx-sub {
+  margin: 18px 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.fx-list > .fx-sub:first-child {
+  margin-top: 4px;
+}
+.fx-empty {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+
+/* ---------- Центр: таймер ---------- */
+.fx-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px 22px;
+}
+.fx-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+.fx-toolbar-end {
+  display: flex;
+  gap: 2px;
+}
+.fx-toolbar .icon-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.fx-modes {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-btn);
+  background: var(--fill);
+}
+.fx-mode {
+  border: none;
+  background: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.fx-mode.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.fx-mode:disabled:not(.active) {
+  opacity: 0.5;
+  cursor: default;
+}
+.fx-mode:focus-visible,
+.fx-preset:focus-visible,
+.fx-primary:focus-visible,
+.fx-row-main:focus-visible,
+.fx-row-play:focus-visible,
+.fx-task-title:focus-visible,
+.fx-log-title:focus-visible,
+.fx-distract-item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.fx-guide {
+  position: relative;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.fx-guide h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.fx-guide ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.fx-guide li + li {
+  margin-top: 4px;
+}
+.fx-guide p {
+  margin: 8px 0 0;
+  color: var(--text-soft);
+}
+.fx-guide-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  padding: 4px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.fx-guide-x:hover {
+  background: var(--fill);
+}
+
+.fx-ring-wrap {
+  position: relative;
+  width: min(280px, 72vw);
+  aspect-ratio: 1;
+  margin-top: 4px;
+}
+.fx-ring {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.fx-ring-bg,
+.fx-ring-fg {
+  fill: none;
+  stroke-width: 10;
+}
+.fx-ring-bg {
+  stroke: var(--fx-soft);
+}
+.fx-ring-fg {
+  stroke: var(--fx);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s linear, stroke 0.3s;
+}
+.fx-ring-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 0 34px;
+}
+.fx-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fx-strong);
+}
+.fx-clock {
+  font-size: clamp(48px, 15vw, 64px);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.fx-round {
+  display: flex;
+  gap: 5px;
+  color: var(--border-strong);
+}
+
+.fx-presets {
+  display: flex;
+  gap: 6px;
+}
+.fx-preset {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius-pill);
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.fx-preset:hover {
+  background: var(--surface-2);
+}
+.fx-preset.active {
+  border-color: var(--fx);
+  background: var(--fx-soft);
+  color: var(--fx-strong);
+}
+
+.fx-task {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+.fx-task-empty {
+  border-style: dashed;
+  font-size: 13.5px;
+  color: var(--text-soft);
+  text-align: center;
+}
+.fx-task-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.fx-task-title {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  padding: 3px 0;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.fx-task-title:hover {
+  color: var(--accent-strong);
+}
+.fx-task.done .fx-task-title {
+  text-decoration: line-through;
+  color: var(--text-soft);
+}
+.fx-task-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+.fx-task-row .btn {
+  margin-left: auto;
+}
+.fx-est {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.fx-est-label {
+  margin-right: 4px;
+}
+.fx-est .icon-btn {
+  width: 24px;
+  height: 24px;
+}
+.fx-est-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 34px;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--text);
+}
+.fx-task-warn {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: #7a5200;
+}
+
+.fx-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.fx-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 220px;
+  height: 52px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 14px;
+  background: var(--fx);
+  color: #ffffff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, scale 0.16s;
+}
+.fx-primary:hover {
+  background: var(--fx-strong);
+}
+.fx-primary:active {
+  scale: 0.97;
+}
+.fx-primary .kbd-hint {
+  margin-left: 4px;
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+}
+.fx-controls .btn {
+  height: 44px;
+}
+.fx-hint {
+  margin: 0;
+  max-width: 420px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--text-soft);
+}
+
+.fx-distract {
+  width: 100%;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.fx-distract-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.fx-distract-form {
+  display: flex;
+  gap: 8px;
+}
+.fx-distract-note {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+.fx-distract-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 6px;
+  background: var(--surface-2);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+.fx-distract-item svg {
+  color: var(--ok);
+  flex-shrink: 0;
+}
+
+/* ---------- Слева: задачи ---------- */
+.fx-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-btn);
+  color: var(--text-faint);
+}
+.fx-search:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+.fx-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+}
+.fx-search button {
+  display: inline-flex;
+  padding: 3px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.fx-list {
+  margin-top: 12px;
+}
+.fx-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--radius-sm);
+}
+.fx-row:hover {
+  background: var(--surface-2);
+}
+.fx-row.selected {
+  background: var(--fx-soft);
+  box-shadow: inset 3px 0 0 var(--fx);
+}
+.fx-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px 8px 10px;
+  border: none;
+  background: none;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+.fx-row-board {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+}
+.fx-row-board img,
+.fx-row-ph {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  object-fit: contain;
+}
+.fx-row-board img {
+  padding: 2px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+}
+.fx-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.fx-row-title {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.fx-row-meta {
+  font-size: 12px;
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fx-row-meta .overdue {
+  color: var(--danger);
+  font-weight: 600;
+}
+.fx-row-pomos {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+.fx-row-play {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 6px;
+  border: none;
+  border-radius: 50%;
+  background: var(--fx-soft);
+  color: var(--fx-strong);
+  cursor: pointer;
+}
+.fx-row-play:hover {
+  background: var(--fx);
+  color: #ffffff;
+}
+
+/* ---------- Справа: статистика ---------- */
+.fx-today-main {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.fx-today-main svg {
+  align-self: center;
+}
+.fx-today-num {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.fx-today-goal {
+  font-size: 15px;
+  color: var(--text-soft);
+}
+.fx-bar {
+  height: 8px;
+  margin: 10px 0 8px;
+  border-radius: var(--radius-pill);
+  background: #ffe9e8;
+  overflow: hidden;
+}
+.fx-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #e5484d;
+  transition: width 0.4s;
+}
+.fx-today-sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 13.5px;
+  color: var(--text-soft);
+}
+.fx-today-sub b {
+  color: var(--text);
+}
+.fx-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #b45309;
+  font-weight: 600;
+}
+.fx-goal-done {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-btn);
+  background: #dcfff1;
+  color: #16663f;
+  font-size: 13px;
+  font-weight: 600;
+}
+.fx-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  height: 120px;
+}
+.fx-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+.fx-day-val {
+  font-size: 10.5px;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fx-day-bar {
+  width: 100%;
+  max-width: 26px;
+  height: var(--h);
+  min-height: 3px;
+  border-radius: 5px 5px 2px 2px;
+  background: #f3b5b3;
+  flex-shrink: 1;
+}
+.fx-day.today .fx-day-bar {
+  background: #e5484d;
+}
+.fx-day-label {
+  font-size: 11.5px;
+  color: var(--text-soft);
+}
+.fx-day.today .fx-day-label {
+  font-weight: 700;
+  color: var(--text);
+}
+.fx-peak {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-soft);
+}
+.fx-log,
+.fx-bytask {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fx-log-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+}
+.fx-log-item + .fx-log-item {
+  border-top: 1px solid var(--border);
+}
+.fx-log-mark {
+  flex-shrink: 0;
+  width: 16px;
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+.fx-log-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+.fx-log-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fx-log-title {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+button.fx-log-title {
+  cursor: pointer;
+}
+button.fx-log-title:hover {
+  color: var(--accent-strong);
+}
+.fx-log-meta {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.fx-log-del {
+  width: 26px;
+  height: 26px;
+  opacity: 0;
+}
+.fx-log-item:hover .fx-log-del,
+.fx-log-del:focus-visible {
+  opacity: 1;
+}
+.fx-bytask li {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0 9px;
+  font-size: 13px;
+}
+.fx-bytask-title {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fx-bytask-val {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+.fx-bytask-bar {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 2px;
+  background: #f3b5b3;
+}
+
+/* ---------- Настройки ---------- */
+.fx-settings {
+  width: min(440px, 94vw);
+}
+.fx-set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 0;
+  font-size: 14px;
+}
+.fx-set-row + .fx-set-row {
+  border-top: 1px solid var(--border);
+}
+.fx-set-row small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.fx-set-row .input {
+  width: 76px;
+  flex-shrink: 0;
+  text-align: center;
+}
+.fx-set-note {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+}
+
+/* ---------- Узкие экраны: таймер сверху, затем задачи и статистика ---------- */
+@media (max-width: 1080px) {
+  .fx-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .fx-center {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}
+@media (max-width: 720px) {
+  .fx-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+  }
+  .fx-side,
+  .fx-center {
+    padding: 14px;
+  }
+  .fx-primary {
+    width: 100%;
+  }
+  .fx-controls {
+    width: 100%;
+  }
+  .fx-controls .btn {
+    flex: 1;
+  }
+  .fx-log-del {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-ring-fg,
+  .fx-bar span {
+    transition: none;
+  }
+}

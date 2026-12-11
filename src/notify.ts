@@ -120,3 +120,8 @@ function endTime(start: string, durationMin: number): string {
 export function notifyEvent(id: string, title: string, body: string, cardId: string): void {
   void show({ title, body, tag: `tt-n-${id}`, cardId, sticky: false })
 }
+
+/** Уведомление фокус-таймера: помидор или перерыв закончился */
+export function notifyFocus(title: string, body: string): void {
+  void show({ title, body, tag: 'tt-focus', sticky: false })
+}

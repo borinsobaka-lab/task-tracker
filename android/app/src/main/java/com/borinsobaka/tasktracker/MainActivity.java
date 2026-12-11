@@ -156,6 +156,26 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Цвет строки состояния — в цвет шапки открытой доски; darkIcons — для светлых фонов. */
+        @JavascriptInterface
+        public void setStatusBarColor(final String color, final boolean darkIcons) {
+            runOnUiThread(() -> {
+                if (web == null || !isAppHost(hostOf(web.getUrl()))) return;
+                int c;
+                try {
+                    c = android.graphics.Color.parseColor(color);
+                } catch (IllegalArgumentException e) {
+                    return;
+                }
+                getWindow().setStatusBarColor(c);
+                android.view.View decor = getWindow().getDecorView();
+                int flags = decor.getSystemUiVisibility();
+                if (darkIcons) flags |= android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                else flags &= ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                decor.setSystemUiVisibility(flags);
+            });
+        }
+
         /** Откуда фоновая проверка читает данные (JSON) или пустая строка — вышли из аккаунта. */
         @JavascriptInterface
         public void setSyncSource(final String json) {

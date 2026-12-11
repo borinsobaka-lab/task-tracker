@@ -29,6 +29,7 @@ export function ColumnMenu({
   index,
   total,
   onRename,
+  onOpenArchive,
 }: {
   column: Column
   count: number
@@ -36,6 +37,8 @@ export function ColumnMenu({
   index: number
   total: number
   onRename: () => void
+  /** Открыть окно «Архив и корзина» */
+  onOpenArchive?: () => void
 }) {
   const store = useBoard()
   const [open, setOpen] = useState(false)
@@ -50,7 +53,7 @@ export function ColumnMenu({
   const remove = async () => {
     const ok = await confirmDialog({
       title: `Удалить этап «${column.title}»?`,
-      text: count ? `Вместе с ним удалятся задачи этапа (${count}). Это действие нельзя отменить.` : 'Это действие нельзя отменить.',
+      text: count ? `Задачи этапа (${count}) попадут в корзину — их можно вернуть в течение 30 дней. Сам этап восстановить нельзя.` : 'Это действие нельзя отменить.',
       confirmLabel: 'Удалить этап',
       danger: true,
     })
@@ -68,6 +71,13 @@ export function ColumnMenu({
             {index < total - 1 && <MenuItem onClick={act(() => store.moveColumn(column.id, 1))}>Сдвинуть вправо</MenuItem>}
             <MenuItem onClick={act(() => store.sortColumn(column.id, 'due'))}>Сортировать по дате выполнения</MenuItem>
             <MenuItem onClick={act(() => store.sortColumn(column.id, 'created'))}>Сортировать по дате создания</MenuItem>
+            {total > 1 && index === total - 1 && (
+              <>
+                <MenuSeparator />
+                <MenuItem onClick={act(() => store.archiveDoneInColumn(column.id))}>Убрать выполненные в архив</MenuItem>
+                {onOpenArchive && <MenuItem onClick={act(onOpenArchive)}>Открыть архив</MenuItem>}
+              </>
+            )}
             <MenuSeparator />
             <MenuLabel>Изменить цвет этапа</MenuLabel>
             <div className="col-menu-colors">

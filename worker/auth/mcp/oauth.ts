@@ -10,6 +10,8 @@
 //   GET  /oauth/authorize          — страница входа
 //   POST /oauth/authorize          — шаги «почта» и «код»
 //   POST /oauth/token              — authorization_code / refresh_token
+//   GET  /oauth/personal-token     — личный долгий токен для своих программ
+//                                    (Telegram-бот и т. п.): тот же вход по почте
 
 export interface OAuthDeps {
   sign(env: any, payload: Record<string, unknown>): Promise<string>
@@ -26,6 +28,8 @@ const ACCESS_TTL = 7 * 86400
 const REFRESH_TTL = 180 * 86400
 const CODE_TTL = 600
 const TX_TTL = 30 * 60
+const PERSONAL_TTL = 365 * 86400
+const PERSONAL_NAME = 'Личный токен (Telegram-бот, скрипты)'
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, Mcp-Protocol-Version, Mcp-Session-Id', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Expose-Headers': 'WWW-Authenticate, Mcp-Session-Id' }
 
@@ -80,6 +84,7 @@ export async function oauthRoutes(request: Request, env: any, url: URL, d: OAuth
   const p = url.pathname
   if (p === '/oauth/register' && request.method === 'POST') return register(request, env)
   if (p === '/oauth/authorize' && request.method === 'GET') return authorizeStart(env, url, d)
+  if (p === '/oauth/personal-token' && request.method === 'GET') return personalStart(env, d)
   if (p === '/oauth/authorize' && request.method === 'POST') return authorizeStep(request, env, d)
   if (p === '/oauth/token' && request.method === 'POST') return token(request, env, d)
   return json({ error: 'not_found' }, 404)
@@ -129,9 +134,11 @@ async function client(env: any, id: string): Promise<{ uris: string[]; name: str
 
 interface Tx {
   t: 'oatx'
-  cid: string
-  ru: string
-  cc: string
+  /** личный токен: без клиента и адреса возврата */
+  pt?: 1
+  cid?: string
+  ru?: string
+  cc?: string
   st?: string
   cn: string
   exp: number
@@ -156,6 +163,11 @@ async function authorizeStart(env: any, url: URL, d: OAuthDeps): Promise<Respons
   return emailForm(await d.sign(env, tx as any), c.name)
 }
 
+async function personalStart(env: any, d: OAuthDeps): Promise<Response> {
+  const tx: Tx = { t: 'oatx', pt: 1, cn: PERSONAL_NAME, exp: Math.floor(Date.now() / 1000) + TX_TTL }
+  return emailForm(await d.sign(env, tx as any), PERSONAL_NAME)
+}
+
 async function authorizeStep(request: Request, env: any, d: OAuthDeps): Promise<Response> {
   const form = await request.formData()
   const txToken = String(form.get('tx') || '')
@@ -177,9 +189,14 @@ async function authorizeStep(request: Request, env: any, d: OAuthDeps): Promise<
       if (r.error === 'bad_code') return codeForm(txToken, tx.cn, reqId, email, r.message || 'Неверный код')
       return emailForm(txToken, tx.cn, r.message || 'Код устарел. Запросите новое письмо.', email)
     }
+    if (tx.pt) {
+      const now = Math.floor(Date.now() / 1000)
+      const tok = await d.sign(env, { t: 'mcp', m: r.memberId, e: r.email, cid: 'personal', iat: now, exp: now + PERSONAL_TTL })
+      return tokenPage(tok, now + PERSONAL_TTL)
+    }
     const code = randomHex(24)
     await env.AUTH_KV.put(`oa:${code}`, JSON.stringify({ cid: tx.cid, ru: tx.ru, cc: tx.cc, m: r.memberId, e: r.email }), { expirationTtl: CODE_TTL })
-    const u = new URL(tx.ru)
+    const u = new URL(tx.ru!)
     u.searchParams.set('code', code)
     if (tx.st) u.searchParams.set('state', tx.st)
     return Response.redirect(u.toString(), 302)
@@ -264,7 +281,19 @@ ${error ? `<p class="err">${esc(error)}</p>` : ''}
 <input id="email" name="email" type="email" autocomplete="email" required autofocus value="${esc(email)}">
 <button type="submit">Прислать код</button>
 </form>
-<p class="muted" style="margin-top:16px">Отключить доступ можно в настройках коннекторов Claude.</p>`,
+<p class="muted" style="margin-top:16px">${clientName === PERSONAL_NAME ? 'Токен покажем один раз — сохраните его в секретах своей программы.' : 'Отключить доступ можно в настройках коннекторов Claude.'}</p>`,
+  )
+}
+
+function tokenPage(tok: string, exp: number): Response {
+  const until = new Date(exp * 1000).toISOString().slice(0, 10)
+  return page(
+    'Личный токен',
+    `<h1>Личный токен MCP</h1>
+<p>Полный доступ к «Задачам» от вашего имени до <b>${until}</b>. Вставьте его как секрет <code>MCP_TOKEN</code> (например, в настройки Telegram-бота) и никому не показывайте.</p>
+<textarea id="t" readonly rows="6" style="box-sizing:border-box;width:100%;font:13px monospace;padding:10px;border:1px solid #8590a2;border-radius:6px;margin:0 0 16px;word-break:break-all">${esc(tok)}</textarea>
+<button type="button" onclick="var t=document.getElementById('t');t.select();navigator.clipboard&&navigator.clipboard.writeText(t.value);this.textContent='Скопировано'">Скопировать</button>
+<p class="muted" style="margin-top:16px">Токен перестанет работать, если участника уберут из «Задач» или сменят его почту.</p>`,
   )
 }
 

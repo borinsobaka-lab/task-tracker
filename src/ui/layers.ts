@@ -34,6 +34,9 @@ export const isPhoneLayout = () => window.matchMedia?.('(max-width: 720px)').mat
 type Layer = { onEscape: () => void }
 const stack: Layer[] = []
 
+/** Открыт хотя бы один слой (окно, меню, поповер) — горячие клавиши страницы молчат */
+export const hasOpenLayer = () => stack.length > 0
+
 function onKeyDown(e: KeyboardEvent) {
   // defaultPrevented не смотрим: ProseMirror гасит Escape у себя (выделение
   // родительского узла), и окно с открытым редактором не закрывалось бы.

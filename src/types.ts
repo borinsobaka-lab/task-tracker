@@ -18,6 +18,11 @@ export interface Member {
   filters?: { members?: ID[]; boards?: ID[] }
   /** Отмеченные звёздочкой доски (в окне выбора доски — сверху) */
   starredBoards?: ID[]
+  /** Утренняя сводка в 9:00 (сегодня, просрочено, встречи): push — по умолчанию
+   *  включён (если на устройстве включены системные уведомления), письмо — выключено. */
+  digest?: { push?: boolean; email?: boolean }
+  /** Настройки фокус-таймера (раздел «Фокус»); нет поля — значения по умолчанию */
+  focus?: FocusSettings
   archived?: boolean
   createdAt: string // ISO
   updatedAt: string
@@ -27,6 +32,10 @@ export interface ChecklistItem {
   id: ID
   text: string
   done: boolean
+  /** Подзадача: ответственный за пункт (участник доски задачи) */
+  assigneeId?: ID
+  /** Подзадача: срок пункта YYYY-MM-DD — пункт виден в календаре и в утренней сводке */
+  date?: string
   /** Для слияния правок двух участников на уровне пункта (LWW). Может
    *  отсутствовать у пунктов, созданных ранними версиями — тогда «самый старый». */
   updatedAt?: string
@@ -91,6 +100,9 @@ export type CardEventKind =
   | 'attachment'
   | 'labels'
   | 'kind'
+  | 'archived'
+  | 'unarchived'
+  | 'restored'
 
 /** Запись истории задачи: кто, что и когда сделал (показывается рядом с комментариями) */
 export interface CardEvent {
@@ -206,8 +218,18 @@ export interface Card {
   /** Длительность в минутах (по умолчанию 60, когда задано start) */
   durationMin?: number
   done?: boolean
+  /** Оценка: сколько помидоров (отрезков фокуса) нужно на задачу */
+  estPomos?: number
+  /** В архиве с этого момента (ISO): задача снята с доски и из календаря, но
+   *  открывается из окна «Архив» и поиска; вернуть можно в любой момент. */
+  archivedAt?: string
   /** Надгробие для синхронизации удалений */
   deleted?: boolean
+  /** Удалена в корзину (ISO): содержимое надгробия хранится TRASH_TTL дней —
+   *  всё это время задачу можно восстановить. Нет поля — удалена насовсем. */
+  trashedAt?: string
+  /** Кто удалил в корзину */
+  trashedBy?: ID
   createdAt: string
   updatedAt: string
 }
@@ -245,6 +267,9 @@ export interface CustomBoard {
   dueRules?: DueRule[]
   /** Метки задач этой доски */
   labels?: BoardLabel[]
+  /** Через сколько дней выполненные задачи из «Готово» уходят в архив.
+   *  Нет поля — 30 дней; 0 — не архивировать. */
+  autoArchiveDays?: number
   deleted?: boolean
   createdAt: string
   updatedAt: string
@@ -353,7 +378,7 @@ export interface NoteCardLink {
 }
 
 /** Вид события в уведомлении */
-export type NotifKind = 'reply' | 'assigned' | 'stage' | 'done' | 'comment' | 'mention' | 'description' | 'title' | 'date' | 'reminder'
+export type NotifKind = 'reply' | 'assigned' | 'stage' | 'done' | 'comment' | 'mention' | 'description' | 'title' | 'date' | 'reminder' | 'subtask'
 
 /**
  * Уведомление о событии в задаче. Создаёт его устройство того, кто сделал
@@ -398,5 +423,50 @@ export interface BoardData {
   mirrors?: Record<ID, Mirror>
   /** Уведомления о событиях в задачах (лента колокольчика и push) */
   notifications?: Record<ID, AppNotification>
+  /** Отрезки фокуса (раздел «Фокус»): кто, над какой задачей и сколько работал */
+  focus?: Record<ID, FocusSession>
   updatedAt: string
+}
+
+/** Настройки фокус-таймера участника (минуты) */
+export interface FocusSettings {
+  /** Длина помидора (25) */
+  work?: number
+  /** Короткий перерыв (5) */
+  short?: number
+  /** Длинный перерыв (15) */
+  long?: number
+  /** Длинный перерыв — после каждого N-го помидора (4) */
+  every?: number
+  /** Цель: помидоров в день (8) */
+  goal?: number
+  /** Перерыв начинается сам после помидора (да) */
+  autoBreak?: boolean
+  /** Следующий помидор начинается сам после перерыва (нет) */
+  autoWork?: boolean
+  /** Звук в конце отрезка (да) */
+  sound?: boolean
+}
+
+/** Один отрезок фокуса: завершённый помидор или остановленный раньше / секундомер */
+export interface FocusSession {
+  id: ID
+  memberId: ID
+  /** Задача, над которой работали (нет — фокус без задачи) */
+  cardId?: ID
+  /** Название задачи на момент записи — на случай, если её потом удалят */
+  title?: string
+  /** Начало и конец, ISO */
+  start: string
+  end: string
+  /** Чистое время работы в минутах (паузы не считаются) */
+  minutes: number
+  /** 'pomo' — обратный отсчёт, 'free' — секундомер */
+  mode: 'pomo' | 'free'
+  /** Помидор доведён до конца (идёт в счёт помидоров) */
+  full?: boolean
+  /** Сколько раз отвлеклись (записали мысль «на потом») */
+  distractions?: number
+  updatedAt: string
+  deleted?: boolean
 }

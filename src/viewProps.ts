@@ -15,4 +15,4 @@ export interface ViewProps {
 }
 
 /** Разделы приложения */
-export type ViewKind = 'board' | 'calendar' | 'recurring' | 'notes'
+export type ViewKind = 'board' | 'calendar' | 'recurring' | 'notes' | 'focus'

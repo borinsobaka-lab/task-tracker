@@ -888,13 +888,26 @@
   }
   .cal-sidebar-list {
     padding: 2px 7px 8px;
+    scrollbar-width: none;
+  }
+  .cal-sidebar-list::-webkit-scrollbar {
+    display: none;
+  }
+  /* Скроллбар календаря не занимает ширину — прокрутка пальцем */
+  .cal-scroll {
+    scrollbar-width: none;
+    scrollbar-gutter: auto;
+  }
+  .cal-scroll::-webkit-scrollbar {
+    display: none;
   }
   .cal-sidebar-hint {
     display: none;
   }
   .cal-hour-label {
     font-size: 9.5px;
-    right: 4px;
+    right: 3px;
+    padding: 0;
   }
   .cal-title {
     font-size: 13.5px;
@@ -1678,5 +1691,233 @@
     padding-left: 8px;
     padding-right: 20px;
     background-position: right 5px center;
+  }
+}
+
+/* ---------- Месячный вид ---------- */
+.cal-month {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  --cal-weeks: 5;
+}
+.cal-month-head {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--cal-line, var(--border-strong));
+  background: var(--bg);
+}
+.cal-month-wd {
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  text-align: right;
+}
+.cal-month-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--cal-weeks), minmax(118px, 1fr));
+}
+.cal-month-day {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 4px 6px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+}
+.cal-month-day:nth-child(7n) {
+  border-right: none;
+}
+.cal-month-day.weekend {
+  background: #fafbfc;
+}
+.cal-month-day.other {
+  background: var(--bg);
+}
+.cal-month-day.other .cal-month-num {
+  color: var(--text-faint);
+  opacity: 0.7;
+}
+.cal-month-day.drop-hint {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.cal-month-num {
+  align-self: flex-end;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: none;
+  font: 600 13px/24px var(--font);
+  color: var(--text);
+  cursor: pointer;
+}
+.cal-month-num:hover {
+  background: var(--fill);
+}
+.cal-month-day.today .cal-month-num {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.cal-month-items {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cal-month-chip {
+  --prio-color: var(--border-strong);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 20px;
+  padding: 1px 6px;
+  border: none;
+  border-left: 3px solid var(--prio-color);
+  border-radius: 4px;
+  background: var(--surface-2);
+  font: 500 12px/18px var(--font);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.cal-month-chip:hover {
+  background: var(--fill-strong);
+}
+.cal-month-chip.meeting {
+  background: var(--meeting);
+  border-left-color: var(--meeting);
+  color: #fff;
+}
+.cal-month-chip.meeting:hover {
+  background: var(--meeting-hover);
+}
+.cal-month-chip.timeblock {
+  background: repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 5px, #e4e6ea 5px, #e4e6ea 10px);
+  color: var(--text-soft);
+}
+.cal-month-chip.projected {
+  opacity: 0.55;
+  border-left-style: dashed;
+}
+.cal-month-chip.overdue {
+  background: var(--danger);
+  border-left-color: var(--danger);
+  color: #fff;
+}
+.cal-month-chip.done .cal-month-title {
+  text-decoration: line-through;
+  color: var(--text-faint);
+}
+.cal-month-time {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.cal-month-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cal-month-more {
+  align-self: flex-start;
+  padding: 0 6px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  font: 600 12px/18px var(--font);
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.cal-month-more:hover {
+  background: var(--fill);
+  color: var(--text);
+}
+
+/* Подзадача (пункт чек-листа со сроком) — в месяце и в зоне «весь день» */
+.cal-chip.subtask,
+.cal-month-chip.subtask {
+  border-left-style: dashed;
+  cursor: pointer;
+}
+.cal-chip.subtask {
+  font-size: 12px;
+}
+.cal-subtask-check {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-faint);
+  cursor: pointer;
+}
+.cal-subtask-check:hover {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.cal-subtask-check.on {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+.subtask.done .cal-chip-title {
+  text-decoration: line-through;
+  color: var(--text-faint);
+}
+@media (max-width: 720px) {
+  .cal-month-grid {
+    grid-template-rows: repeat(var(--cal-weeks), minmax(84px, 1fr));
+  }
+  .cal-month-wd {
+    text-align: center;
+    padding: 4px 0;
+  }
+  .cal-month-day {
+    padding: 2px 1px 4px;
+  }
+  .cal-month-num {
+    align-self: center;
+    font-size: 12px;
+  }
+  .cal-month-chip {
+    padding: 0 3px;
+    gap: 2px;
+    border-left-width: 2px;
+    font-size: 10.5px;
+    line-height: 15px;
+    min-height: 16px;
+  }
+  .cal-month-time,
+  .cal-month-chip .cal-subtask-check {
+    display: none;
+  }
+  .cal-month-title {
+    text-overflow: clip;
+  }
+  .cal-month-more {
+    padding: 0 2px;
+    font-size: 10.5px;
   }
 }
