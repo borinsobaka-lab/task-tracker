@@ -144,7 +144,7 @@ test('описание: длинная ссылка сокращается и о
   const popupPromise = page.waitForEvent('popup')
   await link.click()
   const popup = await popupPromise
-  expect(popup.url()).toBe(url)
+  await popup.waitForURL(url)
   await popup.close()
 })
 
@@ -170,30 +170,6 @@ test('глобальный поиск в шапке находит задачу 
   // Клик открывает карточку
   await result.click()
   await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeVisible()
-})
-
-test('таймлайн календаря: хронология с закреплением просроченных', async ({ page }) => {
-  await createIdentity(page)
-  // Создаём задачу и ставим ей сегодняшнюю дату/время
-  await page.getByText('Добавить карточку').first().click()
-  await page.locator('textarea').first().fill('Задача таймлайна')
-  await page.keyboard.press('Enter')
-  await page.getByText('Задача таймлайна').click()
-  await page.locator('.cm-action', { hasText: 'Даты' }).click()
-  const today = new Date()
-  const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
-  await page.locator('input[type="date"]').fill(key)
-  await page.locator('input[type="time"]').fill('12:00')
-  await page.getByRole('button', { name: 'Сохранить' }).click()
-  await page.keyboard.press('Escape')
-
-  // Открываем календарь и переключаемся в «Таймлайн»
-  await page.getByRole('button', { name: 'Календарь' }).click()
-  await page.getByLabel('Как показывать календарь').selectOption('timeline')
-  await expect(page.locator('.cal-timeline')).toBeVisible()
-  // Задача видна в таймлайне (в блоке «Сегодня» или «Просрочено» — зависит от времени запуска)
-  await expect(page.locator('.tl-card', { hasText: 'Задача таймлайна' })).toBeVisible()
-  await expect(page.locator('.tl-daylabel').first()).toBeVisible()
 })
 
 test('крупная кнопка закрытия модалки работает', async ({ page }) => {
@@ -508,14 +484,9 @@ test('страница таймлайна: без входа просит вой
 })
 
 test('живая публичная ссылка на таймлайн — внешняя страница только для просмотра', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await createIdentity(page)
-  await page.getByRole('button', { name: 'Календарь' }).click()
-  await page.getByLabel('Как показывать календарь').selectOption('timeline')
-  // Кнопка «Ссылка» копирует стабильную живую ссылку #timeline
-  await page.getByRole('button', { name: 'Ссылка' }).click()
-  const url = await page.evaluate(() => navigator.clipboard.readText())
-  expect(url).toMatch(/#timeline$/)
+  // Режима «Таймлайн» в календаре больше нет — проверяем саму страницу по ссылке #timeline
+  const url = new URL('?demo=1#timeline', page.url()).toString()
 
   // Живая страница берёт задачи у воркера по сессии (мокаем сеть) и рендерит только просмотр
   const today = new Date()
@@ -1490,7 +1461,7 @@ test('фон доски: выбор градиента в настройках �
   await page.getByRole('button', { name: 'Настроить доску' }).click()
   await dlg.getByRole('button', { name: 'Кристалл' }).click()
   await expect(dlg.getByRole('button', { name: 'Кристалл' })).toHaveAttribute('aria-pressed', 'true')
-  expect(await shell.evaluate((el) => el.style.getPropertyValue('--board-bg'))).toContain('#c74c99')
+  expect(await shell.evaluate((el) => el.style.getPropertyValue('--board-bg-d'))).toContain('#c74c99')
 
   // Светлый фон — шапка со светлой темой
   await dlg.getByRole('button', { name: 'Мята' }).click()
