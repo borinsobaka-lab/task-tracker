@@ -18,7 +18,8 @@ import { QuickAddSheet } from '../components/QuickAddSheet'
 import { IdentityScreen } from '../components/IdentityScreen'
 import { LazyBoundary as Lazy, ViewFallback } from '../components/LazyBoundary'
 import { BootScreen } from '../components/BootScreen'
-import { reportIdentityToNative } from '../nativeBridge'
+import { nativeStatusBar, reportIdentityToNative } from '../nativeBridge'
+import { headerTopColor } from './headerColor'
 import type { ViewKind, ViewProps } from '../viewProps'
 import { BoardSwitcher, BoardView, CalendarView, CardModal, NotesView, RecurringView, SettingsModal, prefetchChunks } from './lazyChunks'
 import { boardForNewTask, resolveBoardSel } from './boardSelection'
@@ -134,9 +135,12 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   const openBoardId = store ? resolveBoardSel(store, boardSel) : ''
   const boardBg = boardBackgroundOf((k) => store?.boardBackground(k), openBoardId)
   useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', boardBg.solid)
+    // Строка состояния телефона — в цвет верха шапки (браузер — theme-color, APK — мост)
+    const bar = headerTopColor(boardBg)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bar)
+    nativeStatusBar(bar, !!boardBg.light)
     setFavicon(boardBg.solid, !!boardBg.light) // значок вкладки — цвета доски
-  }, [boardBg.solid, boardBg.light])
+  }, [boardBg])
   // Заголовок вкладки: «Название доски | Задачи» (в других разделах — название раздела)
   const boardName = store?.boards.find((b) => b.id === openBoardId)?.name
   useEffect(() => {
