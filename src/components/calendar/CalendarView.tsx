@@ -28,7 +28,7 @@ import { ExternalEventModal } from './ExternalEventModal'
 import { EXT_PREFIX, calendarSyncAvailable, extTiming, extToCard, useExternalEvents } from '../../externalCalendar'
 import type { ExtEvent } from '../../externalCalendar'
 import './calendar.css'
-import { Button, IconButton, Select } from '../../ui'
+import { Button, IconButton } from '../../ui'
 
 const TAP_SLOP = 8 // px: больший сдвиг между нажатием и отпусканием — прокрутка, не тап
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
@@ -400,8 +400,8 @@ export function CalendarView({
             <IcoCalendar size={17} />
           </span>
         </Button>
-        <Select
-          inline className="cal-view-select"
+        <select
+          className="cal-view-select"
           value={gantt ? 'gantt' : String(nDays)}
           onChange={(e) => {
             const v = e.target.value
@@ -415,7 +415,7 @@ export function CalendarView({
           <option value="7">Неделя</option>
           <option value={CAL_MONTH}>Месяц</option>
           <option value="gantt">Гант</option>
-        </Select>
+        </select>
         {!gantt && (
           <div className="cal-nav">
             <IconButton

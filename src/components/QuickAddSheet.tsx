@@ -126,11 +126,11 @@ export function QuickAddSheet({ boardId, onClose }: { boardId: ID; onClose: () =
         />
 
         <div className="qa-controls">
-          <button type="button" className="btn-soft qa-chip" aria-haspopup="listbox" aria-expanded={pop === 'status'} onClick={() => setPop(pop === 'status' ? null : 'status')}>
+          <button type="button" className="qa-chip" aria-haspopup="listbox" aria-expanded={pop === 'status'} onClick={() => setPop(pop === 'status' ? null : 'status')}>
             {column?.color && <span className="qa-dot" style={{ background: column.color }} />}
             {column?.title ?? 'Статус'}
           </button>
-          <button type="button" className={'btn-soft qa-chip' + (date ? ' on' : '')} aria-expanded={pop === 'date'} onClick={() => setPop(pop === 'date' ? null : 'date')}>
+          <button type="button" className={'qa-chip' + (date ? ' on' : '')} aria-expanded={pop === 'date'} onClick={() => setPop(pop === 'date' ? null : 'date')}>
             {date ? fmtDayMonth(parseDateKey(date)) : 'Дата'}
           </button>
           <div className="qa-who">

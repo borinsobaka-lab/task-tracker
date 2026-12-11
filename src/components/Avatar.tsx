@@ -11,7 +11,7 @@ export function useBoardTint(boardId: string | undefined): CSSProperties | undef
   const store = useMaybeBoard()
   if (!store || !boardId) return undefined
   const a = boardAccentOf((k) => store.boardBackground(k), boardId)
-  return { background: a.css, color: a.light ? '#1c1c1c' : '#ffffff', borderColor: 'transparent' }
+  return { background: a.css, color: a.light ? '#172b4d' : '#ffffff', borderColor: 'transparent' }
 }
 
 /** Буква-заглушка доски, закрашенная цветом доски */

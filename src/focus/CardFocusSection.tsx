@@ -29,7 +29,7 @@ export function CardFocusSection({ card }: { card: Card }) {
         <IcoTomato size={17} /> Фокус
       </span>
       <span className="fx-est" title="Оценка: сколько помидоров (отрезков по 25 минут) нужно на задачу">
-        <span className="fx-est-label">Оценка, помидоров</span>
+        <span className="fx-est-label">Оценка</span>
         <IconButton icon={IcoMinus} size={14} label="Меньше помидоров" disabled={est <= 0} onClick={() => setEst(est - 1)} />
         <span className="fx-est-val">{est || '—'}</span>
         <IconButton icon={IcoPlus} size={14} label="Больше помидоров" onClick={() => setEst(est + 1)} />
@@ -42,7 +42,7 @@ export function CardFocusSection({ card }: { card: Card }) {
         </span>
       )}
       {!card.done && !card.archivedAt && (
-        <Button size="sm" icon={here ? IcoTimer : IcoPlay} onClick={go}>
+        <Button size="sm" variant={here ? 'default' : 'primary'} icon={here ? IcoTimer : IcoPlay} onClick={go}>
           {here ? 'Идёт фокус — открыть' : busy ? 'Переключить фокус сюда' : 'Начать фокус'}
         </Button>
       )}

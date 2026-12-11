@@ -10,9 +10,9 @@
   border: none;
   border-radius: var(--radius-btn);
   background: var(--hdr-fill, rgba(255, 255, 255, 0.16));
-  color: var(--hdr-fg);
+  color: var(--hdr-fg, #ffffff);
   font: inherit;
-  font-size: var(--fs-md);
+  font-size: 13.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -22,20 +22,20 @@
   background: var(--hdr-fill-hover, rgba(255, 255, 255, 0.26));
 }
 .header-focus:focus-visible {
-  outline: 2px solid var(--on-color);
+  outline: 2px solid #ffffff;
   outline-offset: 1px;
 }
 .header-focus.work {
-  background: var(--tomato);
-  color: var(--on-color);
+  background: #e5484d;
+  color: #ffffff;
 }
 .header-focus.break {
-  background: var(--ok);
-  color: var(--on-color);
+  background: #1f845a;
+  color: #ffffff;
 }
 .header-focus.paused {
-  background: var(--surface);
-  color: var(--text);
+  background: #ffffff;
+  color: #172b4d;
 }
 .header-focus-task {
   max-width: 150px;
@@ -55,16 +55,14 @@
   align-items: center;
   gap: 8px 14px;
   /* Без своей рамки: блок отделяют те же серые разделители, что и остальные секции окна */
-  font-size: var(--fs-md);
+  font-size: 13.5px;
   color: var(--text-soft);
 }
 .cm-focus-title {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  /* Как заголовки остальных разделов окна (.field-label в card.css) */
-  font-size: var(--fs-md);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text);
 }
 .cm-focus .fx-est .icon-btn {
@@ -109,8 +107,8 @@
     height: 38px;
     padding: 0 14px;
     border-radius: var(--radius-pill);
-    font-size: var(--fs-lg);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    font-size: 15px;
+    box-shadow: 0 4px 14px rgba(9, 30, 66, 0.3);
   }
   .header-focus.in-view {
     display: none;
