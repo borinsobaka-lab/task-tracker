@@ -215,12 +215,15 @@
 .rec-root .subheader-board .subheader-controls .btn:not(.board-pick-btn):hover {
   background: var(--fill-on-dark-hover);
 }
+/* Основная кнопка на фоне доски — та же тёмная «вдавленная», что и везде (ui/components.css) */
 .subheader-board .subheader-controls .btn.btn-primary:not(.board-pick-btn) {
-  background: #ffffff;
-  color: var(--accent-strong);
+  background: var(--btn-dark-bg);
+  background-origin: border-box;
+  color: #ffffff;
 }
 .subheader-board .subheader-controls .btn.btn-primary:not(.board-pick-btn):hover {
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--btn-dark-bg-hover);
+  background-origin: border-box;
 }
 .subheader-board .subheader-controls > span,
 .subheader-board .subheader-controls .cal-title {

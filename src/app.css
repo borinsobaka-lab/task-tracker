@@ -445,8 +445,9 @@
   height: 40px;
   border-radius: 50%;
   border: none;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--btn-dark-bg);
+  color: #ffffff;
+  box-shadow: var(--btn-dark-shadow);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -566,16 +567,16 @@
   padding: 11px 20px 11px 15px;
   border: none;
   border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--btn-dark-bg);
+  color: #ffffff;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--btn-dark-inset), var(--shadow-lg);
   transition: background 0.12s, transform 0.12s;
 }
 .fab:hover {
-  background: var(--accent-hover);
+  background: var(--btn-dark-bg-hover);
   transform: translateY(-1px);
 }
 /* В «Заметках» — жёлтая «Добавить заметку» (белый на жёлтом не читается — текст тёмный) */
@@ -744,12 +745,12 @@
     width: 54px;
     height: 54px;
     border-radius: 50%;
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--btn-dark-bg);
+    color: #ffffff;
     font-size: 36px;
     font-weight: 400;
     line-height: 1;
-    box-shadow: 0 4px 12px rgba(12, 102, 228, 0.35);
+    box-shadow: var(--btn-dark-inset), 0 4px 12px rgba(0, 0, 0, 0.3);
   }
   /* В «Заметках» «+» создаёт заметку — жёлтый, как раздел */
   .bottom-nav-add.notes .bottom-nav-add-circle {
