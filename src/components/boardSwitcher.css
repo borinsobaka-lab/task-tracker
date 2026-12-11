@@ -107,7 +107,7 @@
   justify-content: center;
   border: none;
   border-radius: var(--radius-btn);
-  background: rgba(9, 30, 66, 0.45);
+  background: rgba(0, 0, 0, 0.45);
   color: var(--on-color);
   cursor: pointer;
   opacity: 0;
