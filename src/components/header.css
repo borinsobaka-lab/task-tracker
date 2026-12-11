@@ -617,12 +617,15 @@
     align-items: center;
     justify-content: center;
     min-width: 18px;
-    height: 18px;
+    height: 19px;
     padding: 0 4px;
     border-radius: 5px;
+    /* «объёмная» клавиша, как в окне «Горячие клавиши»: нижняя грань толще */
     border: 1px solid currentColor;
+    border-bottom-width: 2px;
+    background: color-mix(in srgb, currentColor 10%, transparent);
     font: 600 11px/1 var(--font);
-    opacity: 0.55;
+    opacity: 0.6;
     pointer-events: none;
   }
   .kbd-hints-off .kbd-hint {

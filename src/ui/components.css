@@ -64,15 +64,21 @@
 }
 
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--btn-dark-bg);
+  background-origin: border-box;
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: var(--btn-dark-shadow);
 }
 .btn-primary:hover {
-  background: var(--accent-hover);
+  background: var(--btn-dark-bg-hover);
+  background-origin: border-box;
+  box-shadow: var(--btn-dark-shadow-hover);
 }
 .btn-primary:active:not(:disabled) {
-  background: var(--accent-pressed);
+  background: var(--btn-dark-bg);
+  background-origin: border-box;
+  box-shadow: var(--btn-dark-shadow-active);
 }
 /* Кнопка ждёт ответа: крутилка вместо значка, нажатия не принимаются */
 .btn[aria-busy='true'] {
