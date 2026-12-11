@@ -1596,6 +1596,11 @@ test('уведомления: события задачи и @-упоминан�
   await page.reload()
   await expect(page.locator('.notif-badge')).toHaveText('2')
   await expect(page.locator('.notif-toast').first()).toBeVisible()
+  // В плашке — кто, что именно сделал и где задача
+  const stageToast = page.locator('.notif-toast', { hasText: 'перенёс(ла) задачу' })
+  await expect(stageToast).toContainText(/Аня перенёс\(ла\) задачу из «.+» в «В работе»/)
+  await expect(stageToast.locator('.notif-row-where')).toHaveText('Доска Альфа · этап «В работе»')
+  await expect(page.locator('.notif-toast', { hasText: 'упомянул(а) вас' })).toContainText('Аня упомянул(а) вас в комментарии: «Посмотри, @Борис»')
   // На самой карточке — красная плашка с колокольчиком и числом новых уведомлений
   await expect(page.locator('.board-card', { hasText: 'Задача Бориса' }).locator('.card-badge.notif')).toHaveText('2')
   await bell.click()
@@ -1607,7 +1612,7 @@ test('уведомления: события задачи и @-упоминан�
   await expect(group.locator('.notif-event')).toHaveCount(2)
   await expect(group.locator('.notif-event-actor')).toHaveText('Аня') // автор один — имя один раз
   await expect(group.locator('.notif-event').filter({ hasText: 'Упомянул(а) вас в комментарии' })).toContainText('Посмотри, @Борис')
-  await expect(group).toContainText('Карточка перемещена в колонку «В работе»')
+  await expect(group).toContainText(/Карточка перемещена из «.+» в «В работе»/)
 
   // Клик по превью открывает задачу и отмечает уведомления задачи прочитанными
   await group.locator('.notif-card').click()

@@ -36,9 +36,9 @@ const liveComments = (c: Card | undefined): Comment[] => (c?.comments ?? []).fil
 export function recordNotifications(prev: BoardData, next: BoardData, draft: BoardData, actorId: ID | null, ts: string, via?: Via): void {
   if (!actorId) return
   const events: Omit<AppNotification, 'id' | 'createdAt' | 'updatedAt'>[] = []
-  const add = (card: Card, kind: NotifKind, recipients: Iterable<ID>, text?: string) => {
+  const add = (card: Card, kind: NotifKind, recipients: Iterable<ID>, text?: string, from?: string) => {
     const ids = [...new Set(recipients)].filter((id) => id !== actorId)
-    if (ids.length) events.push({ cardId: card.id, kind, actorId, recipientIds: ids, cardTitle: card.title.trim(), ...(via ? { via } : {}), ...(text ? { text } : {}) })
+    if (ids.length) events.push({ cardId: card.id, kind, actorId, recipientIds: ids, cardTitle: card.title.trim(), ...(via ? { via } : {}), ...(text ? { text } : {}), ...(from ? { from } : {}) })
   }
 
   for (const [id, n] of Object.entries(next.cards)) {
@@ -73,10 +73,11 @@ export function recordNotifications(prev: BoardData, next: BoardData, draft: Boa
 
     if (p.columnId !== n.columnId) add(n, 'stage', watchers, `${colTitle(prev, p.columnId)} → ${colTitle(next, n.columnId)}`)
     if (!!p.done !== !!n.done) add(n, 'done', watchers, n.done ? 'Выполнена' : 'Снова не выполнена')
-    if (p.description !== n.description) add(n, 'description', watchers)
+    // Начало нового описания — чтобы было видно, что поменялось
+    if (p.description !== n.description) add(n, 'description', watchers, mdToPlain(n.description, 140) || 'описание очищено')
     // Название черновика задаётся сразу после создания — это не переименование
-    if (p.title !== n.title && p.title.trim()) add(n, 'title', watchers, n.title.trim())
-    if (p.date !== n.date || p.start !== n.start || p.endDate !== n.endDate) add(n, 'date', watchers, dateLabel(n))
+    if (p.title !== n.title && p.title.trim()) add(n, 'title', watchers, n.title.trim(), p.title.trim())
+    if (p.date !== n.date || p.start !== n.start || p.endDate !== n.endDate) add(n, 'date', watchers, dateLabel(n), dateLabel(p))
   }
   if (events.length === 0) return
 
@@ -92,6 +93,8 @@ export function recordNotifications(prev: BoardData, next: BoardData, draft: Boa
         recent.recipientIds = [...new Set([...recent.recipientIds, ...e.recipientIds])]
         recent.cardTitle = e.cardTitle
         if (e.text) recent.text = e.text
+        // «Было» — из первой правки серии: склеенное уведомление показывает итог
+        if (e.from && !recent.from) recent.from = e.from
         recent.updatedAt = ts
         continue
       }
@@ -119,41 +122,15 @@ export function pruneNotifications(list: Record<ID, AppNotification> | undefined
   return Object.fromEntries(live.map((n) => [n.id, n]))
 }
 
-/** Что сделал автор: «Аня назначил(а) вас ответственным» */
-export function describeNotification(n: Pick<AppNotification, 'kind'>, meeting: boolean): string {
-  switch (n.kind) {
-    case 'assigned':
-      return meeting ? 'пригласил(а) вас на встречу' : 'назначил(а) вас ответственным'
-    case 'stage':
-      return 'сменил(а) этап'
-    case 'done':
-      return 'изменил(а) отметку «выполнено»'
-    case 'comment':
-      return 'написал(а) комментарий'
-    case 'mention':
-      return 'упомянул(а) вас в комментарии'
-    case 'reply':
-      return 'ответил(а) на ваш комментарий'
-    case 'description':
-      return 'изменил(а) описание'
-    case 'title':
-      return 'переименовал(а) задачу'
-    case 'date':
-      return meeting ? 'перенёс(ла) встречу' : 'изменил(а) срок'
-    case 'reminder':
-      return 'Скоро начало'
-  }
-}
-
 /** Строка события в списке уведомлений, как в Trello: «Карточка перемещена в колонку «Готово»» */
-export function eventLine(n: Pick<AppNotification, 'kind' | 'text'>, meeting: boolean): { line: string; quote?: string } {
+export function eventLine(n: Pick<AppNotification, 'kind' | 'text' | 'from'>, meeting: boolean): { line: string; quote?: string } {
   const t = n.text
   switch (n.kind) {
     case 'assigned':
       return { line: meeting ? 'Вас пригласили на встречу' : 'Вы добавлены в карточку' }
     case 'stage': {
-      const to = t?.split(' → ')[1]
-      return { line: to ? `Карточка перемещена в колонку «${to}»` : 'Карточка перемещена в другую колонку' }
+      const [from, to] = (t ?? '').split(' → ')
+      return { line: to ? `Карточка перемещена из «${from}» в «${to}»` : 'Карточка перемещена в другую колонку' }
     }
     case 'done':
       return { line: t === 'Снова не выполнена' ? 'С карточки снята отметка «выполнено»' : 'Карточка отмечена как выполненная' }
@@ -164,12 +141,15 @@ export function eventLine(n: Pick<AppNotification, 'kind' | 'text'>, meeting: bo
     case 'reply':
       return { line: 'Ответил(а) на ваш комментарий', quote: t }
     case 'description':
-      return { line: 'Изменено описание' }
+      return { line: 'Изменено описание', quote: t }
     case 'title':
+      if (t && n.from) return { line: `Карточка переименована: было «${n.from}»` }
       return { line: t ? `Карточка переименована в «${t}»` : 'Карточка переименована' }
-    case 'date':
-      if (!t || t === 'срок снят') return { line: meeting ? 'Время встречи снято' : 'Срок снят' }
-      return { line: meeting ? `Встреча перенесена на ${t}` : `Установлен срок ${t}` }
+    case 'date': {
+      const was = n.from && n.from !== 'срок снят' ? ` (было ${n.from})` : ''
+      if (!t || t === 'срок снят') return { line: (meeting ? 'Время встречи снято' : 'Срок снят') + was }
+      return { line: (meeting ? `Встреча перенесена на ${t}` : `Установлен срок ${t}`) + was }
+    }
     case 'reminder':
       return { line: meeting ? 'Встреча скоро начнётся' : 'Задача скоро начнётся' }
   }

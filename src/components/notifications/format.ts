@@ -1,7 +1,6 @@
 // Подписи уведомлений: время «5 мин назад» и текст для системных уведомлений.
 
-import type { AppNotification, BoardData } from '../../types'
-import { describeNotification } from '../../notifications'
+export { notificationMessage } from '../../notificationText'
 
 export function fmtAgo(iso: string, nowMs = Date.now()): string {
   const diff = Math.max(0, nowMs - Date.parse(iso))
@@ -26,15 +25,3 @@ export function fmtEventTime(iso: string, nowMs = Date.now()): string {
   return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + time
 }
 
-/** Заголовок и текст системного уведомления: «Задача» / «Аня написал(а) комментарий: …» */
-export function notificationMessage(n: AppNotification, data: BoardData): { title: string; body: string } {
-  const card = data.cards[n.cardId]
-  const actor = data.members.find((m) => m.id === n.actorId)
-  const what = describeNotification(n, card?.kind === 'meeting')
-  const who = n.via ? 'Claude' : actor?.name
-  const line = who ? `${who} ${what}` : what
-  return {
-    title: (card?.title.trim() || n.cardTitle || 'Задача'),
-    body: n.text ? `${line}: ${n.text}` : line,
-  }
-}
