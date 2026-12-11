@@ -1,6 +1,6 @@
 // Публичный интерфейс хранилища, разбитый по сущностям.
 
-import type { AppNotification, Attachment, AutomationRule, DueRule, BoardData, BoardLabel, Card, CardKind, ChecklistItem, Column, CustomBoard, FocusSession, ID, Member, Mirror, Note, RecurrenceRule, Series } from '../types'
+import type { AppNotification, Attachment, AutomationRule, DueRule, BoardData, BoardLabel, Card, CardKind, ChecklistItem, Column, CustomBoard, FocusLive, FocusSession, ID, Member, Mirror, Note, RecurrenceRule, Series } from '../types'
 import type { SyncStatus } from './syncEngine'
 
 export interface SeriesInput {
@@ -225,6 +225,10 @@ export interface FocusActions {
   /** Записать отрезок (id задаёт таймер — повтор с тем же id не создаёт дубль) */
   addFocusSession(s: Omit<FocusSession, 'memberId' | 'updatedAt' | 'title'>): void
   deleteFocusSession(id: ID): void
+  /** Мой идущий таймер из общих данных (его могло изменить другое моё устройство) */
+  focusLive: FocusLive | undefined
+  /** Сохранить состояние моего таймера для других устройств */
+  setFocusLive(live: Omit<FocusLive, 'updatedAt'>): void
   /** Сколько времени и помидоров ушло на задачу (у всех участников) */
   focusOfCard(cardId: ID): { minutes: number; pomos: number }
 }

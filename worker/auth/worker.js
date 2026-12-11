@@ -23,6 +23,7 @@
 
 import { fetchBoard, pushKey, runScheduled, subscribe, unsubscribe } from './push.js'
 import { runDigest } from './digest.js'
+import { runFocusPush } from './focusPush.js'
 import { calendarRoutes, externalEvents, externalRespond, syncCalendars } from './calendar.js'
 import { handleMcp } from './mcp/server.ts'
 import { authenticate, corsHeaders as oauthCors, metadata, oauthRoutes } from './mcp/oauth.ts'
@@ -80,12 +81,16 @@ export default {
     ctx.waitUntil(
       (async () => {
         let data = null
+        let focusJob = null
         try {
           data = await runScheduled(env)
           // Утренняя сводка (9:00): сбой в ней не должен мешать остальному
           await runDigest(env, data, () => fetchBoard(env)).catch((e) => console.log('digest', String(e && e.message ? e.message : e)))
+          // Сигнал фокус-таймера: ждёт до конца отрезка (до минуты), поэтому идёт последним
+          focusJob = runFocusPush(env, data, () => fetchBoard(env)).catch((e) => console.log('focus', String(e && e.message ? e.message : e)))
         } finally {
           await syncCalendars(env, data, () => fetchBoard(env))
+          await focusJob
         }
       })(),
     )

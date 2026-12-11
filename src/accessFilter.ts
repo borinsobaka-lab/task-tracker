@@ -61,6 +61,8 @@ export function viewForMember(data: BoardData, me: ID): BoardData {
     notifications: filterRecord(data.notifications, (n) => (n.recipientIds.includes(me) || n.actorId === me) && (!data.cards[n.cardId] || a.card(data.cards[n.cardId]))),
     focus: filterRecord(data.focus, (f) => f.memberId === me || (!!f.cardId && !!cards[f.cardId])),
   }
+  // Таймер — только свой
+  if (data.focusLive) out.focusLive = data.focusLive[me] ? { [me]: data.focusLive[me] } : {}
   if (data.boardBackgrounds) {
     out.boardBackgrounds = Object.fromEntries(Object.entries(data.boardBackgrounds).filter(([k]) => !/^[bp]:/.test(k) || a.board(k.slice(2))))
   }
@@ -186,8 +188,18 @@ export function mergeFromMember(real: BoardData, client: BoardData, me: ID): Boa
     for (const [k, v] of Object.entries(client.boardBackgrounds)) if (/^[bp]:/.test(k) && boardOk(k.slice(2))) boardBackgrounds[k] = v
   }
 
+  // Таймер: свой — от участника, чужие — как на сервере
+  let focusLive = real.focusLive
+  const myLive = client.focusLive?.[me]
+  if (myLive) focusLive = { ...(real.focusLive ?? {}), [me]: myLive }
+  else if (real.focusLive?.[me] && client.focusLive) {
+    focusLive = { ...real.focusLive }
+    delete focusLive[me]
+  }
+
   const out: BoardData = {
     ...real,
+    ...(focusLive ? { focusLive } : {}),
     members,
     boards,
     columns,

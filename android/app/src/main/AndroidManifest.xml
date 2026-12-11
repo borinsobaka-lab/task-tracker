@@ -7,6 +7,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Фоновая проверка уведомлений переживает перезагрузку телефона -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Фокус-таймер: сигнал точно в конце помидора (таймерам точные будильники разрешены) -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
 
     <application
         android:allowBackup="true"
@@ -91,6 +96,11 @@
         <!-- Напоминание о встрече за 10 минут -->
         <receiver
             android:name=".ReminderReceiver"
+            android:exported="false" />
+
+        <!-- Сигнал фокус-таймера: помидор готов / перерыв окончен -->
+        <receiver
+            android:name=".FocusAlarms"
             android:exported="false" />
     </application>
 </manifest>

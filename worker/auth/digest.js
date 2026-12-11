@@ -28,7 +28,28 @@ const dayLabel = (key) => {
 }
 
 /** Что у участника на сегодня. Экспортируется для проверки. */
-export function digestFor(data, memberId, todayKey) {
+/** Фокус за вчера (по часовому поясу приложения): помидоры и минуты */
+function focusYesterday(data, memberId, todayKey, tzOffsetMin) {
+  const [y, m, d] = todayKey.split('-').map(Number)
+  const from = Date.UTC(y, m - 1, d - 1) - tzOffsetMin * 60000
+  const to = from + 24 * 3600 * 1000
+  let pomos = 0
+  let minutes = 0
+  for (const f of Object.values(data.focus || {})) {
+    if (f.deleted || f.memberId !== memberId) continue
+    const t = Date.parse(f.start)
+    if (!(t >= from && t < to)) continue
+    minutes += f.minutes || 0
+    if (f.full) pomos++
+  }
+  return { pomos, minutes }
+}
+
+const fmtMin = (m) => (m < 60 ? `${m} мин` : m % 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m / 60} ч`)
+/** «3 помидора · 1 ч 20 мин» */
+const focusText = (f) => [f.pomos ? `${f.pomos} ${plural(f.pomos, 'помидор', 'помидора', 'помидоров')}` : '', fmtMin(f.minutes)].filter(Boolean).join(' · ')
+
+export function digestFor(data, memberId, todayKey, tzOffsetMin = 180) {
   const overdue = []
   const today = []
   const meetings = []
@@ -52,7 +73,7 @@ export function digestFor(data, memberId, todayKey) {
   meetings.sort(byStart)
   overdue.sort((a, b) => b.date.localeCompare(a.date))
   subtasks.sort((a, b) => a.date.localeCompare(b.date))
-  return { overdue, today, meetings, subtasks, total: overdue.length + today.length + meetings.length + subtasks.length }
+  return { overdue, today, meetings, subtasks, total: overdue.length + today.length + meetings.length + subtasks.length, focus: focusYesterday(data, memberId, todayKey, tzOffsetMin) }
 }
 
 function pushText(d) {
@@ -64,6 +85,7 @@ function pushText(d) {
   }
   if (d.subtasks.length) lines.push(`Подзадачи: ${d.subtasks.length}`)
   if (d.overdue.length) lines.push(`Просрочено: ${d.overdue.length}`)
+  if (d.focus?.minutes) lines.push(`Вчера в фокусе: ${focusText(d.focus)}`)
   return lines.join('\n')
 }
 
@@ -92,16 +114,17 @@ function emailParts(env, name, d, todayKey) {
     .map(([title, rows, before, after]) => `${title} (${rows.length}):\n${rows.slice(0, MAX_ROWS).map((x) => `• ${before(x)}${x.title}${after ? after(x) : ''}`).join('\n')}`)
     .join('\n\n')
   return {
-    subject: `План на ${dayLabel(todayKey)}: ${pushText(d).replace(/\n/g, ' · ').toLowerCase()}`,
+    subject: `План на ${dayLabel(todayKey)}: ${pushText({ ...d, focus: null }).replace(/\n/g, ' · ').toLowerCase()}`,
     html: `<!doctype html><html><body style="margin:0;background:#f1f2f4;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172b4d">
 <div style="max-width:520px;margin:32px auto;background:#fff;border-radius:12px;padding:28px">
 <h1 style="font-size:20px;margin:0 0 4px">Доброе утро, ${esc(name)}!</h1>
 <p style="margin:0;color:#626f86">План на сегодня, ${dayLabel(todayKey)}</p>
-${html}
+${html}${d.focus?.minutes ? `
+<p style="margin:18px 0 0;padding:10px 12px;border-radius:8px;background:#ffe9e8;color:#172b4d">🍅 Вчера в фокусе: <b>${esc(focusText(d.focus))}</b></p>` : ''}
 <p style="margin:24px 0 0"><a href="${esc(app)}" style="display:inline-block;background:#0c66e4;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:600">Открыть «Задачи»</a></p>
 <p style="margin:20px 0 0;color:#626f86;font-size:12px">Письмо приходит раз в день в 9:00, если на сегодня что-то есть. Отключить — в «Задачах»: колокольчик → «Утренняя сводка».</p>
 </div></body></html>`,
-    text: `Доброе утро, ${name}!\nПлан на сегодня, ${dayLabel(todayKey)}\n\n${text}\n\n${app}`,
+    text: `Доброе утро, ${name}!\nПлан на сегодня, ${dayLabel(todayKey)}\n\n${text}${d.focus?.minutes ? `\n\nВчера в фокусе: ${focusText(d.focus)}` : ''}\n\n${app}`,
   }
 }
 
@@ -142,7 +165,7 @@ export async function runDigest(env, fresh, fetchBoard) {
     const wantPush = m.digest?.push !== false
     const wantMail = m.digest?.email === true && !!m.email
     if (!wantPush && !wantMail) continue
-    const d = digestFor(data, m.id, todayKey)
+    const d = digestFor(data, m.id, todayKey, Number(env.TZ_OFFSET_MIN || 180))
     if (!d.total) continue
     try {
       if (wantPush) await pushToMember(env, m.id, { title: `План на сегодня, ${weekday} ${dayLabel(todayKey)}`, body: pushText(d), tag: `tt-digest-${todayKey}` }, subsCache)

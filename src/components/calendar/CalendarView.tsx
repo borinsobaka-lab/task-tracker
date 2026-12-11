@@ -272,6 +272,19 @@ export function CalendarView({
   }
   const toggleSubtask = (s: CalSubtask) => store.updateChecklistItem(s.cardId, s.itemId, { done: !s.done })
   const subtasksByDay = dayKeys.map((key) => subtasks.filter((s) => s.date === key))
+  // Мои отрезки фокуса — тонкая полоска у правого края дня: видно, на что реально ушло время
+  const focusByDay = dayKeys.map((key) =>
+    store.focusSessions
+      .filter((s) => toDateKey(new Date(s.start)) === key)
+      .map((s) => {
+        const st = new Date(s.start)
+        const startMin = st.getHours() * 60 + st.getMinutes()
+        const lenMin = Math.max(5, Math.min(DAY_MIN - startMin, Math.round((Date.parse(s.end) - st.getTime()) / 60000)))
+        const title = (s.cardId && store.card(s.cardId)?.title.trim()) || s.title || 'Без задачи'
+        const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+        return { id: s.id, startMin, lenMin, full: !!s.full, label: `Фокус ${hm(st)}–${hm(new Date(s.end))} · ${s.minutes} мин · ${title}` }
+      }),
+  )
 
   // Перенос задачи на другой день в месячном виде: время сохраняется, диапазон сдвигается
   const moveToDay = (id: string, key: string) => {
@@ -543,6 +556,16 @@ export function CalendarView({
                           dayIdx={i}
                           past={key < todayKey || (key === todayKey && ev.startMin + (ev.card.durationMin ?? 60) <= nowMin)}
                           ctx={ctx}
+                        />
+                      ))}
+                      {focusByDay[i].map((f) => (
+                        <div
+                          key={f.id}
+                          className={'cal-focus' + (f.full ? ' full' : '')}
+                          style={{ top: (f.startMin / 60) * HOUR_H, height: (f.lenMin / 60) * HOUR_H }}
+                          title={f.label}
+                          aria-label={f.label}
+                          onPointerDown={(e) => e.stopPropagation()}
                         />
                       ))}
                       {t && <CalGhost startMin={t.startMin} durationMin={t.durationMin} title={ghostTitle} />}

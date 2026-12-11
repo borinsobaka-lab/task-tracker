@@ -191,6 +191,7 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
   const mirrors = mergeRecords(local.mirrors, remote.mirrors)
   const notifications = mergeRecords(local.notifications, remote.notifications, mergeNotification)
   const focus = mergeRecords(local.focus, remote.focus)
+  const focusLive = mergeRecords(local.focusLive, remote.focusLive)
 
   return normalizeBoard({
     schemaVersion: 1,
@@ -205,6 +206,7 @@ export function mergeBoards(local: BoardData, remote: BoardData): BoardData {
     ...(Object.keys(mirrors).length ? { mirrors } : {}),
     ...(Object.keys(notifications).length ? { notifications } : {}),
     ...(Object.keys(focus).length ? { focus } : {}),
+    ...(Object.keys(focusLive).length ? { focusLive } : {}),
     updatedAt: local.updatedAt >= remote.updatedAt ? local.updatedAt : remote.updatedAt,
   })
 }
