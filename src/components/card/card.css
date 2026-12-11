@@ -1154,16 +1154,11 @@
   gap: 6px;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--border-strong);
   border-radius: var(--radius-btn);
-  background: var(--surface);
-  color: var(--text);
   font-size: var(--fs-md);
   font-weight: 600;
   cursor: pointer;
-}
-.cm-action:hover {
-  background: var(--fill-subtle);
+  /* вид — общий .btn-soft (ui/components.css) */
 }
 @media (max-width: 720px) {
   .cm-title {

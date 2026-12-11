@@ -359,20 +359,18 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
   padding: 6px 12px;
   font-size: var(--fs-sm);
   font-weight: 600;
-  background: var(--surface);
   color: var(--text-soft);
   white-space: nowrap;
   cursor: pointer;
 }
 .qa-chip.on {
-  border-color: var(--accent);
   color: var(--accent-strong);
   background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .qa-dot {
   width: 9px;
