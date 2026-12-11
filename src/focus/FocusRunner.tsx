@@ -8,7 +8,9 @@ import type { BoardStore } from '../store'
 import { getNotifyOn } from '../config'
 import { notifyFocus, notifyPermission } from '../notify'
 import { initAudioUnlock, playFocusDone, playTaskChime } from '../sound'
-import { advanceFocus, clearPending, fmtClock, getFocus, remainingMs, elapsedMs, resolveSettings, subscribeFocus } from './timer'
+import { adoptFocus, advanceFocus, clearPending, fmtClock, getFocus, liveOf, remainingMs, elapsedMs, resolveSettings, subscribeFocus } from './timer'
+import { focusEndText, focusEnds } from '../focusCore'
+import { scheduleFocusNative } from '../nativeBridge'
 
 /** Сигналим, только если отрезок кончился только что (а не пока вкладка спала) */
 const FRESH_MS = 15_000
@@ -22,19 +24,31 @@ export function FocusRunner({ baseTitle }: { baseTitle: string }) {
 
   useEffect(() => initAudioUnlock(), [])
 
+  // Какие будильники уже переданы Android-оболочке (чтобы не ставить их каждую секунду)
+  const nativeEnds = useRef('')
+
   useEffect(() => {
     const tick = () => {
       const s = storeRef.current
       const set = resolveSettings(s.identity?.focus)
       const now = Date.now()
+      // Сверка с другими устройствами: побеждает состояние, изменённое позже
+      if (s.identity) {
+        const local = getFocus()
+        const remote = s.focusLive
+        const la = local.at ?? 0
+        const ra = remote?.at ?? 0
+        if (remote && ra > la) adoptFocus(remote)
+        else if (la > ra) s.setFocusLive(liveOf(local))
+      }
       for (const e of advanceFocus(set, now)) {
         if (now - e.at > FRESH_MS) continue
         const work = e.type === 'work-done'
         if (set.sound) (work ? playFocusDone : playTaskChime)()
         if (getNotifyOn() && notifyPermission() === 'granted' && document.visibilityState !== 'visible') {
           const task = e.cardId ? s.card(e.cardId)?.title.trim() : ''
-          if (work) notifyFocus('Помидор готов', [task, e.long ? `Длинный перерыв ${set.long} мин` : `Перерыв ${set.short} мин`].filter(Boolean).join(' · '))
-          else notifyFocus('Перерыв окончен', 'Пора вернуться к делу')
+          const t = focusEndText({ key: '', type: e.type, at: e.at, long: e.long, breakMin: e.long ? set.long : set.short }, task)
+          notifyFocus(t.title, t.body)
         }
       }
       // Законченные отрезки — в общие данные (когда известен участник)
@@ -42,6 +56,15 @@ export function FocusRunner({ baseTitle }: { baseTitle: string }) {
       if (st.pending.length && s.identity) {
         for (const p of st.pending) s.addFocusSession(p)
         clearPending(st.pending.map((p) => p.id))
+      }
+      // Android: системные сигналы на конец помидора и перерыва — сработают и в фоне
+      const ends = focusEnds(liveOf(getFocus()), set)
+        .filter((e) => e.at > now)
+        .map((e) => ({ key: e.key, at: e.at, ...focusEndText(e, e.cardId ? s.card(e.cardId)?.title.trim() : undefined) }))
+      const sig = JSON.stringify(ends)
+      if (sig !== nativeEnds.current) {
+        nativeEnds.current = sig
+        scheduleFocusNative(ends)
       }
       // Заголовок вкладки: оставшееся время — видно, не переключаясь
       const run = getFocus().run

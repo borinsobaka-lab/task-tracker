@@ -2555,6 +2555,36 @@ test('фокус: помидор на задаче — пробел запуск
   await page.keyboard.press('1')
   await expect(page.locator('.board-card', { hasText: 'Написать договор' }).locator('.card-badge.pomo')).toContainText('1')
   await expect(page.locator('.board-card', { hasText: 'Позвонить в банк' })).toBeVisible()
+  // Отрезок виден в календаре полоской у края дня
+  await page.keyboard.press('2')
+  await expect(page.locator('.cal-focus.full')).toHaveCount(1)
+  await expect(page.locator('.cal-focus.full')).toHaveAttribute('title', /Написать договор/)
+})
+
+test('фокус: идущий таймер лежит в общих данных и подхватывается устройством с устаревшим состоянием', async ({ page }) => {
+  await createIdentity(page)
+  await page.keyboard.press('5')
+  const fx = page.locator('.fx-root')
+  await fx.locator('.fx-primary').click()
+  await expect(fx.getByRole('button', { name: /Пауза/ })).toBeVisible()
+  // Состояние таймера ушло в общие данные (его увидят другие устройства и воркер)
+  await page.waitForFunction(() => {
+    const d = JSON.parse(localStorage.getItem('tt.local.data') || '{}')
+    return Object.values(d.focusLive ?? {}).some((l) => (l as { run?: { phase: string } }).run?.phase === 'work')
+  })
+  // «Другое устройство»: локально таймер не идёт и состояние старее общего — подхватываем общее
+  await page.evaluate(() => {
+    localStorage.setItem('tt.focus', JSON.stringify({ run: null, mode: 'pomo', round: 0, roundDay: '2000-01-01', pending: [], at: 1 }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tt.focus' }))
+  })
+  await expect(fx.getByRole('button', { name: /Пауза/ })).toBeVisible()
+  await expect(page.locator('.header-focus.work, .fx-root.running')).not.toHaveCount(0)
+  // Остановка тоже уходит в общие данные
+  await fx.getByRole('button', { name: 'Завершить' }).click()
+  await page.waitForFunction(() => {
+    const d = JSON.parse(localStorage.getItem('tt.local.data') || '{}')
+    return Object.values(d.focusLive ?? {}).every((l) => !(l as { run?: unknown }).run)
+  })
 })
 
 test('фокус: из окна задачи — оценка в помидорах и «Начать фокус»; досрочное завершение пишет время без помидора', async ({ page }) => {

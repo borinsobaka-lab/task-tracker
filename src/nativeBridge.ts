@@ -11,6 +11,8 @@ interface AndroidBridge {
   seenUntil?(iso: string): void
   /** Откуда фоновая проверка берёт данные: адрес API, репозиторий, ветка, токен, участник */
   setSyncSource?(json: string): void
+  /** Будильники фокус-таймера: JSON-массив [{key,title,body,at}] заменяет прежние; '' — снять */
+  scheduleFocus?(json: string): void
   /** Цвет строки состояния (#rrggbb) и тёмные ли на ней значки (светлый фон) */
   setStatusBarColor?(color: string, darkIcons: boolean): void
 }
@@ -65,6 +67,16 @@ export function nativeSeenUntil(iso: string): void {
 export function nativeStatusBar(color: string, darkIcons: boolean): void {
   try {
     window.TaskTrackerAndroid?.setStatusBarColor?.(color, darkIcons)
+  } catch {
+    /* старая оболочка */
+  }
+}
+
+/** Android-оболочка: поставить системные сигналы конца помидора и перерыва (или снять —
+ *  пустой список). Срабатывают, даже когда приложение свёрнуто или телефон заблокирован. */
+export function scheduleFocusNative(ends: { key: string; title: string; body: string; at: number }[]): void {
+  try {
+    window.TaskTrackerAndroid?.scheduleFocus?.(ends.length ? JSON.stringify(ends) : '')
   } catch {
     /* старая оболочка */
   }

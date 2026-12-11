@@ -25,6 +25,18 @@ export function focusActions(ctx: StoreCtx): FocusActions {
         { quiet: true },
       )
     },
+    focusLive: me ? data.focusLive?.[me] : undefined,
+    setFocusLive: (live) => {
+      if (!me) return
+      engine.update(
+        (d) => {
+          const cur = d.focusLive?.[me]
+          if (cur && cur.at >= live.at) return
+          ;(d.focusLive ??= {})[me] = { ...live, updatedAt: new Date(live.at).toISOString() }
+        },
+        { quiet: true },
+      )
+    },
     deleteFocusSession: (id) =>
       engine.update((d) => {
         const f = d.focus?.[id]

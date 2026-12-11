@@ -425,6 +425,43 @@ export interface BoardData {
   notifications?: Record<ID, AppNotification>
   /** Отрезки фокуса (раздел «Фокус»): кто, над какой задачей и сколько работал */
   focus?: Record<ID, FocusSession>
+  /** Идущий таймер каждого участника (ключ — id участника): чтобы его видели все
+   *  устройства и воркер мог прислать сигнал, когда приложение закрыто */
+  focusLive?: Record<ID, FocusLive>
+  updatedAt: string
+}
+
+/** Идущий отрезок таймера */
+export interface FocusRun {
+  id: string
+  phase: 'work' | 'break'
+  mode: 'pomo' | 'free'
+  /** Длинный перерыв */
+  long?: boolean
+  cardId?: ID
+  /** Начало, мс */
+  startedAt: number
+  /** Плановая длина, мс (0 — секундомер) */
+  duration: number
+  pausedAt?: number
+  /** Сколько суммарно простояли на паузе */
+  pausedMs: number
+  distractions: number
+}
+
+/** Состояние таймера участника, общее для его устройств */
+export interface FocusLive {
+  run: FocusRun | null
+  /** Выбранная задача (когда таймер не идёт) */
+  cardId?: ID
+  mode: 'pomo' | 'free'
+  /** Помидоров подряд в текущем круге (до длинного перерыва) и день круга */
+  round: number
+  roundDay: string
+  /** Что предложить дальше, когда отрезок закончился без автозапуска */
+  next?: 'work' | 'break'
+  /** Когда состояние менялось последний раз, мс — побеждает более позднее */
+  at: number
   updatedAt: string
 }
 

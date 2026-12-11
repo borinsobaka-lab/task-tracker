@@ -176,6 +176,15 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Сигналы фокус-таймера: когда закончатся идущие отрезки (JSON-массив) или пусто — снять. */
+        @JavascriptInterface
+        public void scheduleFocus(final String json) {
+            runOnUiThread(() -> {
+                if (web == null || !isAppHost(hostOf(web.getUrl()))) return;
+                FocusAlarms.schedule(MainActivity.this, json);
+            });
+        }
+
         /** Откуда фоновая проверка читает данные (JSON) или пустая строка — вышли из аккаунта. */
         @JavascriptInterface
         public void setSyncSource(final String json) {

@@ -23,6 +23,7 @@ final class Notifier {
 
     static final String CH_EVENTS = "events";
     static final String CH_REMINDERS = "reminders";
+    static final String CH_FOCUS = "focus";
 
     private static final String PREFS = "notifier";
     private static final String KEY_SHOWN = "shown";
@@ -43,6 +44,9 @@ final class Notifier {
         NotificationChannel rem = new NotificationChannel(CH_REMINDERS, "Напоминания о встречах", NotificationManager.IMPORTANCE_HIGH);
         rem.setDescription("За 10 минут до начала встречи или задачи со временем");
         nm.createNotificationChannel(rem);
+        NotificationChannel focus = new NotificationChannel(CH_FOCUS, "Фокус-таймер", NotificationManager.IMPORTANCE_HIGH);
+        focus.setDescription("Сигнал в конце помидора и перерыва");
+        nm.createNotificationChannel(focus);
     }
 
     /** Уже показывали это уведомление? */
@@ -90,7 +94,8 @@ final class Notifier {
                 .setStyle(new Notification.BigTextStyle().bigText(body))
                 .setContentIntent(pi)
                 .setAutoCancel(true)
-                .setCategory(CH_REMINDERS.equals(channel) ? Notification.CATEGORY_REMINDER : Notification.CATEGORY_SOCIAL)
+                .setCategory(CH_FOCUS.equals(channel) ? Notification.CATEGORY_ALARM
+                        : CH_REMINDERS.equals(channel) ? Notification.CATEGORY_REMINDER : Notification.CATEGORY_SOCIAL)
                 .build();
         try {
             nm.notify(key.hashCode(), n);
