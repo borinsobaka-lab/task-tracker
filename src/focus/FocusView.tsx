@@ -8,7 +8,7 @@ import type { Card, FocusSession, ID } from '../types'
 import { fmtDayMonth, parseDateKey, toDateKey } from '../utils'
 import { searchAll } from '../search'
 import { hasOpenLayer } from '../ui/layers'
-import { Button, IconButton, Modal, ModalHeader, Switch, confirmDialog } from '../ui'
+import { Button, IconButton, Modal, ModalHeader, Switch, Tabs, confirmDialog } from '../ui'
 import { KbdHint } from '../hotkeys'
 import { BoardInitial } from '../components/Avatar'
 import {
@@ -152,22 +152,18 @@ export function FocusView({ onOpenCard, inboxBoardId }: { onOpenCard: (id: ID) =
 
         <section className="fx-center" aria-label="Таймер">
           <div className="fx-toolbar">
-            <div className="fx-modes" role="tablist" aria-label="Режим таймера">
-              {(['pomo', 'free'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  role="tab"
-                  aria-selected={focus.mode === m}
-                  className={'fx-mode' + (focus.mode === m ? ' active' : '')}
-                  disabled={!!run}
-                  title={run ? 'Режим меняется, когда таймер остановлен' : m === 'pomo' ? 'Обратный отсчёт и перерывы' : 'Без ограничения: остановите сами'}
-                  onClick={() => setFocusMode(m)}
-                >
-                  {m === 'pomo' ? 'Помидор' : 'Секундомер'}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              className="fx-modes"
+              label="Режим таймера"
+              value={focus.mode}
+              onChange={setFocusMode}
+              disabled={!!run}
+              items={(['pomo', 'free'] as const).map((m) => ({
+                value: m,
+                label: m === 'pomo' ? 'Помидор' : 'Секундомер',
+                title: run ? 'Режим меняется, когда таймер остановлен' : m === 'pomo' ? 'Обратный отсчёт и перерывы' : 'Без ограничения: остановите сами',
+              }))}
+            />
             <span className="fx-toolbar-end">
               <IconButton icon={IcoInfo} label="Как это работает" className={guideOpen ? 'active' : ''} onClick={() => toggleGuide(!guideOpen)} />
               <IconButton icon={IcoSettings} label="Настройки таймера" onClick={() => setSettingsOpen(true)} />
@@ -195,13 +191,14 @@ export function FocusView({ onOpenCard, inboxBoardId }: { onOpenCard: (id: ID) =
           </div>
 
           {!run && focus.mode === 'pomo' && focus.next !== 'break' && (
-            <div className="fx-presets" role="group" aria-label="Длина помидора">
-              {[15, 25, 45, 60].map((m) => (
-                <button key={m} type="button" className={'fx-preset' + (set.work === m ? ' active' : '')} onClick={() => patchSettings({ work: m })}>
-                  {m} мин
-                </button>
-              ))}
-            </div>
+            <Tabs
+              className="fx-presets"
+              size="sm"
+              label="Длина помидора"
+              value={set.work}
+              onChange={(m) => patchSettings({ work: m })}
+              items={[15, 25, 45, 60].map((m) => ({ value: m, label: `${m} мин` }))}
+            />
           )}
 
           <CurrentTask card={card} missing={!!cardId && !card} working={!!working} onOpenCard={onOpenCard} onClear={() => setFocusCard(null)} />
