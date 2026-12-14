@@ -184,6 +184,8 @@ public class NotifyJobService extends JobService {
             }
             case "reminder":
                 return meeting ? "Встреча скоро начнётся" : "Задача скоро начнётся";
+            case "subtask":
+                return t.isEmpty() ? "назначил(а) вам подзадачу" : "назначил(а) вам подзадачу: «" + t + "»";
             default:
                 return "изменил(а) " + item;
         }
@@ -225,14 +227,20 @@ public class NotifyJobService extends JobService {
             String id = c.optString("id");
             String key = "r:" + id + "@" + at;
             keep.add(key);
+            // Заголовок — как у событий: «Встреча: Планёрка» / «Сверить отчёт»;
+            // текст («Начнётся через 10 минут, в 14:30») собирает ReminderReceiver в момент показа
             String title = c.optString("title", "").trim();
             if (title.isEmpty()) title = meeting ? "Встреча" : "Задача";
-            String body = (meeting ? "Встреча" : "Задача") + " начнётся в " + c.optString("start");
+            else if (meeting) title = "Встреча: " + title;
+            String board = findName(data.optJSONArray("boards"), "id", c.optString("boardId"), "name");
             Intent i = new Intent(ctx, ReminderReceiver.class)
                     .setData(Uri.parse("tt-reminder://" + Uri.encode(key)))
                     .putExtra("key", key)
                     .putExtra("title", title)
-                    .putExtra("body", body)
+                    .putExtra("meeting", meeting)
+                    .putExtra("start", c.optString("start"))
+                    .putExtra("at", at)
+                    .putExtra("where", board != null ? "Доска " + board : "")
                     .putExtra("cardId", id);
             PendingIntent pi = PendingIntent.getBroadcast(ctx, key.hashCode(), i,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

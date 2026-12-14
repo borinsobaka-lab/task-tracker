@@ -1,3 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Цвет кружка со значком в уведомлениях — как фон иконки приложения -->
+    <color name="notification_accent">#FF505F79</color>
 </resources>
