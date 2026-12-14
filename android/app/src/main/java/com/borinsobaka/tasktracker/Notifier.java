@@ -38,14 +38,16 @@ final class Notifier {
     static void ensureChannels(Context ctx) {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null) return;
-        NotificationChannel ev = new NotificationChannel(CH_EVENTS, "События задач", NotificationManager.IMPORTANCE_HIGH);
-        ev.setDescription("Назначения, смена этапа, комментарии и упоминания");
+        // Названия и описания видны в настройках уведомлений приложения
+        NotificationChannel ev = new NotificationChannel(CH_EVENTS, "Изменения в задачах", NotificationManager.IMPORTANCE_HIGH);
+        ev.setDescription("Вас назначили или пригласили на встречу, упомянули, ответили на комментарий, "
+                + "перенесли задачу на другой этап или изменили срок");
         nm.createNotificationChannel(ev);
-        NotificationChannel rem = new NotificationChannel(CH_REMINDERS, "Напоминания о встречах", NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel rem = new NotificationChannel(CH_REMINDERS, "Напоминания", NotificationManager.IMPORTANCE_HIGH);
         rem.setDescription("За 10 минут до начала встречи или задачи со временем");
         nm.createNotificationChannel(rem);
         NotificationChannel focus = new NotificationChannel(CH_FOCUS, "Фокус-таймер", NotificationManager.IMPORTANCE_HIGH);
-        focus.setDescription("Сигнал в конце помидора и перерыва");
+        focus.setDescription("Помидор закончился или перерыв подошёл к концу");
         nm.createNotificationChannel(focus);
     }
 
@@ -87,16 +89,27 @@ final class Notifier {
         PendingIntent pi = PendingIntent.getActivity(ctx, key.hashCode(), open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        Notification n = new Notification.Builder(ctx, channel)
+        // Свёрнутое уведомление — первая строка (кто и что сделал), развёрнутое — весь текст
+        String text = body == null ? "" : body.trim();
+        int nl = text.indexOf('\n');
+        String collapsed = nl >= 0 ? text.substring(0, nl) : text;
+
+        Notification.Builder b = new Notification.Builder(ctx, channel)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(title == null || title.isEmpty() ? "Задачи" : title)
-                .setContentText(body)
-                .setStyle(new Notification.BigTextStyle().bigText(body))
+                .setColor(ctx.getColor(R.color.notification_accent))
+                .setContentTitle(title == null || title.trim().isEmpty() ? ctx.getString(R.string.app_name) : title.trim())
+                .setContentText(collapsed)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setShowWhen(true)
+                .setWhen(System.currentTimeMillis())
                 .setContentIntent(pi)
                 .setAutoCancel(true)
                 .setCategory(CH_FOCUS.equals(channel) ? Notification.CATEGORY_ALARM
-                        : CH_REMINDERS.equals(channel) ? Notification.CATEGORY_REMINDER : Notification.CATEGORY_SOCIAL)
-                .build();
+                        : CH_REMINDERS.equals(channel) ? Notification.CATEGORY_REMINDER : Notification.CATEGORY_SOCIAL);
+        // Подпись в шапке рядом с названием приложения: «Задачи · Напоминание»
+        if (CH_REMINDERS.equals(channel)) b.setSubText("Напоминание");
+        else if (CH_FOCUS.equals(channel)) b.setSubText("Фокус-таймер");
+        Notification n = b.build();
         try {
             nm.notify(key.hashCode(), n);
         } catch (SecurityException ignored) {
