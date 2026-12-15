@@ -632,12 +632,15 @@
     align-items: center;
     justify-content: center;
     min-width: 18px;
-    height: 18px;
+    height: 19px;
     padding: 0 4px;
     border-radius: var(--radius-2xs);
-    border: 1px solid currentColor;
+    /* объёмная клавиша, как в окне «Горячие клавиши»: утолщённый нижний край */
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-bottom-width: 2px;
+    background: color-mix(in srgb, currentColor 9%, transparent);
     font: 600 11px/1 var(--font);
-    opacity: 0.55;
+    opacity: 0.75;
     pointer-events: none;
   }
   .kbd-hints-off .kbd-hint {

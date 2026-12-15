@@ -2376,10 +2376,8 @@ async function addCard(page: import('@playwright/test').Page, title: string) {
   await expect(page.locator('.board-card', { hasText: title })).toBeVisible()
 }
 
-const isoToday = () => {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+// «Сегодня» — в часовом поясе браузера из playwright.config.ts (Europe/Moscow), а не машины с тестами
+const isoToday = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Moscow' })
 
 test('поиск: «/» ставит курсор, находит по пункту чек-листа, Enter открывает задачу', async ({ page }) => {
   await createIdentity(page)
