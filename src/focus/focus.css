@@ -299,6 +299,7 @@
 .fx-primary .kbd-hint {
   margin-left: 4px;
   border-color: rgba(255, 255, 255, 0.55);
+  border-bottom-color: rgba(255, 255, 255, 0.75);
   color: var(--on-color);
   background: rgba(255, 255, 255, 0.14);
 }
