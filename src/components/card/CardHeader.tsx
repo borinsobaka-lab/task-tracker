@@ -6,7 +6,7 @@ import type { ComponentType } from 'react'
 import { useBoard } from '../../store'
 import type { Card, CardKind } from '../../types'
 import type { IconProps } from '../../icons'
-import { IcoCheck, IcoChecklist, IcoChevronDown, IcoClock, IcoLabel, IcoMeeting, IcoPaperclip, IcoRecurring, IcoTimeBlock, IcoUserPlus } from '../../icons'
+import { IcoCheck, IcoChecklist, IcoChevronDown, IcoClock, IcoLabel, IcoMeeting, IcoPaperclip, IcoRecurring, IcoEvent, IcoUserPlus } from '../../icons'
 import { CloseButton, Tabs, Popover, PopoverLabel, PopoverRow, useAnchoredPopover, Select } from '../../ui'
 import { BoardAvatar } from '../Avatar'
 import { CardMenu } from './CardMenu'
@@ -171,16 +171,17 @@ function StageSelect({ card }: { card: Card }) {
 const KINDS: { kind: CardKind; label: string; Icon?: ComponentType<IconProps> }[] = [
   { kind: 'task', label: 'Задача' },
   { kind: 'meeting', label: 'Встреча', Icon: IcoMeeting },
-  { kind: 'block', label: 'Блок', Icon: IcoTimeBlock },
+  // 'block' в данных — «Событие» (пробуждение, обед…): личное, без выполнения, с цветом
+  { kind: 'block', label: 'Событие', Icon: IcoEvent },
 ]
 
-/** Переключатель типа: задача / встреча / блок */
+/** Переключатель типа: задача / встреча / событие */
 function KindToggle({ card }: { card: Card }) {
   const store = useBoard()
   const current = card.kind ?? 'task'
   const setKind = (kind: CardKind) => {
     if (current === kind) return
-    // Блок личный: без участников и зависимостей — его видит
+    // Событие личное: без участников и зависимостей — его видит
     // только автор, и он не попадает в чужие календари.
     if (kind === 'block') store.updateCard(card.id, { kind, assigneeIds: [], blockedBy: undefined, done: false })
     else store.updateCard(card.id, { kind })
@@ -206,7 +207,7 @@ function Subline({ card }: { card: Card }) {
         : card.kind === 'meeting'
           ? 'Встреча — видна только в календаре'
           : card.kind === 'block'
-            ? 'Блок времени — виден только вам и только в календаре'
+            ? 'Событие — видно только вам и только в календаре'
             : null
   return text ? <span className="cm-subline muted">{text}</span> : null
 }

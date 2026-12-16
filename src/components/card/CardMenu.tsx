@@ -11,11 +11,11 @@ export function CardMenu({ card, onClose }: { card: Card; onClose: () => void })
   const series = card.seriesId ? store.seriesById(card.seriesId) : undefined
   const canDeleteSeries = !!series && !series.deleted
   const isMeeting = card.kind === 'meeting'
-  const noun = isMeeting ? 'встречу' : card.kind === 'block' ? 'блок' : 'карточку'
+  const noun = isMeeting ? 'встречу' : card.kind === 'block' ? 'событие' : 'карточку'
 
   const deleteThis = async () => {
     pop.close()
-    if (!canDeleteSeries && !(await confirmDialog({ title: `Удалить ${noun}?`, text: 'Она попадёт в корзину (на доске — «Архив и корзина»): вернуть можно в течение 30 дней.', confirmLabel: 'Удалить', danger: true }))) return
+    if (!canDeleteSeries && !(await confirmDialog({ title: `Удалить ${noun}?`, text: `${card.kind === 'block' ? 'Оно попадёт' : 'Она попадёт'} в корзину (на доске — «Архив и корзина»): вернуть можно в течение 30 дней.`, confirmLabel: 'Удалить', danger: true }))) return
     store.deleteCard(card.id)
     onClose()
   }

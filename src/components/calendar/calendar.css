@@ -598,33 +598,29 @@
   color: var(--on-color);
 }
 
-/* Блоки (сон, спорт…) — занятое время: серая штриховка, без тени и полосы слева */
+/* События (пробуждение, обед…; в данных kind='block') — сплошная заливка без полосы
+   слева; без выбранного цвета — светло-серая. Цвет задаётся в окне события. */
 .cal-event.timeblock,
 .cal-chip.timeblock,
 .cal-side-card.timeblock {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--surface-2),
-    var(--surface-2) 6px,
-    var(--surface) 6px,
-    var(--surface) 12px
-  );
-  color: var(--text-soft);
+  background: #e8eaed;
+  color: var(--text);
 }
 .cal-event.timeblock {
-  box-shadow: inset 0 0 0 1px var(--border);
+  box-shadow: var(--shadow-card);
 }
 .cal-event.timeblock:hover {
-  box-shadow: inset 0 0 0 1px var(--border-strong), var(--shadow-sm);
+  background: #dfe2e6;
+  box-shadow: var(--shadow-md);
 }
 .cal-chip.timeblock,
 .cal-side-card.timeblock {
+  border-color: #e8eaed;
   border-left-width: 1px;
-  border-left-color: var(--border);
   box-shadow: none;
 }
 .cal-event.timeblock .cal-event-title {
-  color: var(--text-soft);
+  color: var(--text);
 }
 .cal-chip-ico {
   flex-shrink: 0;
@@ -1810,8 +1806,9 @@
   background: var(--meeting-hover);
 }
 .cal-month-chip.timeblock {
-  background: repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 5px, var(--border) 5px, #e4e6ea 10px);
-  color: var(--text-soft);
+  background: #e8eaed;
+  border-left-color: #e8eaed;
+  color: var(--text);
 }
 .cal-month-chip.projected {
   opacity: 0.55;

@@ -217,7 +217,7 @@ function eventText(e: CardEvent, card: Card, memberName?: string): string {
     case 'restored':
       return 'восстановил(а) карточку из корзины'
     case 'kind':
-      return t === 'meeting' ? 'сделал(а) карточку встречей' : t === 'block' ? 'сделал(а) карточку блоком времени' : 'сделал(а) карточку задачей'
+      return t === 'meeting' ? 'сделал(а) карточку встречей' : t === 'block' ? 'сделал(а) карточку событием' : 'сделал(а) карточку задачей'
   }
 }
 

@@ -109,7 +109,8 @@ function CardModalInner({ card, onClose, onOpenCard, onOpenNote, colorPicker }: 
             {/* Блоки показываются, когда в них что-то есть или их открыли кнопкой выше;
                 у блока времени кнопок нет — время видно всегда */}
             <DateField card={card} open={dateOpen} setOpen={setDateOpen} always={isBlock} />
-            {colorPicker && <ColorField card={card} />}
+            {/* Цвет — в календаре; у события всегда: оно и живёт только в календаре */}
+            {(colorPicker || isBlock) && <ColorField card={card} />}
           </div>
 
           {isMeeting && <MeetingUrlSection card={card} />}
