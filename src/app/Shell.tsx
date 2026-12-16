@@ -231,7 +231,8 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
     // «/» — в общее поле поиска в шапке
     search: () => document.querySelector<HTMLInputElement>('.header-search-input')?.focus(),
     create: onCreate,
-    view1: () => startTransition(() => setView('board')),
+    // На открытой доске «1» ещё раз — окно выбора доски (как повторное нажатие на «Доску»)
+    view1: () => changeView('board'),
     view2: () => startTransition(() => setView('calendar')),
     view3: () => startTransition(() => setView('notes')),
     view4: () => startTransition(() => setView('recurring')),

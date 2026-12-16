@@ -1,9 +1,10 @@
 // Окно выбора доски, как в Trello: поиск, «Отмеченные», «Недавние», «Все доски».
 // Плитка доски — её фон сверху и название снизу; звёздочка отмечает доску.
 // Открывается повторным нажатием на раздел «Доска» и кнопкой «Выбрать другую доску»
-// в панели разделов (тогда — компактным окном прямо над панелью).
+// в панели разделов (тогда — компактным окном прямо над панелью), а также клавишей «1»
+// на открытой доске. Доски пронумерованы: цифра на клавиатуре сразу открывает доску.
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useBoard } from '../store'
 import type { CustomBoard, ID } from '../types'
 import { boardBackgroundOf } from '../boardBackgrounds'
@@ -30,6 +31,7 @@ export function BoardSwitcher({
   const me = store.identity
   const [q, setQ] = useState('')
   const [creating, setCreating] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
   const recent = useMemo(getRecentBoards, [])
 
   const starred = new Set(me?.starredBoards ?? [])
@@ -49,11 +51,38 @@ export function BoardSwitcher({
   const found = query ? boards.filter((b) => b.name.toLowerCase().includes(query)) : null
   const starredList = boards.filter((b) => starred.has(b.id))
   const recentList = recent.map((id) => byId.get(id)).filter((b): b is CustomBoard => !!b).slice(0, 4)
+  // Номер доски для клавиатуры — по порядку в «Все доски»: 1…9, десятая — 0
+  const numberOf = new Map(boards.slice(0, 10).map((b, i) => [b.id, String((i + 1) % 10)]))
+
+  // Цифра — сразу открыть доску с этим номером; буква — начать поиск.
+  // Пока курсор в поле поиска, клавиши печатают в него.
+  const pickRef = useRef(pick)
+  pickRef.current = pick
+  useEffect(() => {
+    if (creating) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      const m = /^(?:Digit|Numpad)(\d)$/.exec(e.code)
+      if (m) {
+        const id = [...numberOf].find(([, n]) => n === m[1])?.[0]
+        if (!id) return
+        e.preventDefault()
+        e.stopPropagation()
+        pickRef.current(id)
+        return
+      }
+      if (e.key.length === 1 && e.key !== ' ') searchRef.current?.focus() // символ попадёт в поле
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  })
 
   const grid = (list: CustomBoard[], withCreate = false) => (
     <div className="bsw-grid">
       {list.map((b) => (
-        <BoardTile key={b.id} board={b} current={b.id === value} starred={starred.has(b.id)} onPick={() => pick(b.id)} onStar={() => toggleStar(b.id)} />
+        <BoardTile key={b.id} board={b} num={numberOf.get(b.id)} current={b.id === value} starred={starred.has(b.id)} onPick={() => pick(b.id)} onStar={() => toggleStar(b.id)} />
       ))}
       {withCreate && (
         <button type="button" className="bsw-create" onClick={() => setCreating(true)}>
@@ -73,7 +102,8 @@ export function BoardSwitcher({
       <div className="bsw-head">
         <label className="bsw-search">
           <IcoSearch size={18} />
-          <input autoFocus={!matchMedia('(pointer: coarse)').matches} placeholder="Поиск досок" value={q} onChange={(e) => setQ(e.target.value)} />
+          {/* Без автофокуса: сразу можно нажать номер доски, поиск — по клику или с первой буквы */}
+          <input ref={searchRef} placeholder="Поиск досок" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <CloseButton onClick={onClose} />
       </div>
@@ -105,7 +135,7 @@ export function BoardSwitcher({
   )
 }
 
-function BoardTile({ board, current, starred, onPick, onStar }: { board: CustomBoard; current: boolean; starred: boolean; onPick: () => void; onStar: () => void }) {
+function BoardTile({ board, num, current, starred, onPick, onStar }: { board: CustomBoard; num?: string; current: boolean; starred: boolean; onPick: () => void; onStar: () => void }) {
   const store = useBoard()
   const bg = boardBackgroundOf((k) => store.boardBackground(k), board.id)
   return (
@@ -113,6 +143,11 @@ function BoardTile({ board, current, starred, onPick, onStar }: { board: CustomB
       <button type="button" className="bsw-tile-main" onClick={onPick} aria-current={current ? 'true' : undefined}>
         <span className="bsw-tile-bg" style={{ background: bg.css }}>
           <BoardAvatar board={board} size="sm" />
+          {num && (
+            <kbd className="bsw-num" title={`Клавиша ${num}`}>
+              {num}
+            </kbd>
+          )}
         </span>
         <span className="bsw-tile-name">{board.name}</span>
       </button>
