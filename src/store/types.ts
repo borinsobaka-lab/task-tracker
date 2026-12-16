@@ -64,7 +64,7 @@ export interface StoreCore {
 /** Участники */
 export interface MemberActions {
   addMember(name: string, color: string, email?: string): Member
-  updateMember(id: ID, patch: Partial<Pick<Member, 'name' | 'color' | 'sleepUntil' | 'avatar' | 'filters' | 'email' | 'starredBoards' | 'digest' | 'focus'>>): void
+  updateMember(id: ID, patch: Partial<Pick<Member, 'name' | 'color' | 'sleepUntil' | 'avatar' | 'filters' | 'email' | 'starredBoards' | 'digest' | 'focus' | 'activityZones'>>): void
   archiveMember(id: ID): void
 }
 

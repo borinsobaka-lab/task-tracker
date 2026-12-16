@@ -3,6 +3,14 @@
 
 export type ID = string
 
+/** Промежуток дня: start/end — минуты от полуночи (end до 1440) */
+export interface ActivityZone {
+  start: number
+  end: number
+  /** focus — продуктивное время (рабочие задачи); low — непродуктивное (встречи) */
+  kind: 'focus' | 'low'
+}
+
 export interface Member {
   id: ID
   name: string
@@ -23,6 +31,9 @@ export interface Member {
   digest?: { push?: boolean; email?: boolean }
   /** Настройки фокус-таймера (раздел «Фокус»); нет поля — значения по умолчанию */
   focus?: FocusSettings
+  /** Зоны активности: когда продуктивен (рабочие задачи), а когда — для встреч.
+   *  Полоска у шкалы времени в календаре. */
+  activityZones?: ActivityZone[]
   archived?: boolean
   createdAt: string // ISO
   updatedAt: string
