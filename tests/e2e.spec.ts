@@ -1039,7 +1039,7 @@ test('заголовок вкладки: «Доска | Задачи», знач
   await expect(page.locator('.view-tabs button', { hasText: 'CRM' })).toHaveCount(0)
 })
 
-test('календарь: клик по времени создаёт «Блок» — только название и описание, без доски', async ({ page }) => {
+test('календарь: клик по времени создаёт «Событие» — без выполнения, с цветом, без доски', async ({ page }) => {
   await createIdentity(page)
   await page.getByRole('button', { name: 'Календарь' }).click()
   // Клик по пустому месту сегодняшней колонки — черновик со временем
@@ -1048,10 +1048,14 @@ test('календарь: клик по времени создаёт «Блок
   const box = (await col.boundingBox())!
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
 
-  await page.getByRole('tab', { name: 'Блок' }).click()
-  await expect(page.getByRole('tab', { name: 'Блок' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'Блок' })).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Событие' }).click()
+  await expect(page.getByRole('tab', { name: 'Событие' })).toHaveAttribute('aria-selected', 'true')
   await page.locator('textarea.cm-title').fill('Сон')
-  // У блока нет участников, доски, чек-листа, вложений, комментариев и галочки «выполнено»
+  // Цвет выбирается
+  await page.getByTestId('card-color').click()
+  await page.getByRole('option', { name: 'Лаванда' }).click()
+  // У события нет участников, доски, чек-листа, вложений, комментариев и галочки «выполнено»
   await expect(page.getByText('Участники', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Чек-лист')).toHaveCount(0)
   await expect(page.getByText('Вложения')).toHaveCount(0)
@@ -1059,12 +1063,13 @@ test('календарь: клик по времени создаёт «Блок
   await expect(page.getByText('Описание')).toBeVisible()
   await page.keyboard.press('Escape')
 
-  // В календаре — штрихованный блок без чекбокса
+  // В календаре — событие своего цвета, без чекбокса
   const ev = page.locator('.cal-event.timeblock', { hasText: 'Сон' })
   await expect(ev).toBeVisible()
+  await expect(ev).toHaveCSS('background-color', 'rgb(121, 134, 203)')
   await expect(ev.locator('.cal-event-check')).toHaveCount(0)
 
-  // На доске блока нет (скрытый календарь остаётся в DOM — смотрим только открытый раздел)
+  // На доске события нет (скрытый календарь остаётся в DOM — смотрим только открытый раздел)
   await page.locator('.app-header .view-tabs button', { hasText: 'Доска' }).click()
   await expect(page.getByText('Нужно сделать')).toBeVisible()
   await expect(page.locator('.view-pane:not([hidden])').getByText('Сон')).toHaveCount(0)

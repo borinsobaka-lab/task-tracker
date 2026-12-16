@@ -39,7 +39,7 @@ import {
   Eye,
   FileText,
   Heading2,
-  Hourglass,
+  CalendarClock,
   Image,
   SquareKanban,
   Clock,
@@ -138,7 +138,7 @@ export const IcoBrand = lucide(ClipboardList)
 export const IcoCalendar = lucide(Calendar)
 export const IcoRecurring = lucide(Repeat)
 export const IcoMeeting = lucide(Users)
-export const IcoTimeBlock = lucide(Hourglass)
+export const IcoEvent = lucide(CalendarClock)
 export const IcoCamera = lucide(Camera)
 export const IcoClose = lucide(CircleX)
 export const IcoCheck = lucide(Check)

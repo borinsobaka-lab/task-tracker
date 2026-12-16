@@ -180,7 +180,7 @@ export interface Series {
 export interface Card {
   id: ID
   title: string
-  /** 'meeting' — встреча; 'block' — блок времени; отсутствует/'task' — обычная задача */
+  /** 'meeting' — встреча; 'block' — событие (пробуждение, обед…: личное, без выполнения; раньше «блок времени»); отсутствует/'task' — обычная задача */
   kind?: CardKind
   /** Ссылка на созвон (только у встреч) */
   meetingUrl?: string
