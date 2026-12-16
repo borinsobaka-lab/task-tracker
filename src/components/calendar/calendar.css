@@ -1248,6 +1248,11 @@
   background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--surface-2, rgba(0,0,0,0.03)) 6px 12px);
   touch-action: auto;
 }
+/* Будущее повторение события — как обычное событие, только не перетаскивается */
+.cal-chip.projected-event,
+.cal-event.projected-event {
+  touch-action: auto;
+}
 .cal-chip.projected:hover,
 .cal-event.projected:hover {
   opacity: 0.85;

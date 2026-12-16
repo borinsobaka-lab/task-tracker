@@ -6,12 +6,12 @@ import { describeRule, ruleIsValid } from '../recurrence'
 import type { ViewProps } from '../viewProps'
 import { fmtDayMonth, inBoardFilter, parseDateKey, toDateKey, uid } from '../utils'
 import { hasText, mdToPlain } from '../markdownText'
-import { IcoCheck, IcoEvent, IcoNone, IcoRecurring, IcoX } from '../icons'
+import { IcoCheck, IcoCheckSquare, IcoEvent, IcoNone, IcoRecurring, IcoX } from '../icons'
 import { Avatar, AvatarStack, BoardAvatar, BoardInitial } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
 import { SubHeader } from './SubHeader'
 import { boardAccentOf } from '../boardBackgrounds'
-import { Button, EmptyState, Modal, ModalActions, ModalHeader, Tabs, confirmDialog, Select } from '../ui'
+import { Button, EmptyState, Modal, ModalActions, ModalHeader, PopoverLabel, PopoverRow, Tabs, confirmDialog, Select } from '../ui'
 import { CAL_COLORS, calColor } from '../calendarColors'
 import './recurring.css'
 
@@ -27,19 +27,35 @@ const DURATIONS: { v: number; label: string }[] = [
   { v: 240, label: '4 ч' },
 ]
 
-// Фильтр по частоте повторения в шапке раздела (по умолчанию — «Все»)
-const FREQ_FILTERS: { v: 'all' | RecurFreq; label: string }[] = [
-  { v: 'all', label: 'Все' },
+// Фильтры раздела — в меню кнопки «Фильтры» в шапке (ничего не выбрано — все)
+const FREQ_FILTERS: { v: RecurFreq; label: string }[] = [
   { v: 'daily', label: 'Ежедневные' },
   { v: 'weekly', label: 'Еженедельные' },
   { v: 'monthly', label: 'Ежемесячные' },
   { v: 'yearly', label: 'Ежегодные' },
 ]
+type RecKind = 'task' | 'block'
+const KIND_FILTERS: { v: RecKind; label: string }[] = [
+  { v: 'task', label: 'Задачи' },
+  { v: 'block', label: 'События' },
+]
+
+function toggled<T>(set: ReadonlySet<T>, v: T): Set<T> {
+  const next = new Set(set)
+  if (next.has(v)) next.delete(v)
+  else next.add(v)
+  return next
+}
 
 export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter }: ViewProps) {
   const store = useBoard()
   const [editing, setEditing] = useState<Series | 'new' | null>(null)
-  const [freqFilter, setFreqFilter] = useState<'all' | RecurFreq>('all')
+  const [freqFilter, setFreqFilter] = useState<ReadonlySet<RecurFreq>>(new Set())
+  const [kindFilter, setKindFilter] = useState<ReadonlySet<RecKind>>(new Set())
+  const resetFilters = () => {
+    setFreqFilter(new Set())
+    setKindFilter(new Set())
+  }
 
   const inFilter = (c: Card) =>
     c.kind === 'block'
@@ -47,7 +63,11 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
         memberFilter.size === 0 || (!!store.identity && memberFilter.has(store.identity.id))
       : (memberFilter.size === 0 || c.assigneeIds.some((id) => memberFilter.has(id))) && inBoardFilter(c.boardId, boardFilter)
   const freqOf = (c: Card) => (c.seriesId ? store.seriesById(c.seriesId)?.rule.freq : undefined)
-  const inFreq = (c: Card) => freqFilter === 'all' || freqOf(c) === freqFilter
+  const inFreq = (c: Card) => {
+    const f = freqOf(c)
+    return freqFilter.size === 0 || (!!f && freqFilter.has(f))
+  }
+  const inKind = (c: Card) => kindFilter.size === 0 || kindFilter.has(c.kind === 'block' ? 'block' : 'task')
   // Раздел «Повтор» — задачи и события; повторяющиеся встречи живут в календаре.
   // У события в календаре заранее лежат несколько повторений — здесь из них одна
   // строка на серию: ближайшее (сегодня или позже), иначе последнее.
@@ -62,7 +82,7 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
     if (better) eventRow.set(c.seriesId!, c)
   }
   const tasks = all.filter((c) => c.kind !== 'block' || eventRow.get(c.seriesId!) === c)
-  const insts = tasks.filter((c) => inFilter(c) && inFreq(c))
+  const insts = tasks.filter((c) => inFilter(c) && inFreq(c) && inKind(c))
   const active = insts
     .filter((c) => !c.done)
     .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.title.localeCompare(b.title, 'ru'))
@@ -85,32 +105,56 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
         className="subheader-board"
         memberFilter={memberFilter}
         onMemberFilterChange={onMemberFilterChange}
+        filterExtraCount={freqFilter.size + kindFilter.size}
+        onResetFilters={resetFilters}
+        filterSections={
+          <>
+            <PopoverLabel>Тип</PopoverLabel>
+            {KIND_FILTERS.map((k) => (
+              <PopoverRow
+                key={k.v}
+                role="menuitemcheckbox"
+                active={kindFilter.has(k.v)}
+                onClick={() => setKindFilter(toggled(kindFilter, k.v))}
+                leading={k.v === 'block' ? <IcoEvent size={16} /> : <IcoCheckSquare size={16} />}
+              >
+                {k.label}
+              </PopoverRow>
+            ))}
+            <PopoverLabel>Повторение</PopoverLabel>
+            {FREQ_FILTERS.map((f) => (
+              <PopoverRow key={f.v} role="menuitemcheckbox" active={freqFilter.has(f.v)} onClick={() => setFreqFilter(toggled(freqFilter, f.v))}>
+                {f.label}
+              </PopoverRow>
+            ))}
+          </>
+        }
       >
         <Button variant="primary" size="sm" onClick={() => setEditing('new')} title="Новая регулярная задача или событие">
           {/* На телефоне короче — иначе панель не помещается в ширину экрана */}
           <span className="label-wide">+ Задача или событие</span>
           <span className="label-narrow">+ Добавить</span>
         </Button>
-        <Select
-          inline className="cal-view-select"
-          value={freqFilter}
-          onChange={(e) => setFreqFilter(e.target.value as 'all' | RecurFreq)}
-          title="Показывать по частоте повторения"
-          aria-label="Фильтр по частоте повторения"
-        >
-          {FREQ_FILTERS.map((f) => (
-            <option key={f.v} value={f.v}>
-              {f.label}
-            </option>
-          ))}
-        </Select>
       </SubHeader>
 
       <div className="rec-list">
+        {/* Какие фильтры включены — видно над списком, сброс в один клик */}
+        {(freqFilter.size > 0 || kindFilter.size > 0) && (
+          <div className="rec-active-filters">
+            {[...KIND_FILTERS.filter((k) => kindFilter.has(k.v)), ...FREQ_FILTERS.filter((f) => freqFilter.has(f.v))].map((f) => (
+              <span key={f.v} className="rec-filter-chip">
+                {f.label}
+              </span>
+            ))}
+            <button type="button" className="rec-filter-reset" onClick={resetFilters}>
+              Сбросить
+            </button>
+          </div>
+        )}
         {active.length === 0 && completed.length === 0 && (
           emptyByFilter ? (
             <EmptyState className="rec-empty" icon={<IcoRecurring size={40} color="#22c55e" />} title="Ничего не найдено">
-              Нет повторов с выбранной частотой.
+              Нет повторов под выбранные фильтры.
             </EmptyState>
           ) : (
             <EmptyState

@@ -18,6 +18,9 @@ export function SubHeader({
   right,
   className,
   compact,
+  filterSections,
+  filterExtraCount,
+  onResetFilters,
 }: {
   memberFilter: ReadonlySet<ID>
   onMemberFilterChange: (f: ReadonlySet<ID>) => void
@@ -27,6 +30,10 @@ export function SubHeader({
   className?: string
   /** Свою кнопку фильтров раздел передаёт в right (доска — участники этой доски) */
   compact?: boolean
+  /** Доп. разделы в меню «Фильтры» (см. BoardFilters) */
+  filterSections?: ReactNode
+  filterExtraCount?: number
+  onResetFilters?: () => void
 }) {
   const store = useBoard()
 
@@ -43,6 +50,9 @@ export function SubHeader({
               members={store.visibleMembers}
               memberFilter={memberFilter}
               onMemberFilterChange={onMemberFilterChange}
+              sections={filterSections}
+              extraCount={filterExtraCount}
+              onResetExtra={onResetFilters}
             />
           )}
         </div>
