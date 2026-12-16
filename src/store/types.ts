@@ -10,6 +10,8 @@ export interface SeriesInput {
   rule: RecurrenceRule
   kind?: CardKind
   meetingUrl?: string
+  /** Цвет в календаре (ключ CAL_COLORS); не передан — без цвета */
+  color?: string
   /** Доска серии. Не передан при создании — первая видимая доска. */
   boardId?: ID
   start?: string

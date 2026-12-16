@@ -275,3 +275,44 @@
   color: var(--danger);
 }
 
+
+/* Повтор-событие: значок вместо галочки (событие не выполняется) */
+.rec-event-ico {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-soft);
+}
+
+.rec-kind {
+  align-self: flex-start;
+}
+
+/* Цвет повторяющегося события */
+.rec-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.rec-color {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.rec-color.none {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+}
+.rec-color.on {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
+}

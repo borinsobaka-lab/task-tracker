@@ -202,6 +202,8 @@ function Subline({ card }: { card: Card }) {
   const text =
     card.seriesId && card.kind === 'meeting'
       ? 'Повторяющаяся встреча — видна только в календаре'
+      : card.seriesId && card.kind === 'block'
+        ? 'Повторяющееся событие — видно только вам; все повторения настраиваются в разделе «Повтор»'
       : card.seriesId
         ? 'Повторяющаяся задача — настраивается в разделе «Регулярное»'
         : card.kind === 'meeting'

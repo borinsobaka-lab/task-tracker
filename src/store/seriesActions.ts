@@ -1,18 +1,19 @@
 // Повторяющиеся задачи и встречи.
 
-import type { Series } from '../types'
+import type { BoardData, Series } from '../types'
 import { firstOccurrence } from '../recurrence'
 import { nowISO, toDateKey, uid } from '../utils'
-import { makeInstance, topUpMeetingSeries, adoptLegacyTemplate, applySeriesToTaskInstances } from './seriesSync'
+import { makeInstance, topUpMeetingSeries, adoptLegacyTemplate, applySeriesToTaskInstances, applySharedToInstances } from './seriesSync'
 import { touch } from './helpers'
 import type { StoreCtx } from './context'
-import type { SeriesActions } from './types'
+import type { SeriesActions, SeriesInput } from './types'
 
 export function seriesActions(ctx: StoreCtx): SeriesActions {
   const { engine, data, identity, visibleBoards, visibleBoardIds, cardVisible } = ctx
   return {
     series: Object.values(data.series ?? {}).filter(
-      (s) => !s.deleted && visibleBoardIds.has(s.boardId),
+      // Серия событий личная — только автору (как и сами события)
+      (s) => !s.deleted && (s.kind === 'block' ? !s.createdBy || s.createdBy === identity?.id : visibleBoardIds.has(s.boardId)),
     ),
     seriesById: (id) => data.series?.[id],
     recurringCards: () => Object.values(data.cards).filter((c) => !c.deleted && !!c.seriesId && cardVisible(c)),
@@ -21,11 +22,15 @@ export function seriesActions(ctx: StoreCtx): SeriesActions {
         const ts = nowISO()
         const sid = uid()
         if (!d.series) d.series = {}
+        const isEvent = input.kind === 'block'
         const s: Series = {
           id: sid,
-          title: input.title.trim() || 'Регулярная задача',
+          ...(isEvent ? { kind: 'block' as const } : {}),
+          title: input.title.trim() || (isEvent ? 'Событие' : 'Регулярная задача'),
           description: input.description ?? '',
-          assigneeIds: [...input.assigneeIds],
+          // Событие личное: без участников
+          assigneeIds: isEvent ? [] : [...input.assigneeIds],
+          ...(input.color ? { color: input.color } : {}),
           rule: input.rule,
           boardId: input.boardId ?? visibleBoards[0]?.id ?? '',
           ...(identity ? { createdBy: identity.id } : {}),
@@ -37,6 +42,12 @@ export function seriesActions(ctx: StoreCtx): SeriesActions {
           updatedAt: ts,
         }
         d.series[sid] = s
+        // События не выполняются: ближайшие повторения сразу лежат в календаре
+        if (isEvent) {
+          delete s.checklist
+          topUpMeetingSeries(d, s)
+          return
+        }
         const firstKey = firstOccurrence(toDateKey(new Date()), s.rule)
         if (firstKey) {
           const inst = makeInstance(sid, s, firstKey, ts)
@@ -48,6 +59,7 @@ export function seriesActions(ctx: StoreCtx): SeriesActions {
         const s = d.series?.[id]
         if (!s || s.deleted) return
         const ts = nowISO()
+        if (s.kind === 'block') return updateEventSeries(d, s, input)
         adoptLegacyTemplate(d, s)
         const ruleChanged = JSON.stringify(input.rule) !== JSON.stringify(s.rule)
         // Время у каждого повторения может быть своим (перенесли в календаре) —
@@ -187,4 +199,40 @@ export function seriesActions(ctx: StoreCtx): SeriesActions {
         for (const s of Object.values(d.series)) topUpMeetingSeries(d, s)
       }),
   }
+}
+
+/**
+ * Правка серии событий в «Повторе» — для всех повторений: название, описание, цвет;
+ * время и правило — у будущих (прошедшие не трогаем). Даты, выпавшие из нового
+ * правила, убираются, недостающие досоздаются (topUpMeetingSeries).
+ */
+function updateEventSeries(d: BoardData, s: Series, input: SeriesInput): void {
+  s.title = input.title.trim() || s.title
+  s.description = input.description ?? ''
+  s.rule = input.rule
+  if (input.color) s.color = input.color
+  else delete s.color
+  if (input.start) {
+    s.start = input.start
+    s.durationMin = input.durationMin ?? 60
+  } else {
+    delete s.start
+    delete s.durationMin
+  }
+  touch(s)
+  applySharedToInstances(d, s)
+  const today = toDateKey(new Date())
+  for (const c of Object.values(d.cards)) {
+    if (c.seriesId !== s.id || c.deleted || (c.date ?? '') < today) continue
+    if ((c.start ?? '') === (s.start ?? '') && (c.durationMin ?? 60) === (s.durationMin ?? 60)) continue
+    if (s.start) {
+      c.start = s.start
+      c.durationMin = s.durationMin
+    } else {
+      delete c.start
+      delete c.durationMin
+    }
+    touch(c)
+  }
+  topUpMeetingSeries(d, s)
 }

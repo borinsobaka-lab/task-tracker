@@ -225,7 +225,7 @@ test('конфетти: чекбокс в календаре запускает 
 test('конфетти: отметка в разделе «Повтор» запускает анимацию', async ({ page }) => {
   await createIdentity(page)
   await page.getByRole('button', { name: 'Повтор' }).click()
-  await page.getByRole('button', { name: /Регулярная задача/ }).click()
+  await page.getByRole('button', { name: /Задача или событие/ }).click()
   await page.getByPlaceholder(/Планёрка/).fill('Регулярная задача')
   await page.getByRole('button', { name: 'Сохранить' }).click()
   await page.locator('.rec-check').first().click()
@@ -298,7 +298,7 @@ test('мобильная навигация: разделы в нижнем ме
 test('повтор: описание одной строкой и новый крестик в редакторе', async ({ page }) => {
   await createIdentity(page)
   await page.getByRole('button', { name: 'Повтор' }).click()
-  await page.getByRole('button', { name: /Регулярная задача/ }).click()
+  await page.getByRole('button', { name: /Задача или событие/ }).click()
   await page.getByPlaceholder(/Планёрка/).fill('Планёрка')
   const editor = page.locator('.rec-editor .ProseMirror').first()
   await editor.click()
@@ -1393,7 +1393,7 @@ test('фильтры доски: кнопка «Фильтры» справа, �
 test('календарь: будущие повторения регулярной задачи видны заранее', async ({ page }) => {
   await createIdentity(page)
   await page.getByRole('button', { name: 'Повтор' }).click()
-  await page.getByRole('button', { name: /Регулярная задача/ }).click()
+  await page.getByRole('button', { name: /Задача или событие/ }).click()
   await page.getByPlaceholder(/Планёрка/).fill('Зарядка')
   await page.locator('.rec-freq').getByRole('button', { name: 'Ежедневно' }).click()
   await page.getByRole('button', { name: 'Сохранить' }).click()
@@ -1412,7 +1412,7 @@ test('календарь: будущие повторения регулярно
 test('повтор: правка времени не стирает описание и чек-лист, заполненные в календаре', async ({ page }) => {
   await createIdentity(page)
   await page.getByRole('button', { name: 'Повтор' }).click()
-  await page.getByRole('button', { name: /Регулярная задача/ }).click()
+  await page.getByRole('button', { name: /Задача или событие/ }).click()
   await page.getByPlaceholder(/Планёрка/).fill('Контроль АМО')
   await page.locator('.rec-freq').getByRole('button', { name: 'Ежедневно' }).click()
   await page.getByRole('button', { name: 'Сохранить' }).click()
@@ -2665,4 +2665,46 @@ test('цвет задачи: выбирается только в календа
   await page.locator('.board-card', { hasText: 'Цветная' }).click()
   await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeVisible()
   await expect(page.getByTestId('card-color')).toHaveCount(0)
+})
+
+test('повтор: событие каждый день — в календаре заранее, правка одного или всех', async ({ page }) => {
+  await createIdentity(page)
+  await page.getByRole('button', { name: 'Повтор' }).click()
+  await page.getByRole('button', { name: /Задача или событие/ }).click()
+  await page.getByRole('tab', { name: 'Событие' }).click()
+  await page.getByPlaceholder('Например: Обед').fill('Обед')
+  // У события нет чек-листа и ответственных, зато есть цвет
+  await expect(page.getByTestId('rec-checklist')).toHaveCount(0)
+  await expect(page.getByText('Ответственные')).toHaveCount(0)
+  await page.getByRole('option', { name: 'Банан' }).click()
+  await page.locator('.rec-editor').getByRole('button', { name: 'Ежедневно' }).click()
+  await page.locator('.rec-time-row input[type="time"]').fill('13:00')
+  await page.getByRole('button', { name: 'Сохранить' }).click()
+
+  // В списке — одна строка на серию, без галочки
+  const row = page.locator('.rec-row', { hasText: 'Обед' })
+  await expect(row).toHaveCount(1)
+  await expect(row.locator('.rec-check')).toHaveCount(0)
+
+  // В календаре — повторения своего цвета на ближайшие дни
+  await page.keyboard.press('2')
+  await page.keyboard.press('w')
+  const evs = page.locator('.cal-event.timeblock:not(.projected)', { hasText: 'Обед' })
+  await expect(evs.first()).toBeVisible()
+  const n = await evs.count()
+  expect(n).toBeGreaterThan(1)
+  await expect(evs.first()).toHaveCSS('background-color', 'rgb(246, 191, 38)')
+
+  // Название меняется у всех повторений
+  await evs.first().click()
+  await page.locator('textarea.cm-title').fill('Ланч')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.cal-event.timeblock:not(.projected)', { hasText: 'Ланч' })).toHaveCount(n)
+
+  // Удалить можно только это повторение
+  const lunch = page.locator('.cal-event.timeblock:not(.projected)', { hasText: 'Ланч' })
+  await lunch.last().click()
+  await page.getByRole('button', { name: 'Действия с задачей' }).click()
+  await page.getByRole('menuitem', { name: 'Только это' }).click()
+  await expect(lunch).toHaveCount(n - 1)
 })

@@ -4,14 +4,15 @@ import type { SeriesInput } from '../store'
 import type { Card, ID, Member, RecurFreq, RecurrenceRule, Series } from '../types'
 import { describeRule, ruleIsValid } from '../recurrence'
 import type { ViewProps } from '../viewProps'
-import { fmtDayMonth, inBoardFilter, parseDateKey, uid } from '../utils'
+import { fmtDayMonth, inBoardFilter, parseDateKey, toDateKey, uid } from '../utils'
 import { hasText, mdToPlain } from '../markdownText'
-import { IcoCheck, IcoNone, IcoRecurring, IcoX } from '../icons'
+import { IcoCheck, IcoEvent, IcoNone, IcoRecurring, IcoX } from '../icons'
 import { Avatar, AvatarStack, BoardAvatar, BoardInitial } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
 import { SubHeader } from './SubHeader'
 import { boardAccentOf } from '../boardBackgrounds'
-import { Button, EmptyState, Modal, ModalActions, ModalHeader, confirmDialog, Select } from '../ui'
+import { Button, EmptyState, Modal, ModalActions, ModalHeader, Tabs, confirmDialog, Select } from '../ui'
+import { CAL_COLORS, calColor } from '../calendarColors'
 import './recurring.css'
 
 // Редактор описания (TipTap) — отдельным чанком, только когда открыта форма серии
@@ -41,12 +42,26 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
   const [freqFilter, setFreqFilter] = useState<'all' | RecurFreq>('all')
 
   const inFilter = (c: Card) =>
-    (memberFilter.size === 0 || c.assigneeIds.some((id) => memberFilter.has(id))) &&
-    inBoardFilter(c.boardId, boardFilter)
+    c.kind === 'block'
+      ? // Событие личное: без участников и вне досок — видно, если в фильтре я (или фильтра нет)
+        memberFilter.size === 0 || (!!store.identity && memberFilter.has(store.identity.id))
+      : (memberFilter.size === 0 || c.assigneeIds.some((id) => memberFilter.has(id))) && inBoardFilter(c.boardId, boardFilter)
   const freqOf = (c: Card) => (c.seriesId ? store.seriesById(c.seriesId)?.rule.freq : undefined)
   const inFreq = (c: Card) => freqFilter === 'all' || freqOf(c) === freqFilter
-  // Раздел «Регулярное» — только задачи; повторяющиеся встречи живут в календаре
-  const tasks = store.recurringCards().filter((c) => c.kind !== 'meeting')
+  // Раздел «Повтор» — задачи и события; повторяющиеся встречи живут в календаре.
+  // У события в календаре заранее лежат несколько повторений — здесь из них одна
+  // строка на серию: ближайшее (сегодня или позже), иначе последнее.
+  const all = store.recurringCards().filter((c) => c.kind !== 'meeting')
+  const todayKey = toDateKey(new Date())
+  const eventRow = new Map<ID, Card>()
+  for (const c of all) {
+    if (c.kind !== 'block') continue
+    const cur = eventRow.get(c.seriesId!)
+    const key = c.date ?? ''
+    const better = !cur || (key >= todayKey ? (cur.date ?? '') < todayKey || key < (cur.date ?? '') : (cur.date ?? '') < todayKey && key > (cur.date ?? ''))
+    if (better) eventRow.set(c.seriesId!, c)
+  }
+  const tasks = all.filter((c) => c.kind !== 'block' || eventRow.get(c.seriesId!) === c)
   const insts = tasks.filter((c) => inFilter(c) && inFreq(c))
   const active = insts
     .filter((c) => !c.done)
@@ -71,9 +86,9 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
         memberFilter={memberFilter}
         onMemberFilterChange={onMemberFilterChange}
       >
-        <Button variant="primary" size="sm" onClick={() => setEditing('new')} title="Новая регулярная задача">
+        <Button variant="primary" size="sm" onClick={() => setEditing('new')} title="Новая регулярная задача или событие">
           {/* На телефоне короче — иначе панель не помещается в ширину экрана */}
-          <span className="label-wide">+ Регулярная задача</span>
+          <span className="label-wide">+ Задача или событие</span>
           <span className="label-narrow">+ Добавить</span>
         </Button>
         <Select
@@ -95,20 +110,20 @@ export function RecurringView({ memberFilter, onMemberFilterChange, boardFilter 
         {active.length === 0 && completed.length === 0 && (
           emptyByFilter ? (
             <EmptyState className="rec-empty" icon={<IcoRecurring size={40} color="#22c55e" />} title="Ничего не найдено">
-              Нет регулярных задач с выбранным повторением.
+              Нет повторов с выбранной частотой.
             </EmptyState>
           ) : (
             <EmptyState
               className="rec-empty"
               icon={<IcoRecurring size={40} color="#22c55e" />}
-              title="Регулярных задач пока нет"
+              title="Повторов пока нет"
               action={
                 <Button variant="primary" onClick={() => setEditing('new')}>
                   Добавить первую
                 </Button>
               }
             >
-              Задачи, которые повторяются каждый день, неделю или месяц. Следующие повторения видны в календаре заранее.
+              Задачи и события (обед, пробуждение…), которые повторяются каждый день, неделю или месяц. Следующие повторения видны в календаре заранее.
             </EmptyState>
           )
         )}
@@ -149,7 +164,9 @@ function RecRow({
   onToggle: () => void
 }) {
   const store = useBoard()
-  const project = store.boards.length > 1 ? store.tagOf(card) : undefined
+  const isEvent = card.kind === 'block'
+  const project = !isEvent && store.boards.length > 1 ? store.tagOf(card) : undefined
+  const color = calColor(card.color)
   let dateLabel = ''
   if (card.date) {
     dateLabel = fmtDayMonth(parseDateKey(card.date))
@@ -158,8 +175,14 @@ function RecRow({
   return (
     <div
       className={'rec-row' + (done ? ' done' : '')}
-      style={{ borderLeftColor: boardAccentOf((k) => store.boardBackground(k), card.boardId).solid }}
+      style={{ borderLeftColor: color ? color.hex : isEvent ? 'var(--border-strong)' : boardAccentOf((k) => store.boardBackground(k), card.boardId).solid }}
     >
+      {isEvent ? (
+        // Событие не выполняется — вместо галочки значок события его цветом
+        <span className="rec-event-ico" style={color ? { color: color.hex } : undefined} aria-hidden>
+          <IcoEvent size={18} />
+        </span>
+      ) : (
       <button
         type="button"
         className={'rec-check' + (done ? ' on' : '')}
@@ -169,6 +192,7 @@ function RecRow({
       >
         <IcoCheck size={17} color="currentColor" />
       </button>
+      )}
       <button className="rec-body" onClick={onEdit} title="Настроить повторение">
         <div className="rec-title">
           <span className="inline-ico" aria-hidden><IcoRecurring size={15} /></span>
@@ -203,6 +227,10 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
         .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))[0]
     : undefined
   const src = active ?? series
+  // Тип повтора: задача или событие (пробуждение, обед…: без выполнения, с цветом, личное)
+  const [kind, setKind] = useState<'task' | 'block'>(series?.kind === 'block' ? 'block' : 'task')
+  const isEvent = kind === 'block'
+  const [color, setColor] = useState<string | undefined>(src?.color)
   const [title, setTitle] = useState(src?.title ?? '')
   const [description, setDescription] = useState(src?.description ?? '')
   const [assignees, setAssignees] = useState<ID[]>(src?.assigneeIds ?? [])
@@ -237,15 +265,26 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
     if (!ruleIsValid(rule)) {
       return setError(freq === 'weekly' ? 'Выберите хотя бы один день недели.' : 'Выберите хотя бы одно число месяца.')
     }
-    const input: SeriesInput = {
-      title,
-      description,
-      assigneeIds: assignees,
-      rule,
-      ...(boardId ? { boardId } : {}),
-      ...(hasTime ? { start: time, durationMin: duration } : {}),
-      checklist: newItem.trim() ? [...checklist, { id: uid(), text: newItem }] : checklist,
-    }
+    const input: SeriesInput = isEvent
+      ? {
+          kind: 'block',
+          title,
+          description,
+          assigneeIds: [],
+          rule,
+          ...(boardId ? { boardId } : {}),
+          ...(hasTime ? { start: time, durationMin: duration } : {}),
+          ...(color ? { color } : {}),
+        }
+      : {
+          title,
+          description,
+          assigneeIds: assignees,
+          rule,
+          ...(boardId ? { boardId } : {}),
+          ...(hasTime ? { start: time, durationMin: duration } : {}),
+          checklist: newItem.trim() ? [...checklist, { id: uid(), text: newItem }] : checklist,
+        }
     if (series) store.updateSeries(series.id, input)
     else store.addSeries(input)
     onClose()
@@ -253,7 +292,7 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
 
   const remove = async () => {
     if (!series) return
-    if (await confirmDialog({ title: 'Удалить регулярную задачу?', text: 'Её будущие и активные повторения исчезнут.', confirmLabel: 'Удалить', danger: true })) {
+    if (await confirmDialog({ title: isEvent ? 'Удалить повторяющееся событие?' : 'Удалить регулярную задачу?', text: 'Её будущие и активные повторения исчезнут.', confirmLabel: 'Удалить', danger: true })) {
       store.deleteSeries(series.id)
       onClose()
     }
@@ -261,18 +300,65 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
 
   return (
     <Modal onClose={onClose} className="dialog rec-editor">
-        <ModalHeader title={series ? 'Регулярная задача' : 'Новая регулярная задача'} onClose={onClose} />
+        <ModalHeader
+          title={series ? (isEvent ? 'Повторяющееся событие' : 'Регулярная задача') : isEvent ? 'Новое повторяющееся событие' : 'Новая регулярная задача'}
+          onClose={onClose}
+        />
 
-        <label className="field-label">Название</label>
-        <input className="input" placeholder="Например: Планёрка" value={title} autoFocus onChange={(e) => setTitle(e.target.value)} />
+        {/* Тип выбирается при создании; у готовой серии не меняется */}
+        {!series && (
+          <Tabs
+            className="rec-kind"
+            label="Тип"
+            value={kind}
+            onChange={(k) => {
+              setKind(k)
+              // Событию обычно нужно время (обед в 13:00) — включаем сразу
+              if (k === 'block') setHasTime(true)
+            }}
+            items={[
+              { value: 'task', label: 'Задача', icon: <IcoCheck size={14} /> },
+              { value: 'block', label: 'Событие', icon: <IcoEvent size={14} /> },
+            ]}
+          />
+        )}
+
+        <label className="field-label" style={!series ? { marginTop: 14 } : undefined}>Название</label>
+        <input className="input" placeholder={isEvent ? 'Например: Обед' : 'Например: Планёрка'} value={title} autoFocus onChange={(e) => setTitle(e.target.value)} />
 
         <label className="field-label" style={{ marginTop: 14 }}>
           Описание
         </label>
         <Suspense fallback={<div className="rte" style={{ minHeight: 120 }} />}>
-          <RichTextEditor value={description} onChange={setDescription} placeholder="Добавьте описание… (появится в задаче в календаре)" />
+          <RichTextEditor value={description} onChange={setDescription} placeholder={`Добавьте описание… (появится в ${isEvent ? "событии" : "задаче"} в календаре)`} />
         </Suspense>
 
+        {isEvent ? (
+          <>
+            <label className="field-label" style={{ marginTop: 14 }}>
+              Цвет
+            </label>
+            <div className="rec-colors" role="listbox" aria-label="Цвет в календаре">
+              <button type="button" role="option" aria-selected={!color} aria-label="По умолчанию" title="По умолчанию" className={'rec-color none' + (!color ? ' on' : '')} onClick={() => setColor(undefined)} />
+              {CAL_COLORS.map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  role="option"
+                  aria-selected={color === c.key}
+                  aria-label={c.name}
+                  title={c.name}
+                  className={'rec-color' + (color === c.key ? ' on' : '')}
+                  style={{ background: c.hex }}
+                  onClick={() => setColor(c.key)}
+                >
+                  {color === c.key && <IcoCheck size={13} />}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+        <>
         <label className="field-label" style={{ marginTop: 14 }}>
           Чек-лист
         </label>
@@ -359,6 +445,9 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
           </>
         )}
 
+        </>
+        )}
+
         <label className="field-label" style={{ marginTop: 14 }}>
           Повторять
         </label>
@@ -377,7 +466,7 @@ function RecurringEditor({ series, onClose }: { series: Series | null; onClose: 
 
         <label className="rec-time-toggle" style={{ marginTop: 14 }}>
           <input type="checkbox" checked={hasTime} onChange={(e) => setHasTime(e.target.checked)} />
-          Указать время (иначе задача закрепляется вверху дня в календаре)
+          Указать время (иначе {isEvent ? 'событие' : 'задача'} закрепляется вверху дня в календаре)
         </label>
         {hasTime && (
           <div className="rec-time-row">
