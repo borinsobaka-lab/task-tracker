@@ -163,26 +163,6 @@ function MemberRow({ member }: { member: Member }) {
         </div>
         <MemberEmail member={member} />
         <MemberBoards member={member} />
-        <div className="settings-member-row2">
-          <label className="settings-sleep" title="До скольки часов спит — в календаре это время будет серым">
-            <span>спит до</span>
-            <Select
-              className="settings-sleep-select"
-              value={member.sleepUntil ?? ''}
-              onChange={(e) => {
-                const v = e.target.value
-                store.updateMember(member.id, { sleepUntil: v === '' ? undefined : Number(v) })
-              }}
-            >
-              <option value="">—</option>
-              {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
-                <option key={h} value={h}>
-                  {String(h).padStart(2, '0')}:00
-                </option>
-              ))}
-            </Select>
-          </label>
-        </div>
       </div>
       {colorsOpen && (
         <div className="color-row settings-swatch-row">

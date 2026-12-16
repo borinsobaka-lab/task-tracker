@@ -60,12 +60,16 @@
   align-items: center;
   gap: 10px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  /* Полоса слева — цвет исходной доски задачи (задаётся из кода) */
-  border-left: 4px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
+  /* Как карточка на доске: без рамки и полосы, мягкая плоская тень, скругление как там.
+     Доску показывает её иконка справа. */
+  border: none;
+  border-radius: var(--radius-xs);
+  padding: 8px 12px;
   box-shadow: var(--shadow-card);
+  transition: box-shadow 0.08s;
+}
+.rec-row:hover {
+  box-shadow: var(--shadow-card), inset 0 0 0 2px var(--focus);
 }
 .rec-row.done {
   opacity: 0.6;
