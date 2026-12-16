@@ -21,8 +21,12 @@ import { assignableMembers } from '../card/CardMeta'
 import { hasUnseenComments, liveComments } from '../commentsSeen'
 import { useDismiss, useGhostExit, useMenuKeys } from '../../ui'
 
-export function cardClassName({ card, mirror }: BoardItem): string {
-  return 'board-card' + (card.done ? ' done' : '') + (mirror ? ' mirror' : '')
+/** Зеркало в «Готово» своей доски, у правила которого есть обратное соответствие:
+ *  оно показано выполненным, хотя исходная задача уехала в другой этап (не done) */
+const mirrorDone = (info?: CardInfo): boolean => !!info?.mirror?.backDone && !!info.mirror.inLast
+
+export function cardClassName({ card, mirror }: BoardItem, info?: CardInfo): string {
+  return 'board-card' + (card.done || mirrorDone(info) ? ' done' : '') + (mirror ? ' mirror' : '')
 }
 
 /** Зеркало: доска-источник, её цвет и «галочка» через обратное соответствие */
@@ -110,7 +114,7 @@ export const BoardCard = memo(function BoardCard({ item, info, members, suppress
         transition,
         ...(info.mirror ? { ['--mirror-color' as string]: info.mirror.color } : {}),
       }}
-      className={cardClassName(item) + (isDragging ? ' card-source' : '')}
+      className={cardClassName(item, info) + (isDragging ? ' card-source' : '')}
       onClick={() => {
         if (!suppressClickRef.current) onOpen()
       }}
@@ -240,7 +244,7 @@ export function CardContent({ item, info, members, interactive }: { item: BoardI
   if (card.date) {
     dateLabel = fmtDayMonth(parseDateKey(card.date))
     if (card.start) dateLabel += `, ${card.start}`
-    overdue = !card.done && card.date < toDateKey(new Date())
+    overdue = !card.done && !mirrorDone(info) && card.date < toDateKey(new Date())
   }
 
   // Зеркало, у правила которого есть обратное соответствие для «Готово» этой доски:

@@ -1948,6 +1948,8 @@ test('автоматизация: обратное соответствие — 
   const doneMirror = col('Готово').locator('.board-card.mirror', { hasText: 'Задача на проверку' })
   await expect(doneMirror).toBeVisible()
   await expect(doneMirror.locator('.card-done-toggle')).toHaveClass(/(^|\s)on(\s|$)/)
+  // Выглядит выполненной: бледная и зачёркнутая, как обычные задачи в «Готово»
+  await expect(doneMirror).toHaveClass(/(^|\s)done(\s|$)/)
   await page.waitForTimeout(300)
   await expect(doneMirror).toBeVisible()
 
@@ -1957,6 +1959,7 @@ test('автоматизация: обратное соответствие — 
   const src = col('В работе').locator('.board-card', { hasText: 'Задача на проверку' })
   await expect(src).toBeVisible()
   await expect(src.locator('.card-done-toggle')).not.toHaveClass(/(^|\s)on(\s|$)/)
+  await expect(src).not.toHaveClass(/(^|\s)done(\s|$)/)
 
   // Проверяющий вернул задачу в «Нужно сделать» — зеркало у меня тоже вернулось
   await src.click()

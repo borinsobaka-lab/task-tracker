@@ -109,7 +109,7 @@ export function BoardView({
         </div>
         <DragOverlay>
           {activeItem ? (
-            <div className={cardClassName(activeItem) + ' card-overlay'}>
+            <div className={cardClassName(activeItem, cardInfo(store, activeItem, seenAt(activeItem.card.id))) + ' card-overlay'}>
               <CardContent item={activeItem} info={cardInfo(store, activeItem, seenAt(activeItem.card.id))} members={members} />
             </div>
           ) : null}
