@@ -36,7 +36,7 @@ export const HOTKEY_GROUPS: { title: string; items: { keys: string[]; text: stri
     items: [
       { keys: ['/'], text: 'Поиск задач и заметок' },
       { keys: ['N'], text: 'Создать задачу (в «Заметках» — заметку)' },
-      { keys: ['1'], text: 'Раздел «Доска»' },
+      { keys: ['1'], text: 'Раздел «Доска»; на доске — выбор доски' },
       { keys: ['2'], text: 'Раздел «Календарь»' },
       { keys: ['3'], text: 'Раздел «Заметки»' },
       { keys: ['4'], text: 'Раздел «Повтор»' },
@@ -56,6 +56,7 @@ export const HOTKEY_GROUPS: { title: string; items: { keys: string[]; text: stri
   {
     title: 'Доска',
     items: [
+      { keys: ['1…9'], text: 'В окне выбора доски — открыть доску с этим номером' },
       { keys: ['A'], text: 'Архив и корзина' },
       { keys: ['F'], text: 'Фильтры по участникам' },
     ],
