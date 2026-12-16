@@ -3,7 +3,7 @@
 
 import React from 'react'
 import type { Card, CustomBoard, ID, Member } from '../../types'
-import { IcoCheck, IcoMeeting, IcoEvent } from '../../icons'
+import { IcoCheck, IcoMeeting } from '../../icons'
 import { AvatarStack, BoardAvatar } from '../Avatar'
 import { HOUR_H, timeRange, yToMin } from './calendarLayout'
 import type { LaidEvent } from './calendarLayout'
@@ -140,7 +140,6 @@ export function CalChip({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
         title={projected}
         {...projectedHandlers(c, ctx)}
       >
-        {isBlock(c) && <span className="cal-chip-ico inline-ico" aria-hidden><IcoEvent size={13} /></span>}
         <span className="cal-chip-title">{c.title}</span>
         <Avatars card={c} ctx={ctx} as="span" className="cal-chip-avatars" />
       </div>
@@ -164,7 +163,6 @@ export function CalChip({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
       onClick={isRange ? () => ctx.onOpenCard(c.id) : undefined}
       {...ctx.drag.dragEvents}
     >
-      {isBlock(c) && <span className="cal-chip-ico inline-ico" aria-hidden><IcoEvent size={13} /></span>}
       {isTask(c) && <DoneCheck card={c} ctx={ctx} className="cal-chip-check" size={12} />}
       <span className="cal-chip-title">{c.title}</span>
       <Avatars card={c} ctx={ctx} as="span" className="cal-chip-avatars" />
@@ -217,7 +215,6 @@ export function CalEvent({ ev, dayIdx, past, ctx }: { ev: LaidEvent; dayIdx: num
       >
         <div className="cal-event-toprow">
           <div className="cal-event-title">
-            {isBlock(c) && <span className="cal-meeting-ico inline-ico" aria-hidden><IcoEvent size={15} /></span>}
             {c.title}
           </div>
         </div>
@@ -262,7 +259,6 @@ export function CalEvent({ ev, dayIdx, past, ctx }: { ev: LaidEvent; dayIdx: num
         )}
         <div className="cal-event-title">
           {isMeeting(c) && <span className="cal-meeting-ico inline-ico" aria-hidden><IcoMeeting size={16} /></span>}
-          {isBlock(c) && <span className="cal-meeting-ico inline-ico" aria-hidden><IcoEvent size={15} /></span>}
           {c.title}
         </div>
       </div>
@@ -310,7 +306,6 @@ export function CalSideCard({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
     >
       <div className="cal-side-title">
         {isMeeting(c) && <span className="inline-ico" aria-hidden><IcoMeeting size={16} /></span>}
-        {isBlock(c) && <span className="inline-ico" aria-hidden><IcoEvent size={15} /></span>}
         {c.title}
       </div>
       <Avatars card={c} ctx={ctx} className="cal-side-meta" />
