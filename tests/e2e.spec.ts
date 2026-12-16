@@ -2760,3 +2760,26 @@ test('повтор: фильтры по типу и частоте — в мен
   await expect(page.locator('.rec-row')).toHaveCount(2)
   await expect(page.locator('.rec-active-filters')).toHaveCount(0)
 })
+
+test('выбор доски с клавиатуры: «1» на доске открывает список, цифра — доску', async ({ page }) => {
+  await seedBoards(page, ['Альфа', 'Бета', 'Гамма'], [['c0', 'Задача Беты', 1, 'boris']])
+  const dlg = page.getByRole('dialog', { name: 'Выбор доски' })
+  // Из календаря «1» — просто на доску
+  await page.keyboard.press('2')
+  await page.keyboard.press('1')
+  await expect(dlg).toHaveCount(0)
+  // Ещё раз «1» — окно выбора; поиск не в фокусе, доски пронумерованы
+  await page.keyboard.press('1')
+  await expect(dlg).toBeVisible()
+  await expect(dlg.getByPlaceholder('Поиск досок')).not.toBeFocused()
+  await expect(dlg.locator('.bsw-tile', { hasText: 'Бета' }).locator('.bsw-num')).toHaveText('2')
+  await page.keyboard.press('2')
+  await expect(dlg).toBeHidden()
+  await expect(page.locator('.board-card', { hasText: 'Задача Беты' })).toBeVisible()
+  // Буква начинает поиск
+  await page.keyboard.press('1')
+  await page.keyboard.press('KeyX')
+  await expect(dlg.getByPlaceholder('Поиск досок')).toBeFocused()
+  await expect(dlg.getByPlaceholder('Поиск досок')).toHaveValue('x')
+  await expect(dlg.locator('.bsw-tile')).toHaveCount(0)
+})
