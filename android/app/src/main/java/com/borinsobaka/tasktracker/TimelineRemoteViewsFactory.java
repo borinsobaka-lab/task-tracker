@@ -46,7 +46,7 @@ import java.util.TimeZone;
  * красная горизонтальная линия, показывающая, сколько её времени прошло.
  *
  * Цвета плашек: задача или встреча, покрашенная в разделе «Календарь», — её цветом
- * целиком (как на сайте); задача без цвета — синяя, встреча — «Эвкалипт»; встреча из
+ * целиком (как на сайте); задача без цвета — синяя, встреча — «Мандарин»; встреча из
  * Google/Яндекс Календаря без ответа на приглашение — серая в обводке; событие без
  * цвета — светло-серое. Справа — иконка доски (или буква на цвете доски).
  */
@@ -55,7 +55,7 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
     static final String APP_URL = "https://borinsobaka-lab.github.io/task-tracker/";
     static final int RED = 0xFFDC2626;
     static final int ACCENT = 0xFF357A17;
-    static final int MEETING_COLOR = 0xFF009688; // встречи — «Эвкалипт», как в разделе «Календарь»
+    static final int MEETING_COLOR = 0xFFF4511E; // встречи — «Мандарин», как в разделе «Календарь»
     static final int TASK_COLOR = 0xFF4285F4;    // задача без выбранного цвета — синий «Кобальт»
     static final int NO_COLOR_BG = 0xFFE8EAED;   // событие без цвета — светло-серая плашка на белом
     static final int NO_COLOR_DONE = 0xFFF6F7F8;
@@ -336,7 +336,7 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
                 allDay ? R.layout.widget_item_task_allday : R.layout.widget_item_task);
 
         // Плашка: покрашенная в «Календаре» — её цветом целиком (задача без цвета — синяя);
-        // встреча — «Эвкалипт», неподтверждённая — серая в обводке; событие без цвета — серое
+        // встреча — «Мандарин», неподтверждённая — серая в обводке; событие без цвета — серое
         boolean filled = it.fill != null && !(isMeeting && it.unconfirmed);
         boolean blue = !filled && isMeeting && !it.unconfirmed;
         int fillColor = filled ? it.fill : MEETING_COLOR;

@@ -38,9 +38,9 @@ export const CAL_COLORS: CalColor[] = [
 const BY_KEY = new Map(CAL_COLORS.map((c) => [c.key, c]))
 
 /** Цвет задачи без выбранного цвета: синий «Кобальт» (белая карточка терялась на белом
- *  календаре). Встречи по умолчанию — «Эвкалипт» (токен --meeting), события — серые. */
+ *  календаре). Встречи по умолчанию — «Мандарин» (токен --meeting), события — серые. */
 export const DEFAULT_TASK_COLOR = '#4285F4'
-export const DEFAULT_MEETING_COLOR = '#009688'
+export const DEFAULT_MEETING_COLOR = '#F4511E'
 
 /** Цвет по ключу; неизвестный ключ (или его нет) — undefined: задача без цвета */
 export function calColor(key: string | undefined | null): CalColor | undefined {
