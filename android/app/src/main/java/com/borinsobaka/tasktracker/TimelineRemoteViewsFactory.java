@@ -46,17 +46,18 @@ import java.util.TimeZone;
  * красная горизонтальная линия, показывающая, сколько её времени прошло.
  *
  * Цвета плашек: задача или встреча, покрашенная в разделе «Календарь», — её цветом
- * целиком (как на сайте); встреча без цвета — синяя; встреча из Google/Яндекс
- * Календаря без ответа на приглашение — серая в синей обводке; задача без цвета —
- * светло-серая. Справа — иконка доски (или буква на цвете доски).
+ * целиком (как на сайте); задача без цвета — синяя, встреча — «Эвкалипт»; встреча из
+ * Google/Яндекс Календаря без ответа на приглашение — серая в обводке; событие без
+ * цвета — светло-серое. Справа — иконка доски (или буква на цвете доски).
  */
 public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory {
 
     static final String APP_URL = "https://borinsobaka-lab.github.io/task-tracker/";
     static final int RED = 0xFFDC2626;
     static final int ACCENT = 0xFF357A17;
-    static final int MEETING_COLOR = 0xFF1A73E8; // встречи синие, как в разделе «Календарь»
-    static final int NO_COLOR_BG = 0xFFF1F3F4;   // задача без цвета — светло-серая плашка на белом
+    static final int MEETING_COLOR = 0xFF009688; // встречи — «Эвкалипт», как в разделе «Календарь»
+    static final int TASK_COLOR = 0xFF4285F4;    // задача без выбранного цвета — синий «Кобальт»
+    static final int NO_COLOR_BG = 0xFFE8EAED;   // событие без цвета — светло-серая плашка на белом
     static final int NO_COLOR_DONE = 0xFFF6F7F8;
     static final int CARD_H_DP = 50; // высота карточки — для позиционирования красной линии
 
@@ -334,8 +335,8 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
         RemoteViews rv = new RemoteViews(ctx.getPackageName(),
                 allDay ? R.layout.widget_item_task_allday : R.layout.widget_item_task);
 
-        // Плашка: покрашенная в «Календаре» — её цветом целиком; встреча — синяя,
-        // неподтверждённая — серая в синей обводке; задача без цвета — светло-серая
+        // Плашка: покрашенная в «Календаре» — её цветом целиком (задача без цвета — синяя);
+        // встреча — «Эвкалипт», неподтверждённая — серая в обводке; событие без цвета — серое
         boolean filled = it.fill != null && !(isMeeting && it.unconfirmed);
         boolean blue = !filled && isMeeting && !it.unconfirmed;
         int fillColor = filled ? it.fill : MEETING_COLOR;
@@ -670,6 +671,7 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
                 it.boardId = o.isNull("boardId") ? null : o.optString("boardId", null);
                 String fillHex = o.isNull("color") ? null : o.optString("color", null);
                 if (fillHex != null && !fillHex.isEmpty()) it.fill = parseColor(fillHex);
+                else if (!"meeting".equals(it.kind) && !"block".equals(it.kind)) it.fill = TASK_COLOR;
                 JSONArray mem = o.optJSONArray("members");
                 if (mem != null) {
                     for (int m = 0; m < mem.length(); m++) {

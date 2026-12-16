@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { calColor, textOnColor } from '../../calendarColors'
+import { DEFAULT_TASK_COLOR, calColor, textOnColor } from '../../calendarColors'
 import { useBoard } from '../../store'
 import type { Card, ID, Member } from '../../types'
 import { addDays, clamp, parseDateKey, toDateKey } from '../../utils'
@@ -58,7 +58,7 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
     // Задачи — белые (как карточки во всех разделах), встречи — чёрные,
     // готовые — тёмно-зелёные со штриховкой
     // Покрашенная в календаре задача — своим цветом; выполненная — зелёная
-    const colorOf = (c: Card): string => (c.done ? '#16a34a' : calColor(c.color)?.hex ?? (isMeeting(c) ? 'var(--meeting)' : 'var(--surface)'))
+    const colorOf = (c: Card): string => (c.done ? '#16a34a' : calColor(c.color)?.hex ?? (isMeeting(c) ? 'var(--meeting)' : DEFAULT_TASK_COLOR))
     // Прошедшая по времени встреча (у встреч нет отметки «выполнено» — гасим по времени)
     const nowMs = Date.now()
     const isPastMeeting = (c: Card): boolean => {
@@ -452,7 +452,7 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
                             left: startIdx * DAY_W + 2,
                             width: (endIdx - startIdx + 1) * DAY_W - 4,
                             backgroundColor: colorOf(c),
-                            ...(!c.done && calColor(c.color) ? { color: textOnColor(calColor(c.color)!.hex), boxShadow: 'var(--shadow-sm)' } : {}),
+                            ...(!c.done && !isMeeting(c) ? { color: textOnColor(calColor(c.color)?.hex ?? DEFAULT_TASK_COLOR), boxShadow: 'var(--shadow-sm)' } : {}),
                           }}
                           title={c.title}
                           onPointerDown={beginDrag(c, 'move')}

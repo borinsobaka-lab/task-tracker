@@ -20,8 +20,8 @@
      синий текст/иконки на белом — --accent-strong. */
   --accent: #0c66e4;
   /* Встречи в календаре — свои и из внешних календарей — один синий */
-  --meeting: #1a73e8;
-  --meeting-hover: #1765cc;
+  --meeting: #009688; /* «Эвкалипт» из палитры календаря */
+  --meeting-hover: #00877a;
   --accent-hover: #0055cc;
   --accent-pressed: #09326c;
   --accent-strong: #0c66e4;

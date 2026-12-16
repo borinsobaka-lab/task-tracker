@@ -2663,6 +2663,20 @@ test('цвет задачи: выбирается только в календа
   await expect(chip).toHaveClass(/colored/)
   await expect(chip).toHaveCSS('background-color', 'rgb(11, 128, 67)')
 
+  // Задача без цвета — синяя, встреча — «Эвкалипт» (белые терялись на белом календаре)
+  const zone2 = page.locator('.cal-day-head.today .cal-allday')
+  const box2 = (await zone2.boundingBox())!
+  await zone2.click({ position: { x: 6, y: box2.height - 3 } })
+  await page.getByPlaceholder('Название карточки').fill('Без цвета')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.cal-chip', { hasText: 'Без цвета' })).toHaveCSS('background-color', 'rgb(66, 133, 244)')
+  const box3 = (await zone2.boundingBox())!
+  await zone2.click({ position: { x: 6, y: box3.height - 3 } })
+  await page.getByRole('tab', { name: 'Встреча' }).click()
+  await page.getByPlaceholder('Название карточки').fill('Созвон')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.cal-chip', { hasText: 'Созвон' })).toHaveCSS('background-color', 'rgb(0, 150, 136)')
+
   // На доске выбора цвета нет
   await page.keyboard.press('1')
   await page.locator('.board-card', { hasText: 'Цветная' }).click()
