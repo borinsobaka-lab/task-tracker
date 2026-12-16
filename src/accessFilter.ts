@@ -9,7 +9,7 @@
 //    в списке участников он может менять только собственную запись (не почту и не архив).
 // Правила видимости — те же, что в приложении (src/store/context.ts).
 
-import type { BoardData, Card, Column, CustomBoard, ID, Member, Note } from './types'
+import type { BoardData, Card, Column, CustomBoard, ID, Member, Note, Series } from './types'
 import { MAIN_BOARD_ID } from './merge'
 
 interface Access {
@@ -55,7 +55,8 @@ export function viewForMember(data: BoardData, me: ID): BoardData {
     boards: (data.boards ?? []).filter((b) => a.board(b.id)),
     columns: data.columns.filter((c) => a.board(c.boardId)),
     cards,
-    series: filterRecord(data.series, (s) => a.board(s.boardId)),
+    // Серия событий (kind 'block') личная, как и сами события
+    series: filterRecord(data.series, (s) => (s.kind === 'block' ? !s.createdBy || s.createdBy === me : a.board(s.boardId))),
     notes: filterRecord(data.notes, a.note),
     mirrors,
     notifications: filterRecord(data.notifications, (n) => (n.recipientIds.includes(me) || n.actorId === me) && (!data.cards[n.cardId] || a.card(data.cards[n.cardId]))),
@@ -127,7 +128,8 @@ export function mergeFromMember(real: BoardData, client: BoardData, me: ID): Boa
     if (was && c.kind === 'block' && c.boardId !== was.boardId && !a.board(was.boardId)) clientCards[id] = { ...c, boardId: was.boardId }
   }
   const cards = mergeRecord(real.cards, clientCards, a.card, cardOk) ?? {}
-  const series = mergeRecord(real.series, client.series, (s) => a.board(s.boardId), (s) => boardOk(s.boardId))
+  const seriesOk = (s: Series, ok: (id: ID | undefined) => boolean) => (s.kind === 'block' ? !s.createdBy || s.createdBy === me : ok(s.boardId))
+  const series = mergeRecord(real.series, client.series, (s) => seriesOk(s, a.board), (s) => seriesOk(s, boardOk))
   const notes = mergeRecord(real.notes, client.notes, a.note, noteOk)
   const mirrors = mergeRecord(real.mirrors, client.mirrors, (m) => a.board(m.boardId) && !!real.cards[m.cardId] && a.card(real.cards[m.cardId]), (m) => boardOk(m.boardId) && !!cards[m.cardId] && cardOk(cards[m.cardId]))
   const notifications = mergeRecord(

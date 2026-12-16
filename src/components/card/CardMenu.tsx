@@ -47,9 +47,9 @@ export function CardMenu({ card, onClose }: { card: Card; onClose: () => void })
           )}
           {canDeleteSeries ? (
             <>
-              <MenuLabel>Удалить {isMeeting ? 'встречу' : 'задачу'}</MenuLabel>
+              <MenuLabel>Удалить {isMeeting ? 'встречу' : card.kind === 'block' ? 'событие' : 'задачу'}</MenuLabel>
               <MenuItem icon={IcoTrash} danger onClick={deleteThis}>
-                Только эту
+                {card.kind === 'block' ? 'Только это' : 'Только эту'}
               </MenuItem>
               <MenuItem icon={IcoTrash} danger onClick={deleteSeries}>
                 Все повторяющиеся

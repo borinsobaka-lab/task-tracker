@@ -30,7 +30,8 @@ export function makeInstance(seriesId: ID, s: Series, dateKey: string, ts: strin
   }
   if (s.createdBy) c.createdBy = s.createdBy
   if (s.color) c.color = s.color
-  if (s.kind !== 'meeting') {
+  if (s.kind === 'block') c.kind = 'block'
+  if (!isTimeSeries(s)) {
     // Чек-лист регулярной задачи — из шаблона; галочки новое повторение
     // начинает со снятыми. id пунктов те же, что в шаблоне, — по ним сверяем правки.
     if (s.checklist) c.checklist = s.checklist.map((i) => ({ id: i.id, text: i.text, done: false, updatedAt: ts }))
@@ -46,12 +47,19 @@ export function makeInstance(seriesId: ID, s: Series, dateKey: string, ts: strin
   return c
 }
 
+/** Серия «по времени»: встречи и события (kind 'block') не выполняются — их
+ *  ближайшие повторения заранее лежат в календаре. У задач следующее повторение
+ *  появляется, когда выполнили текущее. */
+export function isTimeSeries(s: Series | undefined): boolean {
+  return !!s && (s.kind === 'meeting' || s.kind === 'block')
+}
+
 /**
- * Пополняет серию-встречу будущими экземплярами до окна MEETING_WINDOW и
- * подчищает старые прошедшие. Работает по времени (встречи не «выполняются»).
+ * Пополняет серию-встречу (или серию событий) будущими экземплярами до окна
+ * MEETING_WINDOW и подчищает старые прошедшие. Работает по времени (не «выполняются»).
  */
 export function topUpMeetingSeries(d: BoardData, s: Series): void {
-  if (s.deleted || s.kind !== 'meeting') return
+  if (s.deleted || !isTimeSeries(s)) return
   const today = toDateKey(new Date())
   const own = () => Object.values(d.cards).filter((c) => c.seriesId === s.id && !c.deleted)
   // Правило могло измениться (например, поменяли дни недели) — удаляем будущие
@@ -124,6 +132,11 @@ export function applySharedToInstances(d: BoardData, s: Series, sinceKey = ''): 
       c.boardId = s.boardId
       ch = true
     }
+    if ((s.color ?? '') !== (c.color ?? '')) {
+      if (s.color) c.color = s.color
+      else delete c.color
+      ch = true
+    }
     if (ch) touch(c)
   }
 }
@@ -139,7 +152,7 @@ export function applySharedToInstances(d: BoardData, s: Series, sinceKey = ''): 
 export const SERIES_SHARED_KEYS = ['title', 'description', 'assigneeIds', 'boardId', 'checklist'] as const
 
 export function isTaskSeries(s: Series | undefined): s is Series {
-  return !!s && !s.deleted && s.kind !== 'meeting'
+  return !!s && !s.deleted && !isTimeSeries(s)
 }
 
 /** Чек-лист экземпляра → шаблон серии (без отметок). */
@@ -165,7 +178,7 @@ export const checklistKey = (list: ChecklistItem[]): string => JSON.stringify(li
  * чтобы правка в «Повторе» их не стёрла.
  */
 export function adoptLegacyTemplate(d: BoardData, s: Series): void {
-  if (s.kind === 'meeting' || s.checklist !== undefined) return
+  if (isTimeSeries(s) || s.checklist !== undefined) return
   const insts = Object.values(d.cards)
     .filter((c) => c.seriesId === s.id && !c.deleted)
     .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))

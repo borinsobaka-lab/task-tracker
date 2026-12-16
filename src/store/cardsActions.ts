@@ -5,7 +5,7 @@ import { produce } from 'immer'
 import { nextOccurrence } from '../recurrence'
 import { clamp, hasContent, nowISO, toDateKey, uid } from '../utils'
 import { AUTO_ARCHIVE_DAYS, inTrash } from '../merge'
-import { MAX_DONE_INSTANCES, makeInstance, applySharedToInstances, SERIES_SHARED_KEYS, isTaskSeries, syncTaskSeriesFromCard } from './seriesSync'
+import { MAX_DONE_INSTANCES, makeInstance, applySharedToInstances, SERIES_SHARED_KEYS, isTaskSeries, isTimeSeries, syncTaskSeriesFromCard } from './seriesSync'
 import { backTarget, settleMirror } from '../automation'
 import { touch, pushComment, editComment, dropComment } from './helpers'
 import type { StoreCtx } from './context'
@@ -80,9 +80,9 @@ export function cardsActions(ctx: StoreCtx): CardActions {
         if (!card || card.deleted) return
         Object.assign(card, patch)
         touch(card)
-        // Повторяющаяся встреча: название/описание/ответственные/ссылка одинаковы
-        // у всех экземпляров серии — распространяем правку на серию и остальные.
-        if (card.kind === 'meeting' && card.seriesId && ('title' in patch || 'description' in patch || 'assigneeIds' in patch || 'meetingUrl' in patch || 'boardId' in patch)) {
+        // Повторяющаяся встреча или событие: название/описание/ответственные/ссылка
+        // одинаковы у всех экземпляров серии — распространяем правку на серию и остальные.
+        if ((card.kind === 'meeting' || card.kind === 'block') && card.seriesId && ('title' in patch || 'description' in patch || 'assigneeIds' in patch || 'meetingUrl' in patch || 'boardId' in patch)) {
           const s = d.series?.[card.seriesId]
           if (s && !s.deleted) {
             s.title = card.title
@@ -111,7 +111,7 @@ export function cardsActions(ctx: StoreCtx): CardActions {
           }
         }
         // Регулярная задача: правка в календаре уходит в шаблон серии («Повтор»)
-        if (card.seriesId && card.kind !== 'meeting' && SERIES_SHARED_KEYS.some((k) => k in patch)) {
+        if (card.seriesId && card.kind !== 'meeting' && card.kind !== 'block' && SERIES_SHARED_KEYS.some((k) => k in patch)) {
           syncTaskSeriesFromCard(d, card)
         }
       }),
@@ -122,7 +122,7 @@ export function cardsActions(ctx: StoreCtx): CardActions {
         // Удаление одного экземпляра повторяющейся встречи: запоминаем дату как
         // исключение, иначе автопополнение серии создаст встречу на неё заново.
         const s = card.seriesId ? d.series?.[card.seriesId] : undefined
-        if (s && s.kind === 'meeting' && !s.deleted && card.date) {
+        if (s && isTimeSeries(s) && !s.deleted && card.date) {
           if (!s.exdates) s.exdates = []
           if (!s.exdates.includes(card.date)) {
             s.exdates.push(card.date)
