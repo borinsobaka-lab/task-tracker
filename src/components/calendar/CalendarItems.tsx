@@ -9,7 +9,7 @@ import { HOUR_H, timeRange, yToMin } from './calendarLayout'
 import type { LaidEvent } from './calendarLayout'
 import type { CalendarDrag } from './useCalendarDrag'
 import { PROVIDER_NAME } from '../../externalCalendar'
-import { calColor, textOnColor } from '../../calendarColors'
+import { DEFAULT_TASK_COLOR, calColor, textOnColor } from '../../calendarColors'
 import type { ExtEvent } from '../../externalCalendar'
 
 export interface CalItemCtx {
@@ -34,16 +34,27 @@ const isBlock = (c: Card): boolean => c.kind === 'block'
 const isTask = (c: Card): boolean => !isMeeting(c) && !isBlock(c)
 
 /** Классы типа карточки: встреча — синяя, блок — штрихованный; покрашенная — заливка своим цветом */
-const kindClass = (c: Card): string =>
-  (isMeeting(c) ? ' meeting' : isBlock(c) ? ' timeblock' : '') + (calColor(c.color) ? ' colored' : '')
+const kindClass = (c: Card, ctx?: CalItemCtx): string =>
+  (isMeeting(c) ? ' meeting' : isBlock(c) ? ' timeblock' : '') + (calFill(c, !!ctx?.isOverdue(c)) ? ' colored' : '')
 
 /** Цвета карточки: встречи — синие, задачи — акцентные; полоса — цвет исходной доски */
-const colorVars = (c: Card, _ctx?: CalItemCtx): React.CSSProperties => calColorVars(c)
+const colorVars = (c: Card, ctx?: CalItemCtx): React.CSSProperties => calColorVars(c, !!ctx?.isOverdue(c))
 
 /** Цвет задачи в календаре: заливка и цвет текста на ней (нет цвета — пусто) */
-export function calColorVars(c: Card): React.CSSProperties {
+export function calColorVars(c: Card, overdue = false): React.CSSProperties {
+  const hex = calFill(c, overdue)
+  return (hex ? { '--ev-fill': hex, '--ev-on': textOnColor(hex) } : {}) as React.CSSProperties
+}
+
+/** Заливка карточки в календаре: выбранный цвет; задача без цвета — синяя.
+ *  Без заливки (undefined): встречи (свой цвет --meeting), события (серые) и
+ *  просроченные задачи без цвета (красные). */
+export function calFill(c: Card, overdue = false): string | undefined {
   const col = calColor(c.color)
-  return (col ? { '--ev-fill': col.hex, '--ev-on': textOnColor(col.hex) } : {}) as React.CSSProperties
+  if (col) return col.hex
+  // Панель «Без даты» (даты нет) — белые карточки на сером, как раньше
+  if (c.kind === 'meeting' || c.kind === 'block' || overdue || !c.date) return undefined
+  return DEFAULT_TASK_COLOR
 }
 
 const cls = (base: string, flags: Record<string, boolean>): string =>
@@ -134,7 +145,7 @@ export function CalChip({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
     return (
       <div
         // Событие не выполняется — его будущие повторения выглядят как обычные
-        className={'cal-chip ' + (isBlock(c) ? 'projected-event' : 'projected') + kindClass(c)}
+        className={'cal-chip ' + (isBlock(c) ? 'projected-event' : 'projected') + kindClass(c, ctx)}
         data-testid="cal-projected"
         style={colorVars(c, ctx)}
         title={projected}
@@ -152,7 +163,7 @@ export function CalChip({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
     <div
       className={
         cls('cal-chip', { done: !!c.done, overdue: ctx.isOverdue(c), 'is-dragging': dragging, armed }) +
-        kindClass(c) +
+        kindClass(c, ctx) +
         (isRange ? ' range' : '')
       }
       style={colorVars(c, ctx)}
@@ -207,7 +218,7 @@ export function CalEvent({ ev, dayIdx, past, ctx }: { ev: LaidEvent; dayIdx: num
   if (projected !== undefined) {
     return (
       <div
-        className={cls(isBlock(c) ? 'cal-event projected-event' : 'cal-event projected', { compact }) + (isBlock(c) ? kindClass(c) : '')}
+        className={cls(isBlock(c) ? 'cal-event projected-event' : 'cal-event projected', { compact }) + (isBlock(c) ? kindClass(c, ctx) : '')}
         data-testid="cal-projected"
         style={style}
         title={projected}
@@ -237,7 +248,7 @@ export function CalEvent({ ev, dayIdx, past, ctx }: { ev: LaidEvent; dayIdx: num
           compact,
           'is-dragging': dragging,
           armed,
-        }) + kindClass(c)
+        }) + kindClass(c, ctx)
       }
       style={style}
       title={`${c.title}\n${label}`}
@@ -299,7 +310,7 @@ export function CalSideCard({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
   const { dragging, armed } = ctx.drag.stateOf(c.id, ['unscheduled'])
   return (
     <div
-      className={cls('cal-side-card', { done: !!c.done, 'is-dragging': dragging, armed }) + kindClass(c)}
+      className={cls('cal-side-card', { done: !!c.done, 'is-dragging': dragging, armed }) + kindClass(c, ctx)}
       style={colorVars(c, ctx)}
       onPointerDown={(e) => ctx.drag.beginDrag(e, { kind: 'unscheduled', cardId: c.id }, { durationMin: 60 })}
       {...ctx.drag.dragEvents}
