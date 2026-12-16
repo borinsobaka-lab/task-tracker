@@ -12,6 +12,7 @@ import { Avatar } from '../Avatar'
 import { DURATION_OPTIONS, durLabel } from './cardUtils'
 import { cardLabels } from '../../labels'
 import { LabelChip, LabelPicker } from './Labels'
+import { CAL_COLORS, calColor } from '../../calendarColors'
 
 type PopState = { open: boolean; setOpen: (open: boolean) => void }
 
@@ -84,6 +85,54 @@ function dateChipLabel(card: Card): string {
   const from = fmtDayMonth(parseDateKey(card.date))
   if (card.endDate) return `${from} – ${fmtDayMonth(parseDateKey(card.endDate))}`
   return from + (card.start ? `, ${card.start} · ${durLabel(card.durationMin ?? 60)}` : ' · весь день')
+}
+
+/** Цвет задачи в календаре. Показывается только в окне, открытом из «Календаря»:
+ *  на досках задачи не красятся. */
+export function ColorField({ card }: { card: Card }) {
+  const store = useBoard()
+  const ref = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  useDismiss(open, [ref], () => setOpen(false))
+  const cur = calColor(card.color)
+  const pick = (key: string | undefined) => {
+    store.updateCard(card.id, { color: key })
+    setOpen(false)
+  }
+  return (
+    <div className="cm-meta-block" ref={ref}>
+      <FieldLabel>Цвет</FieldLabel>
+      <button type="button" className={'chip cm-color-chip' + (cur ? ' active' : '')} onClick={() => setOpen(!open)} data-testid="card-color">
+        <span className={'cm-color-dot' + (cur ? '' : ' none')} style={cur ? { background: cur.hex } : undefined} aria-hidden />
+        {cur ? cur.name : 'По умолчанию'}
+      </button>
+      {open && (
+        <div className="cm-pop cm-pop-color" role="listbox" aria-label="Цвет в календаре">
+          <div className="cm-color-grid">
+            {CAL_COLORS.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                role="option"
+                aria-selected={card.color === c.key}
+                aria-label={c.name}
+                title={c.name}
+                className={'cm-color-swatch' + (card.color === c.key ? ' on' : '')}
+                style={{ background: c.hex }}
+                onClick={() => pick(c.key)}
+              >
+                {card.color === c.key && <IcoCheck size={14} />}
+              </button>
+            ))}
+          </div>
+          <button type="button" role="option" aria-selected={!cur} className={'cm-color-default' + (cur ? '' : ' on')} onClick={() => pick(undefined)}>
+            <span className="cm-color-dot none" aria-hidden />
+            По умолчанию
+          </button>
+        </div>
+      )}
+    </div>
+  )
 }
 
 export function DateField({ card, open, setOpen, always }: { card: Card; always?: boolean } & PopState) {

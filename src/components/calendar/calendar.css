@@ -9,9 +9,11 @@
   --cal-hour-h: 48px;
   --cal-gutter-w: 56px;
   --cal-days: 7; /* число видимых дней; на мобильном задаётся из JS = 3 */
-  /* Фон календаря — как в остальных разделах (--bg), поэтому линии сетки темнее --border */
-  --cal-line: var(--grid-line);
-  --cal-line-faint: var(--grid-line-faint);
+  /* Календарь — на белом фоне с серыми разделителями; колонка времени — светло-серая */
+  --cal-bg: var(--surface);
+  --cal-gutter-bg: var(--surface-2);
+  --cal-line: #e1e4e8;
+  --cal-line-faint: #eff1f3;
 }
 
 .cal-root.is-dragging,
@@ -237,7 +239,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background: var(--cal-bg);
 }
 
 .cal-scroll {
@@ -257,12 +259,13 @@
   z-index: 10;
   display: grid;
   grid-template-columns: var(--cal-gutter-w) repeat(var(--cal-days), minmax(0, 1fr));
-  background: var(--bg);
-  border-bottom: 1px solid var(--border-strong);
+  background: var(--cal-bg);
+  border-bottom: 1px solid var(--border);
 }
 
 .cal-head-gutter {
   border-right: 1px solid var(--cal-line);
+  background: var(--cal-gutter-bg);
 }
 
 .cal-day-head {
@@ -472,6 +475,7 @@
 .cal-gutter {
   position: relative;
   border-right: 1px solid var(--cal-line);
+  background: var(--cal-gutter-bg);
   user-select: none;
 }
 
@@ -480,8 +484,8 @@
   right: 8px;
   transform: translateY(-50%);
   font-size: var(--fs-2xs);
-  color: var(--text-faint);
-  background: var(--bg);
+  color: var(--text-soft);
+  background: var(--cal-gutter-bg);
   padding: 0 2px;
 }
 
@@ -1919,4 +1923,61 @@
     padding: 0 2px;
     font-size: var(--fs-2xs);
   }
+}
+
+/* ---------- Цвет задачи (выбран в окне задачи из «Календаря») ----------
+   Заливка целиком своим цветом, как события в Google Календаре; текст — белый или
+   тёмный по яркости цвета (--ev-on). Перебивает вид встречи, блока и просрочки. */
+
+.cal-root .cal-event.colored,
+.cal-root .cal-chip.colored,
+.cal-root .cal-side-card.colored,
+.cal-root .cal-month-chip.colored {
+  background: var(--ev-fill);
+  color: var(--ev-on);
+  border-color: var(--ev-fill);
+}
+.cal-root .cal-event.colored {
+  box-shadow: var(--shadow-card);
+}
+.cal-root .cal-event.colored:hover,
+.cal-root .cal-chip.colored:hover,
+.cal-root .cal-month-chip.colored:hover {
+  background: color-mix(in srgb, var(--ev-fill) 88%, black);
+}
+.cal-root .cal-event.colored:hover {
+  box-shadow: var(--shadow-md);
+}
+.cal-root .colored .cal-event-title,
+.cal-root .colored .cal-chip-title,
+.cal-root .colored .cal-side-title,
+.cal-root .colored .cal-side-meta,
+.cal-root .cal-month-chip.colored .cal-month-title {
+  color: var(--ev-on);
+}
+.cal-root .colored .cal-event-time {
+  color: var(--ev-on);
+  opacity: 0.82;
+}
+.cal-root .colored .cal-event-check,
+.cal-root .colored .cal-chip-check {
+  border-color: color-mix(in srgb, var(--ev-on) 70%, transparent);
+  background: color-mix(in srgb, var(--ev-on) 18%, transparent);
+}
+.cal-root .colored .cal-event-check.on,
+.cal-root .colored .cal-chip-check.on {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+/* Просроченная покрашенная задача — свой цвет и красная обводка */
+.cal-root .cal-event.colored.overdue {
+  box-shadow: inset 0 0 0 2px var(--danger), var(--shadow-card);
+}
+.cal-root .cal-chip.colored.overdue,
+.cal-root .cal-month-chip.colored.overdue {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+.cal-root .cal-chip.colored.projected,
+.cal-root .cal-month-chip.colored.projected {
+  border-style: dashed;
 }

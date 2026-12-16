@@ -12,7 +12,7 @@ import { RichTextEditor } from '../RichTextEditor'
 import type { ImageHost } from '../inlineImages'
 import { CommentsPanel } from '../Comments'
 import { CardTitleBlock, CardTopBar } from './CardHeader'
-import { DateField, LabelsField, MembersField } from './CardMeta'
+import { ColorField, DateField, LabelsField, MembersField } from './CardMeta'
 import { MeetingRecurrence, MeetingUrlSection } from './MeetingSections'
 import { BlockersSection } from './BlockersSection'
 import { CHECKLIST_INPUT_CLASS, ChecklistSection } from './ChecklistSection'
@@ -26,9 +26,11 @@ type CardModalProps = {
   onOpenCard?: (id: ID) => void
   /** Открыть заметку в разделе «Заметки» (на весь экран) */
   onOpenNote?: (id: ID) => void
+  /** Окно открыто из раздела «Календарь» — там задачу можно покрасить */
+  colorPicker?: boolean
 }
 
-export function CardModal({ cardId, onClose, onOpenCard, onOpenNote }: CardModalProps) {
+export function CardModal({ cardId, onClose, onOpenCard, onOpenNote, colorPicker }: CardModalProps) {
   const store = useBoard()
   const card = store.card(cardId)
 
@@ -38,10 +40,10 @@ export function CardModal({ cardId, onClose, onOpenCard, onOpenNote }: CardModal
   }, [card, onClose])
 
   if (!card) return null
-  return <CardModalInner key={cardId} card={card} onClose={onClose} onOpenCard={onOpenCard} onOpenNote={onOpenNote} />
+  return <CardModalInner key={cardId} card={card} onClose={onClose} onOpenCard={onOpenCard} onOpenNote={onOpenNote} colorPicker={colorPicker} />
 }
 
-function CardModalInner({ card, onClose, onOpenCard, onOpenNote }: Omit<CardModalProps, 'cardId'> & { card: Card }) {
+function CardModalInner({ card, onClose, onOpenCard, onOpenNote, colorPicker }: Omit<CardModalProps, 'cardId'> & { card: Card }) {
   const store = useBoard()
   const isMeeting = card.kind === 'meeting'
   const isBlock = card.kind === 'block'
@@ -107,6 +109,7 @@ function CardModalInner({ card, onClose, onOpenCard, onOpenNote }: Omit<CardModa
             {/* Блоки показываются, когда в них что-то есть или их открыли кнопкой выше;
                 у блока времени кнопок нет — время видно всегда */}
             <DateField card={card} open={dateOpen} setOpen={setDateOpen} always={isBlock} />
+            {colorPicker && <ColorField card={card} />}
           </div>
 
           {isMeeting && <MeetingUrlSection card={card} />}

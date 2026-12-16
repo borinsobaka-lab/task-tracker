@@ -147,6 +147,7 @@ export function seriesActions(ctx: StoreCtx): SeriesActions {
             assigneeIds: [...card.assigneeIds],
             rule,
             ...(card.meetingUrl ? { meetingUrl: card.meetingUrl } : {}),
+            ...(card.color ? { color: card.color } : {}),
             boardId: card.boardId,
             ...(card.createdBy ? { createdBy: card.createdBy } : {}),
             ...(card.start ? { start: card.start, durationMin: card.durationMin ?? 60 } : {}),

@@ -9,6 +9,7 @@ import { HOUR_H, timeRange, yToMin } from './calendarLayout'
 import type { LaidEvent } from './calendarLayout'
 import type { CalendarDrag } from './useCalendarDrag'
 import { PROVIDER_NAME } from '../../externalCalendar'
+import { calColor, textOnColor } from '../../calendarColors'
 import type { ExtEvent } from '../../externalCalendar'
 
 export interface CalItemCtx {
@@ -16,8 +17,6 @@ export interface CalItemCtx {
   grid: React.RefObject<HTMLDivElement>
   assigneesOf: (c: Card) => Member[]
   boardOf: (c: Card) => CustomBoard | undefined
-  /** Цвет исходной доски задачи (полоса слева) — где бы ни лежали её зеркала */
-  boardColorOf: (c: Card) => string
   isOverdue: (c: Card) => boolean
   /** Подсказка прогнозного повторения; undefined — карточка настоящая */
   projectedTitle: (c: Card, extra?: string) => string | undefined
@@ -34,15 +33,18 @@ const isMeeting = (c: Card): boolean => c.kind === 'meeting'
 const isBlock = (c: Card): boolean => c.kind === 'block'
 const isTask = (c: Card): boolean => !isMeeting(c) && !isBlock(c)
 
-/** Классы типа карточки: встреча — чёрная, блок — штрихованный */
-const kindClass = (c: Card): string => (isMeeting(c) ? ' meeting' : isBlock(c) ? ' timeblock' : '')
+/** Классы типа карточки: встреча — синяя, блок — штрихованный; покрашенная — заливка своим цветом */
+const kindClass = (c: Card): string =>
+  (isMeeting(c) ? ' meeting' : isBlock(c) ? ' timeblock' : '') + (calColor(c.color) ? ' colored' : '')
 
 /** Цвета карточки: встречи — синие, задачи — акцентные; полоса — цвет исходной доски */
-const colorVars = (c: Card, ctx: CalItemCtx): React.CSSProperties =>
-  ({
-    '--ev-color': isMeeting(c) ? 'var(--meeting)' : 'var(--accent-strong)',
-    '--prio-color': ctx.boardColorOf(c),
-  }) as React.CSSProperties
+const colorVars = (c: Card, _ctx?: CalItemCtx): React.CSSProperties => calColorVars(c)
+
+/** Цвет задачи в календаре: заливка и цвет текста на ней (нет цвета — пусто) */
+export function calColorVars(c: Card): React.CSSProperties {
+  const col = calColor(c.color)
+  return (col ? { '--ev-fill': col.hex, '--ev-on': textOnColor(col.hex) } : {}) as React.CSSProperties
+}
 
 const cls = (base: string, flags: Record<string, boolean>): string =>
   base + Object.entries(flags).map(([k, on]) => (on ? ` ${k}` : '')).join('')
@@ -131,7 +133,7 @@ export function CalChip({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
   if (projected !== undefined) {
     return (
       <div
-        className="cal-chip projected"
+        className={"cal-chip projected" + kindClass(c)}
         data-testid="cal-projected"
         style={colorVars(c, ctx)}
         title={projected}

@@ -433,6 +433,74 @@
   width: 270px;
 }
 
+/* Цвет задачи в календаре: кружок на кнопке и сетка образцов */
+.cm-color-chip {
+  align-self: flex-start;
+  padding: 5px 12px 5px 9px;
+  gap: 7px;
+}
+.cm-color-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.cm-color-dot.none {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+}
+.cm-pop-color {
+  width: max-content;
+}
+/* Телефон: палитра раскрывается на месте (всплывающее окно уходило бы за край экрана) */
+@media (max-width: 640px) {
+  .cm-pop-color {
+    position: static;
+    box-shadow: none;
+  }
+}
+.cm-color-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 30px);
+  gap: 8px;
+}
+.cm-color-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.cm-color-swatch:hover {
+  transform: scale(1.1);
+}
+.cm-color-swatch.on {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
+}
+.cm-color-default {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.cm-color-default:hover,
+.cm-color-default.on {
+  background: var(--surface-2);
+}
+
 .cm-date-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -7,6 +7,7 @@
 import type { BoardData, Card, ID } from './types'
 import type { TLBoard, TLItem } from './timelineShare'
 import { boardAccentOf } from './boardBackgrounds'
+import { calColor } from './calendarColors'
 
 // Цвета приоритетов матрицы (как в src/eisenhower.ts)
 const QUADRANT_COLOR: Record<string, string> = { q1: '#ef4444', q2: '#eab308', q3: '#3b82f6', q4: '#22c55e' }
@@ -44,6 +45,7 @@ export function buildTimeline(board: BoardData, opts: { viewerId: ID | null; all
         ...(c.kind ? { kind: c.kind } : {}),
         ...(c.done ? { done: true } : {}),
         ...(prio && QUADRANT_COLOR[prio] ? { priorityColor: QUADRANT_COLOR[prio] } : {}),
+        ...(calColor(c.color) ? { color: calColor(c.color)!.hex } : {}),
         ...(c.boardId ? { boardId: c.boardId } : {}),
         members: c.assigneeIds
           .map((id) => memberById.get(id))

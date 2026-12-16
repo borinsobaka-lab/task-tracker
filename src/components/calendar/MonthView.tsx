@@ -6,7 +6,9 @@ import { useState } from 'react'
 import type { Card, ID } from '../../types'
 import { IcoCheck, IcoChecklist } from '../../icons'
 import { toDateKey } from '../../utils'
+import { calColorVars } from './CalendarItems'
 import type { CalItemCtx } from './CalendarItems'
+import { calColor } from '../../calendarColors'
 import { EXT_PREFIX } from '../../externalCalendar'
 
 /** Подзадача (пункт чек-листа со сроком) в календаре */
@@ -134,13 +136,14 @@ export function MonthView({
                     (c.done ? ' done' : '') +
                     (ctx.isOverdue(c) ? ' overdue' : '') +
                     (ctx.projectedTitle(c) !== undefined ? ' projected' : '') +
-                    (ctx.externalOf(c) ? ' external' : '')
+                    (ctx.externalOf(c) ? ' external' : '') +
+                    (calColor(c.color) ? ' colored' : '')
                   return (
                     <button
                       key={c.id}
                       type="button"
                       className={cls}
-                      style={{ ['--prio-color' as string]: meeting ? 'var(--meeting)' : ctx.boardColorOf(c) }}
+                      style={calColorVars(c)}
                       draggable={real(c)}
                       onDragStart={(e) => {
                         e.dataTransfer.setData('text/tt-card', c.id)
