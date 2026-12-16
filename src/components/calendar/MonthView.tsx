@@ -135,7 +135,7 @@ export function MonthView({
                     (meeting ? ' meeting' : c.kind === 'block' ? ' timeblock' : '') +
                     (c.done ? ' done' : '') +
                     (ctx.isOverdue(c) ? ' overdue' : '') +
-                    (ctx.projectedTitle(c) !== undefined ? ' projected' : '') +
+                    (ctx.projectedTitle(c) !== undefined && c.kind !== 'block' ? ' projected' : '') +
                     (ctx.externalOf(c) ? ' external' : '') +
                     (calColor(c.color) ? ' colored' : '')
                   return (

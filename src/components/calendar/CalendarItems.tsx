@@ -133,12 +133,14 @@ export function CalChip({ card: c, ctx }: { card: Card; ctx: CalItemCtx }) {
   if (projected !== undefined) {
     return (
       <div
-        className={"cal-chip projected" + kindClass(c)}
+        // Событие не выполняется — его будущие повторения выглядят как обычные
+        className={'cal-chip ' + (isBlock(c) ? 'projected-event' : 'projected') + kindClass(c)}
         data-testid="cal-projected"
         style={colorVars(c, ctx)}
         title={projected}
         {...projectedHandlers(c, ctx)}
       >
+        {isBlock(c) && <span className="cal-chip-ico inline-ico" aria-hidden><IcoEvent size={13} /></span>}
         <span className="cal-chip-title">{c.title}</span>
         <Avatars card={c} ctx={ctx} as="span" className="cal-chip-avatars" />
       </div>
@@ -207,14 +209,17 @@ export function CalEvent({ ev, dayIdx, past, ctx }: { ev: LaidEvent; dayIdx: num
   if (projected !== undefined) {
     return (
       <div
-        className={cls('cal-event projected', { compact })}
+        className={cls(isBlock(c) ? 'cal-event projected-event' : 'cal-event projected', { compact }) + (isBlock(c) ? kindClass(c) : '')}
         data-testid="cal-projected"
         style={style}
         title={projected}
         {...projectedHandlers(c, ctx)}
       >
         <div className="cal-event-toprow">
-          <div className="cal-event-title">{c.title}</div>
+          <div className="cal-event-title">
+            {isBlock(c) && <span className="cal-meeting-ico inline-ico" aria-hidden><IcoEvent size={15} /></span>}
+            {c.title}
+          </div>
         </div>
         <div className="cal-event-time">{label}</div>
         <Avatars card={c} ctx={ctx} className="cal-event-avatars" always />

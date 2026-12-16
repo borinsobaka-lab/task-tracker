@@ -28,6 +28,33 @@
   color: var(--text-faint);
 }
 
+.rec-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.rec-filter-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft, rgba(34, 197, 94, 0.12));
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+.rec-filter-reset {
+  border: 0;
+  background: none;
+  padding: 3px 6px;
+  color: var(--accent, #2563eb);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .rec-row {
   display: flex;
   align-items: center;
