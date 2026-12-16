@@ -2065,7 +2065,8 @@
 }
 .cal-zone.low,
 .zones-swatch.low {
-  background: var(--meeting);
+  /* Свой синий: не зависит от цвета встреч (--meeting) */
+  background: #1a73e8;
 }
 .cal-zones-btn.active {
   color: var(--accent);
