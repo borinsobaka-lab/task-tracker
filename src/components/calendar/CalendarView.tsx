@@ -318,12 +318,13 @@ export function CalendarView({
     drag,
     grid: refs.grid,
     assigneesOf: (c) => c.assigneeIds.map((id) => memberById.get(id)).filter((m): m is Member => !!m),
-    boardOf: (c) => store.tagOf(c),
+    // Событие личное, вне досок — значок доски не показываем
+    boardOf: (c) => (c.kind === 'block' ? undefined : store.tagOf(c)),
     isOverdue,
     projectedTitle: (c, extra = '') => {
       if (!projection.source.has(c.id)) return undefined
       const s = c.seriesId ? store.seriesById(c.seriesId) : undefined
-      return `${c.title}${extra}\nПовторение${s ? ` (${describeRule(s.rule)})` : ''} — появится, когда выполните текущую`
+      return `${c.title}${extra}\nПовторение${s ? ` (${describeRule(s.rule)})` : ''}${c.kind === 'block' ? '' : ' — появится, когда выполните текущую'}`
     },
     openProjected: (c) => onOpenCard(projection.source.get(c.id)!),
     onOpenCard,

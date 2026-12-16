@@ -37,7 +37,12 @@ export function projectRecurring(
     const taken = new Set(insts.map((c) => c.date!))
     const ex = new Set(s.exdates ?? [])
     for (const key of dayKeys) {
-      if (key <= lastKey || key < todayKey || taken.has(key) || ex.has(key)) continue
+      if (taken.has(key) || ex.has(key)) continue
+      // Задача — только вперёд (после последнего экземпляра); событие не выполняется,
+      // поэтому показываем его и на прошедших днях («Завтрак» был и вчера)
+      const ahead = key > lastKey && key >= todayKey
+      const before = s.kind === 'block' && key < todayKey
+      if (!ahead && !before) continue
       if (!dateMatchesRule(key, s.rule)) continue
       const id = `proj:${sid}:${key}`
       const p: Card = { ...tpl, id, date: key, done: false, checklist: [], attachments: [] }

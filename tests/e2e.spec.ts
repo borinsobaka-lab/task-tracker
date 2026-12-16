@@ -2692,22 +2692,71 @@ test('повтор: событие каждый день — в календар
   // В календаре — повторения своего цвета на ближайшие дни
   await page.keyboard.press('2')
   await page.keyboard.press('w')
-  const evs = page.locator('.cal-event.timeblock:not(.projected)', { hasText: 'Обед' })
+  const evs = page.locator('.cal-event.timeblock:not([data-testid="cal-projected"])', { hasText: 'Обед' })
   await expect(evs.first()).toBeVisible()
   const n = await evs.count()
   expect(n).toBeGreaterThan(1)
   await expect(evs.first()).toHaveCSS('background-color', 'rgb(246, 191, 38)')
+  // Событие личное — без значка доски
+  await expect(evs.first().locator('.project-avatar')).toHaveCount(0)
+  // Следующая неделя: будущие повторения события — того же цвета, не «призраки»
+  await page.getByRole('button', { name: 'Показать следующие дни' }).click()
+  const future = page.locator('.cal-event.timeblock', { hasText: 'Обед' })
+  await expect(future.first()).toBeVisible()
+  await expect(page.locator('.cal-event.projected', { hasText: 'Обед' })).toHaveCount(0)
+  for (let i = 0; i < (await future.count()); i++) await expect(future.nth(i)).toHaveCSS('background-color', 'rgb(246, 191, 38)')
+  await page.getByRole('button', { name: 'Показать предыдущие дни' }).click()
+  // Прошлая неделя: событие видно и на прошедших днях — все 7 дней
+  await page.getByRole('button', { name: 'Показать предыдущие дни' }).click()
+  await expect(page.locator('.cal-event.timeblock', { hasText: 'Обед' })).toHaveCount(7)
+  await page.getByRole('button', { name: 'Показать следующие дни' }).click()
 
   // Название меняется у всех повторений
   await evs.first().click()
   await page.locator('textarea.cm-title').fill('Ланч')
   await page.keyboard.press('Escape')
-  await expect(page.locator('.cal-event.timeblock:not(.projected)', { hasText: 'Ланч' })).toHaveCount(n)
+  await expect(page.locator('.cal-event.timeblock:not([data-testid="cal-projected"])', { hasText: 'Ланч' })).toHaveCount(n)
 
   // Удалить можно только это повторение
-  const lunch = page.locator('.cal-event.timeblock:not(.projected)', { hasText: 'Ланч' })
+  const lunch = page.locator('.cal-event.timeblock:not([data-testid="cal-projected"])', { hasText: 'Ланч' })
   await lunch.last().click()
   await page.getByRole('button', { name: 'Действия с задачей' }).click()
   await page.getByRole('menuitem', { name: 'Только это' }).click()
   await expect(lunch).toHaveCount(n - 1)
+})
+
+test('повтор: фильтры по типу и частоте — в меню «Фильтры» в шапке', async ({ page }) => {
+  await createIdentity(page)
+  await page.getByRole('button', { name: 'Повтор' }).click()
+  // Еженедельная задача и ежедневное событие
+  await page.getByRole('button', { name: /Задача или событие/ }).click()
+  await page.getByPlaceholder(/Планёрка/).fill('Планёрка')
+  await page.locator('.rec-freq').getByRole('button', { name: 'Еженедельно' }).click()
+  await page.getByRole('button', { name: 'Сохранить' }).click()
+  await page.getByRole('button', { name: /Задача или событие/ }).click()
+  await page.getByRole('tab', { name: 'Событие' }).click()
+  await page.getByPlaceholder('Например: Обед').fill('Обед')
+  await page.locator('.rec-editor').getByRole('button', { name: 'Ежедневно' }).click()
+  await page.getByRole('button', { name: 'Сохранить' }).click()
+  await expect(page.locator('.rec-row')).toHaveCount(2)
+
+  const btn = page.locator('.rec-root .subheader .board-filters-btn')
+  const pop = page.locator('.board-filters-pop')
+  await btn.click()
+  await pop.getByRole('menuitemcheckbox', { name: 'События' }).click()
+  await expect(page.locator('.rec-row')).toHaveCount(1)
+  await expect(page.locator('.rec-row', { hasText: 'Обед' })).toHaveCount(1)
+  await expect(btn).toContainText('1')
+
+  await pop.getByRole('menuitemcheckbox', { name: 'События' }).click()
+  await pop.getByRole('menuitemcheckbox', { name: 'Еженедельные' }).click()
+  await expect(page.locator('.rec-row')).toHaveCount(1)
+  await expect(page.locator('.rec-row', { hasText: 'Планёрка' })).toHaveCount(1)
+  await page.keyboard.press('Escape')
+
+  // Включённые фильтры видны над списком; «Сбросить» возвращает всё
+  await expect(page.locator('.rec-active-filters')).toContainText('Еженедельные')
+  await page.locator('.rec-filter-reset').click()
+  await expect(page.locator('.rec-row')).toHaveCount(2)
+  await expect(page.locator('.rec-active-filters')).toHaveCount(0)
 })

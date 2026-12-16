@@ -53,7 +53,7 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
     const memberById = useMemo(() => new Map(store.members.map((m) => [m.id, m])), [store.members])
     const assigneesOf = (c: Card): Member[] =>
       c.assigneeIds.map((id) => memberById.get(id)).filter((m): m is Member => !!m)
-    const projectOf = (c: Card) => store.tagOf(c) // доска задачи
+    const projectOf = (c: Card) => (c.kind === 'block' ? undefined : store.tagOf(c)) // доска задачи (у личного события — нет)
     const isMeeting = (c: Card) => c.kind === 'meeting'
     // Задачи — белые (как карточки во всех разделах), встречи — чёрные,
     // готовые — тёмно-зелёные со штриховкой
