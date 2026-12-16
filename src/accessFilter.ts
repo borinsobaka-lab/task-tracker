@@ -84,7 +84,7 @@ export function attachmentVisible(data: BoardData, me: ID, ownerId: ID): boolean
 }
 
 /** Поля своей записи участника, которые он может менять сам */
-const SELF_FIELDS: (keyof Member)[] = ['name', 'color', 'avatar', 'sleepUntil', 'filters', 'starredBoards', 'digest', 'focus', 'updatedAt']
+const SELF_FIELDS: (keyof Member)[] = ['name', 'color', 'avatar', 'sleepUntil', 'filters', 'starredBoards', 'digest', 'focus', 'activityZones', 'updatedAt']
 
 /**
  * Сохранение копии участника me: client — то, что он прислал (его вид данных после
