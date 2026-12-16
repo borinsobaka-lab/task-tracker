@@ -104,6 +104,8 @@ export function useCalendarDrag({ refs, gutterW, dayKeys, onClick, onSchedule }:
   // Контейнер, который прокручиваем пальцем в фазе ожидания (до начала drag)
   const scrollElFor = (kind: DragKind): HTMLDivElement | null =>
     kind === 'unscheduled' ? refs.sidebarList.current : refs.scroll.current
+  /** Что прокручивает палец в фазе ожидания удержания (выбирается при нажатии) */
+  const pendingScrollElRef = useRef<HTMLElement | null>(null)
 
   // Отмена перетаскивания по Escape
   useEffect(() => {
@@ -247,6 +249,14 @@ export function useCalendarDrag({ refs, gutterW, dayKeys, onClick, onSchedule }:
     e.currentTarget.setPointerCapture(e.pointerId)
     clearPressTimer()
     const immediate = e.pointerType === 'mouse'
+    // Закреплённые «на весь день»: если их зона переполнена, палец листает её саму,
+    // а не сетку часов под ней
+    let scrollEl: HTMLElement | null = scrollElFor(source.kind)
+    if (source.kind === 'allday') {
+      const zone = e.currentTarget.closest('.cal-allday') as HTMLElement | null
+      if (zone && zone.scrollHeight > zone.clientHeight + 1) scrollEl = zone
+    }
+    pendingScrollElRef.current = scrollEl
     setDrag({
       source,
       pointerId: e.pointerId,
@@ -254,7 +264,7 @@ export function useCalendarDrag({ refs, gutterW, dayKeys, onClick, onSchedule }:
       startY: e.clientY,
       moved: false,
       active: immediate,
-      startScrollTop: scrollElFor(source.kind)?.scrollTop ?? 0,
+      startScrollTop: scrollEl?.scrollTop ?? 0,
       scrolled: false,
       grabOffsetMin: opts.grabOffsetMin ?? 0,
       durationMin: opts.durationMin,
@@ -287,7 +297,7 @@ export function useCalendarDrag({ refs, gutterW, dayKeys, onClick, onSchedule }:
       if (!drag.scrolled && Math.hypot(e.clientX - drag.startX, dy) <= PENDING_SLOP) return
       // Повели пальцем раньше, чем сработало удержание → это жест прокрутки на всё касание
       clearPressTimer()
-      const sc = scrollElFor(drag.source.kind)
+      const sc = pendingScrollElRef.current
       if (sc) sc.scrollTop = drag.startScrollTop - dy
       if (!drag.scrolled) setDrag((prev) => (prev ? { ...prev, scrolled: true } : prev))
       return
