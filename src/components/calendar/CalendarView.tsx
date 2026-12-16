@@ -169,7 +169,6 @@ export function CalendarView({
   const dayKeys = useMemo(() => days.map(toDateKey), [days])
   const todayKey = toDateKey(now)
   // «Зона сна» текущего пользователя — серые слоты 00:00–это_время
-  const sleepUntil = Math.max(0, Math.min(12, store.identity?.sleepUntil ?? 0))
   const nowMin = now.getHours() * 60 + now.getMinutes()
 
   const drag = useCalendarDrag({
@@ -541,13 +540,6 @@ export function CalendarView({
                       onPointerUp={onColPointerUp(i)}
                       onPointerCancel={tap.cancel}
                     >
-                      {sleepUntil > 0 && (
-                        <div
-                          className="cal-sleep-band"
-                          style={{ height: sleepUntil * HOUR_H }}
-                          title={`Сон до ${String(sleepUntil).padStart(2, '0')}:00`}
-                        />
-                      )}
                       {layoutDay(timedByDay[i]).map((ev) => (
                         <CalEvent
                           key={ev.card.id}

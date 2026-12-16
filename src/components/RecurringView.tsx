@@ -10,7 +10,6 @@ import { IcoCheck, IcoCheckSquare, IcoEvent, IcoNone, IcoRecurring, IcoX } from 
 import { Avatar, AvatarStack, BoardAvatar, BoardInitial } from './Avatar'
 import { RecurrenceFields } from './RecurrenceFields'
 import { SubHeader } from './SubHeader'
-import { boardAccentOf } from '../boardBackgrounds'
 import { Button, EmptyState, Modal, ModalActions, ModalHeader, PopoverLabel, PopoverRow, Tabs, confirmDialog, Select } from '../ui'
 import { CAL_COLORS, calColor } from '../calendarColors'
 import './recurring.css'
@@ -219,7 +218,6 @@ function RecRow({
   return (
     <div
       className={'rec-row' + (done ? ' done' : '')}
-      style={{ borderLeftColor: color ? color.hex : isEvent ? 'var(--border-strong)' : boardAccentOf((k) => store.boardBackground(k), card.boardId).solid }}
     >
       {isEvent ? (
         // Событие не выполняется — вместо галочки значок события его цветом
