@@ -29,6 +29,7 @@ export function makeInstance(seriesId: ID, s: Series, dateKey: string, ts: strin
     updatedAt: ts,
   }
   if (s.createdBy) c.createdBy = s.createdBy
+  if (s.color) c.color = s.color
   if (s.kind !== 'meeting') {
     // Чек-лист регулярной задачи — из шаблона; галочки новое повторение
     // начинает со снятыми. id пунктов те же, что в шаблоне, — по ним сверяем правки.

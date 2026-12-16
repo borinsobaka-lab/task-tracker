@@ -308,6 +308,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
             cardId={cards.selectedCardId}
             onClose={cards.closeCard}
             onOpenCard={cards.openCard}
+            colorPicker={view === 'calendar'}
             onOpenNote={(id) => {
               cards.closeCard()
               openNote(id)

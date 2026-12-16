@@ -161,6 +161,8 @@ export interface Series {
   kind?: CardKind
   /** Ссылка на созвон (только у встреч) */
   meetingUrl?: string
+  /** Цвет в календаре (наследуется экземплярами) — ключ из CAL_COLORS */
+  color?: string
   /** время 'HH:MM' (необязательно). Если задано — экземпляры попадают в сетку календаря */
   start?: string
   durationMin?: number
@@ -182,6 +184,8 @@ export interface Card {
   kind?: CardKind
   /** Ссылка на созвон (только у встреч) */
   meetingUrl?: string
+  /** Цвет в календаре: ключ из CAL_COLORS (src/calendarColors.ts). Нет — цвет по умолчанию */
+  color?: string
   /** Доска (id из BoardData.boards), на которой лежит задача. Видимость задачи — как у доски. */
   boardId: ID
   /** Если задан — это экземпляр повторяющейся задачи (серии) */

@@ -45,9 +45,10 @@ import java.util.TimeZone;
  * сегодня и далее с заголовками дней и счётчиком. У идущей сейчас задачи —
  * красная горизонтальная линия, показывающая, сколько её времени прошло.
  *
- * Цвета плашек: встреча — синяя целиком; встреча из Google/Яндекс Календаря без
- * ответа на приглашение — серая в синей обводке; задача — лёгкий тон цвета её
- * доски. Справа — иконка доски (или буква на цвете доски).
+ * Цвета плашек: задача или встреча, покрашенная в разделе «Календарь», — её цветом
+ * целиком (как на сайте); встреча без цвета — синяя; встреча из Google/Яндекс
+ * Календаря без ответа на приглашение — серая в синей обводке; задача без цвета —
+ * светло-серая. Справа — иконка доски (или буква на цвете доски).
  */
 public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory {
 
@@ -55,8 +56,8 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
     static final int RED = 0xFFDC2626;
     static final int ACCENT = 0xFF357A17;
     static final int MEETING_COLOR = 0xFF1A73E8; // встречи синие, как в разделе «Календарь»
-    static final float TASK_TINT = 0.16f; // насколько задача подкрашена цветом доски
-    static final float DONE_TINT = 0.08f;
+    static final int NO_COLOR_BG = 0xFFF1F3F4;   // задача без цвета — светло-серая плашка на белом
+    static final int NO_COLOR_DONE = 0xFFF6F7F8;
     static final int CARD_H_DP = 50; // высота карточки — для позиционирования красной линии
 
     // Кэш загруженного таймлайна, чтобы поминутный тик не дёргал сеть каждую минуту
@@ -89,6 +90,7 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
 
     private static class Item {
         String id, title, date, start, kind, priorityColor, boardId;
+        Integer fill; // цвет задачи из «Календаря» (заливка плашки); null — без цвета
         int durationMin = 60;
         boolean done;
         boolean external;     // встреча из Google/Яндекс Календаря (уже «моя»)
@@ -309,7 +311,7 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
         // название и иконка доски. Без времени.
         if (it.done) {
             RemoteViews dv = new RemoteViews(ctx.getPackageName(), R.layout.widget_item_task_done);
-            int bg = isMeeting ? mix(MEETING_COLOR, 0.14f) : board != null ? mix(board.color, DONE_TINT) : 0xFFFFFFFF;
+            int bg = it.fill != null ? mix(it.fill, 0.22f) : isMeeting ? mix(MEETING_COLOR, 0.14f) : NO_COLOR_DONE;
             dv.setImageViewResource(R.id.item_bg, R.drawable.card_fill);
             dv.setInt(R.id.item_bg, "setColorFilter", bg);
             if (!isMeeting && it.priorityColor != null) {
@@ -332,22 +334,25 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
         RemoteViews rv = new RemoteViews(ctx.getPackageName(),
                 allDay ? R.layout.widget_item_task_allday : R.layout.widget_item_task);
 
-        // Плашка: встреча — синяя целиком, неподтверждённая — серая в синей обводке,
-        // задача — лёгкий тон цвета доски (без доски — белая)
-        boolean blue = isMeeting && !it.unconfirmed;
+        // Плашка: покрашенная в «Календаре» — её цветом целиком; встреча — синяя,
+        // неподтверждённая — серая в синей обводке; задача без цвета — светло-серая
+        boolean filled = it.fill != null && !(isMeeting && it.unconfirmed);
+        boolean blue = !filled && isMeeting && !it.unconfirmed;
+        int fillColor = filled ? it.fill : MEETING_COLOR;
+        boolean lightText = (filled || blue) && !isLight(fillColor);
         if (isMeeting && it.unconfirmed) {
             rv.setImageViewResource(R.id.item_bg, R.drawable.card_unconfirmed);
             rv.setInt(R.id.item_bg, "setColorFilter", 0); // без заливки поверх — видна обводка
         } else {
             rv.setImageViewResource(R.id.item_bg, R.drawable.card_fill);
-            rv.setInt(R.id.item_bg, "setColorFilter",
-                    blue ? MEETING_COLOR : board != null ? mix(board.color, TASK_TINT) : 0xFFFFFFFF);
+            rv.setInt(R.id.item_bg, "setColorFilter", filled || blue ? fillColor : NO_COLOR_BG);
         }
 
         // Иконка встречи — перед названием; точка приоритета — под названием, слева от времени
         if (isMeeting) {
             rv.setViewVisibility(R.id.item_meeting, View.VISIBLE);
-            rv.setInt(R.id.item_meeting, "setColorFilter", blue ? 0xFFFFFFFF : MEETING_COLOR);
+            rv.setInt(R.id.item_meeting, "setColorFilter",
+                    filled || blue ? (lightText ? 0xFFFFFFFF : 0xFF1F2937) : MEETING_COLOR);
             rv.setViewVisibility(R.id.item_dot, View.GONE);
         } else {
             rv.setViewVisibility(R.id.item_meeting, View.GONE);
@@ -378,9 +383,9 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
 
         // Название (одна строка); просроченные — красным, на синей плашке — белым
         rv.setTextViewText(R.id.item_title, it.title);
-        if (blue) {
-            rv.setTextColor(R.id.item_title, 0xFFFFFFFF);
-            rv.setTextColor(R.id.item_time, 0xFFDCE8FD);
+        if (filled || blue) {
+            rv.setTextColor(R.id.item_title, lightText ? 0xFFFFFFFF : 0xFF1F2937);
+            rv.setTextColor(R.id.item_time, lightText ? 0xD9FFFFFF : 0xB31F2937);
         } else if (row.overdue) {
             rv.setTextColor(R.id.item_title, RED);
             rv.setTextColor(R.id.item_time, 0xFF9CA3AF);
@@ -428,6 +433,12 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
         rv.setViewVisibility(R.id.item_board, View.VISIBLE);
         rv.setImageViewBitmap(R.id.item_board, icon);
         rv.setInt(R.id.item_board, "setImageAlpha", alpha);
+    }
+
+    /** Светлый цвет (банан, лимон…) — на нём тёмный текст; так же решает сайт */
+    private static boolean isLight(int c) {
+        double lum = (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) / 255.0;
+        return lum > 0.62;
     }
 
     /** Цвет c, подмешанный к белому с долей k (0 — белый, 1 — сам цвет) */
@@ -657,6 +668,8 @@ public class TimelineRemoteViewsFactory implements RemoteViewsService.RemoteView
                 it.done = o.optBoolean("done", false);
                 it.priorityColor = o.isNull("priorityColor") ? null : o.optString("priorityColor", null);
                 it.boardId = o.isNull("boardId") ? null : o.optString("boardId", null);
+                String fillHex = o.isNull("color") ? null : o.optString("color", null);
+                if (fillHex != null && !fillHex.isEmpty()) it.fill = parseColor(fillHex);
                 JSONArray mem = o.optJSONArray("members");
                 if (mem != null) {
                     for (int m = 0; m < mem.length(); m++) {

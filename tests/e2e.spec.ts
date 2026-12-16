@@ -2638,3 +2638,26 @@ test('фокус: секундомер и настройки длительно�
   await expect(fx.locator('.fx-today-sub')).toContainText('7 мин')
   await expect(fx.locator('.fx-log-item')).toContainText('Без задачи')
 })
+
+test('цвет задачи: выбирается только в календаре и красит её там', async ({ page }) => {
+  await createIdentity(page)
+  await page.keyboard.press('2')
+  // Клик по зоне «весь день» — черновик на сегодня, окно задачи открыто
+  const zone = page.locator('.cal-day-head.today .cal-allday')
+  const box = (await zone.boundingBox())!
+  await zone.click({ position: { x: 6, y: box.height - 3 } })
+  await page.getByPlaceholder('Название карточки').fill('Цветная')
+  await page.getByTestId('card-color').click()
+  await page.getByRole('option', { name: 'Базилик' }).click()
+  await expect(page.getByTestId('card-color')).toHaveText('Базилик')
+  await page.keyboard.press('Escape')
+  const chip = page.locator('.cal-chip', { hasText: 'Цветная' })
+  await expect(chip).toHaveClass(/colored/)
+  await expect(chip).toHaveCSS('background-color', 'rgb(11, 128, 67)')
+
+  // На доске выбора цвета нет
+  await page.keyboard.press('1')
+  await page.locator('.board-card', { hasText: 'Цветная' }).click()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeVisible()
+  await expect(page.getByTestId('card-color')).toHaveCount(0)
+})

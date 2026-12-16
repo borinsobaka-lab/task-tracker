@@ -50,6 +50,7 @@ export function cardsActions(ctx: StoreCtx): CardActions {
           title: src.title,
           ...(src.kind ? { kind: src.kind } : {}),
           ...(src.meetingUrl ? { meetingUrl: src.meetingUrl } : {}),
+          ...(src.color ? { color: src.color } : {}),
           boardId: src.boardId,
           description: src.description,
           columnId: col ? col.id : src.columnId,
@@ -92,6 +93,21 @@ export function cardsActions(ctx: StoreCtx): CardActions {
             s.boardId = card.boardId
             touch(s)
             applySharedToInstances(d, s)
+          }
+        }
+        // Цвет повторяющейся задачи/встречи — общий у серии и всех её экземпляров
+        if (card.seriesId && 'color' in patch) {
+          const s = d.series?.[card.seriesId]
+          if (s && !s.deleted) {
+            if (card.color) s.color = card.color
+            else delete s.color
+            touch(s)
+            for (const other of Object.values(d.cards)) {
+              if (other.seriesId !== s.id || other.deleted || other.id === card.id || other.color === card.color) continue
+              if (card.color) other.color = card.color
+              else delete other.color
+              touch(other)
+            }
           }
         }
         // Регулярная задача: правка в календаре уходит в шаблон серии («Повтор»)
