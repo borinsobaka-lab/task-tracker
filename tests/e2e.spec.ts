@@ -2783,3 +2783,38 @@ test('выбор доски с клавиатуры: «1» на доске от�
   await expect(dlg.getByPlaceholder('Поиск досок')).toHaveValue('x')
   await expect(dlg.locator('.bsw-tile')).toHaveCount(0)
 })
+
+test('календарь: зоны активности — полоска у шкалы времени', async ({ page }) => {
+  await createIdentity(page)
+  await page.keyboard.press('2')
+  await page.getByRole('button', { name: 'Зоны активности' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Зоны активности' })
+  await dlg.getByRole('button', { name: 'Добавить промежуток' }).click()
+  await dlg.getByLabel('Начало промежутка 1').fill('09:00')
+  await dlg.getByLabel('Конец промежутка 1').fill('12:00')
+  await dlg.getByRole('button', { name: 'Добавить промежуток' }).click()
+  await dlg.getByLabel('Тип промежутка 2').selectOption('low')
+  await dlg.getByLabel('Начало промежутка 2').fill('14:00')
+  await dlg.getByLabel('Конец промежутка 2').fill('17:00')
+  await dlg.getByRole('button', { name: 'Сохранить' }).click()
+  await expect(dlg).toBeHidden()
+
+  const zones = page.getByTestId('cal-zone')
+  await expect(zones).toHaveCount(2)
+  await expect(zones.nth(0)).toHaveClass(/focus/)
+  await expect(zones.nth(1)).toHaveCSS('background-color', 'rgb(26, 115, 232)')
+  // Высота — 3 часа шкалы
+  const h = await zones.nth(0).evaluate((el) => el.getBoundingClientRect().height)
+  const hour = await page.locator('.cal-hour-label').nth(1).evaluate((el) => (el as HTMLElement).offsetTop)
+  expect(Math.round(h)).toBe(hour * 3)
+
+  // Сохраняется
+  await page.waitForTimeout(1500)
+  await page.reload()
+  await expect(page.getByTestId('cal-zone')).toHaveCount(2)
+  // Удаляем один промежуток
+  await page.getByRole('button', { name: 'Зоны активности' }).click()
+  await dlg.getByRole('button', { name: 'Удалить промежуток' }).first().click()
+  await dlg.getByRole('button', { name: 'Сохранить' }).click()
+  await expect(page.getByTestId('cal-zone')).toHaveCount(1)
+})

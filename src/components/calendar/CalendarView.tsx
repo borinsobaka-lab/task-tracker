@@ -7,7 +7,8 @@ import { useBoard, useViewActive } from '../../store'
 import { CAL_MONTH, getCalDays, getCalPanelOpen, getCalGantt, isMobileViewport, setCalDays, setCalPanelOpen, setCalGantt } from '../../config'
 import type { Card, Member } from '../../types'
 import type { ViewProps } from '../../viewProps'
-import { IcoArrowLeft, IcoArrowRight, IcoCalendar, IcoCalendarSync } from '../../icons'
+import { IcoArrowLeft, IcoArrowRight, IcoCalendar, IcoCalendarSync, IcoSettings } from '../../icons'
+import { ActivityZonesModal, zoneLabel } from './ActivityZonesModal'
 import { SubHeader } from '../SubHeader'
 import { describeRule } from '../../recurrence'
 import { addDays, clamp, parseDateKey, fmtDayMonth, fmtWeekday, inBoardFilter, minToTime, startOfWeek, toDateKey } from '../../utils'
@@ -168,7 +169,9 @@ export function CalendarView({
     setAnchor((a) => (nDays === CAL_MONTH ? new Date(a.getFullYear(), a.getMonth() + dir, 1) : addDays(a, dir * nDays)))
   const dayKeys = useMemo(() => days.map(toDateKey), [days])
   const todayKey = toDateKey(now)
-  // «Зона сна» текущего пользователя — серые слоты 00:00–это_время
+  // Зоны активности текущего пользователя — полоска у шкалы времени
+  const zones = store.identity?.activityZones ?? []
+  const [zonesOpen, setZonesOpen] = useState(false)
   const nowMin = now.getHours() * 60 + now.getMinutes()
 
   const drag = useCalendarDrag({
@@ -448,7 +451,18 @@ export function CalendarView({
             <span className="cal-extcal-label">Календари</span>
           </Button>
         )}
+        {!isMonth && !gantt && (
+          <IconButton
+            icon={IcoSettings}
+            size={18}
+            label="Зоны активности"
+            title="Зоны активности: когда ставить рабочие задачи, а когда встречи"
+            className={'cal-zones-btn' + (zones.length ? ' active' : '')}
+            onClick={() => setZonesOpen(true)}
+          />
+        )}
       </SubHeader>
+      {zonesOpen && <ActivityZonesModal onClose={() => setZonesOpen(false)} />}
       {accountsOpen && <CalendarAccountsModal notice={calReturn} onClose={() => setAccountsOpen(false)} />}
       {extOpen && <ExternalEventModal event={extOpen} onClose={() => setExtOpen(null)} />}
 
@@ -523,6 +537,16 @@ export function CalendarView({
 
               <div className="cal-grid" ref={refs.grid}>
                 <div className="cal-gutter">
+                  {/* Зоны активности — тонкая полоска у правого края шкалы времени */}
+                  {zones.map((z, i) => (
+                    <div
+                      key={i}
+                      className={'cal-zone ' + z.kind}
+                      data-testid="cal-zone"
+                      style={{ top: (z.start / 60) * HOUR_H, height: ((Math.min(z.end, DAY_MIN) - z.start) / 60) * HOUR_H }}
+                      title={zoneLabel(z)}
+                    />
+                  ))}
                   {HOURS.map((h) => (
                     <div key={h} className={`cal-hour-label${h === 0 ? ' first' : ''}`} style={{ top: h * HOUR_H }}>
                       {String(h).padStart(2, '0')}:00
