@@ -70,7 +70,7 @@ export async function runFocusPush(env, fresh, fetchBoard) {
     if (!still && !advanced) continue
     const msg = still || e
     try {
-      await pushToMember(env, e.memberId, { title: msg.title, body: msg.body, tag: 'tt-focus', ...(msg.cardId ? { cardId: msg.cardId } : {}) }, subsCache)
+      await pushToMember(env, e.memberId, { title: msg.title, body: msg.body, tag: 'tt-focus', view: 'focus' }, subsCache)
     } catch (err) {
       console.log('focus push failed', e.memberId, String(err && err.message ? err.message : err))
     }

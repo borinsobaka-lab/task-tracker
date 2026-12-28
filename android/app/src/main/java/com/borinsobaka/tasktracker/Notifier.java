@@ -82,6 +82,7 @@ final class Notifier {
 
         String url = MainActivity.APP_URL;
         if (cardId != null && !cardId.isEmpty()) url += "#card=" + Uri.encode(cardId);
+        else if (CH_FOCUS.equals(channel)) url += "#view=focus";
         Intent open = new Intent(ctx, MainActivity.class)
                 .setAction(Intent.ACTION_VIEW)
                 .setData(Uri.parse(url))

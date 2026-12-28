@@ -111,29 +111,50 @@ self.addEventListener('fetch', (event) => {
   }
 })
 
-// Клик по уведомлению о начале задачи (на Android их показывает SW) —
-// открываем приложение на этой задаче: в уже открытом окне или в новом.
+// Клик по уведомлению — открываем задачу (#card=…) или раздел (#view=…): в уже
+// открытом окне или в новом. Свёрнутое приложение на iPhone может не получить
+// postMessage, а новое окно — открыться без части адреса после «#». Поэтому «что
+// открыть» ещё и кладём в кэш: страница заберёт его при запуске или возврате (src/pwa.ts).
+const OPEN_CACHE = 'tt-open'
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const cardId = event.notification.data && event.notification.data.cardId
+  const { cardId, view } = event.notification.data || {}
+  const hash = cardId ? `card=${encodeURIComponent(cardId)}` : view ? `view=${view}` : ''
+  const target = { hash, at: Date.now() }
+  // Не ждём записи: focus() и openWindow() разрешены только сразу после нажатия
+  const saved = hash
+    ? caches
+        .open(OPEN_CACHE)
+        .then((c) => c.put(`${SCOPE}__open`, new Response(JSON.stringify(target))))
+        .catch(() => {})
+    : Promise.resolve()
   event.waitUntil(
     (async () => {
       const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
       const win = wins.find((w) => w.url.startsWith(SCOPE))
       if (win) {
-        await win.focus()
-        if (cardId) win.postMessage({ type: 'tt-open-card', id: cardId })
-        return
+        // id — для открытой страницы прошлой версии
+        if (hash) win.postMessage({ type: 'tt-open-card', id: cardId, ...target })
+        try {
+          await win.focus()
+          await saved
+          return
+        } catch {
+          // окно уже выгружено — открываем новое
+        }
       }
-      await self.clients.openWindow(cardId ? `${SCOPE}#card=${encodeURIComponent(cardId)}` : SCOPE)
+      await self.clients.openWindow(hash ? `${SCOPE}#${hash}` : SCOPE).catch(() => {})
+      await saved
     })(),
   )
 })
 
 // Push-уведомления (Web Push от воркера входа): события задач и напоминания о
 // встречах. Уведомление показываем на КАЖДЫЙ push: Safari на iOS отзывает подписку,
-// если push пришёл, а уведомления не было. Если приложение открыто и на экране —
-// оно само покажет событие внутри интерфейса, поэтому системное сразу закрываем.
+// если push пришёл, а уведомления не было. Если приложение открыто и на экране,
+// события задач и сигнал фокуса оно покажет само — системное сразу закрываем.
+// Напоминания и утреннюю сводку внутри приложения не видно — их оставляем.
 self.addEventListener('push', (event) => {
   let msg = {}
   try {
@@ -151,9 +172,9 @@ self.addEventListener('push', (event) => {
         tag,
         icon: `${SCOPE}icon-192.png`,
         badge: `${SCOPE}icon-192.png`,
-        data: msg.cardId ? { cardId: msg.cardId } : undefined,
+        data: { cardId: msg.cardId, view: msg.view },
       })
-      if (onScreen) {
+      if (onScreen && /^tt-(n-|focus)/.test(tag)) {
         const shown = await self.registration.getNotifications({ tag })
         shown.forEach((n) => n.close())
       }

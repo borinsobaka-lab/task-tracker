@@ -3,7 +3,6 @@
 // ничего не потеряется (нет несохранённых правок, открытых карточек и форм).
 
 import { hasUnsavedChanges } from './store'
-import { openCardFromNotification } from './notify'
 
 /** Версия этой сборки — её пишет в index.html плагин в vite.config.ts */
 const BUILD = document.querySelector<HTMLMetaElement>('meta[name="tt-build"]')?.content ?? ''
@@ -13,6 +12,40 @@ const UPDATE_CHECK_MS = 60 * 1000
 const FRESH_START_MS = 15 * 1000
 const startedAt = Date.now()
 
+/** Нажатие старше этого уже не открываем (приложение открыли позже и по другому поводу) */
+const OPEN_TTL_MS = 60 * 1000
+let lastOpenAt = 0
+let reloading = false
+
+function reload(): void {
+  reloading = true
+  location.reload()
+}
+
+/** Открыть то, на что вело нажатое уведомление: '#card=…' или '#view=…' разбирает Shell */
+function openTarget(t: { hash?: string; at?: number } | null): void {
+  // Страница перезагружается — нажатие заберёт из кэша уже новая
+  if (reloading || !t?.hash || !t.at || t.at <= lastOpenAt || Date.now() - t.at > OPEN_TTL_MS) return
+  lastOpenAt = t.at
+  location.hash = t.hash
+}
+
+/** Нажатие на уведомление, которое сохранил service worker (сообщение могло не дойти) */
+async function takePendingOpen(): Promise<void> {
+  if (!('caches' in window) || reloading) return
+  try {
+    const url = `${location.origin}${import.meta.env.BASE_URL}__open`
+    const res = await caches.match(url, { cacheName: 'tt-open' })
+    if (!res) return
+    const target = (await res.json()) as { hash?: string; at?: number }
+    if (reloading) return
+    await (await caches.open('tt-open')).delete(url)
+    openTarget(target)
+  } catch {
+    /* кэш недоступен — остаётся сообщение от service worker */
+  }
+}
+
 export function setupServiceWorker(): void {
   if (!('serviceWorker' in navigator)) return
   let updateReady = false
@@ -21,16 +54,17 @@ export function setupServiceWorker(): void {
     window.addEventListener(ev, () => (interacted = true), { once: true, capture: true })
   }
   navigator.serviceWorker.addEventListener('message', (e) => {
-    const msg = e.data as { type?: string; version?: string; id?: string } | null
+    const msg = e.data as { type?: string; version?: string; hash?: string; at?: number } | null
     if (msg?.type === 'tt-sw-activated' && msg.version && msg.version !== BUILD) {
       updateReady = true
       // Только что открыли приложение (из кэша — прошлая версия), а уже скачалась
       // новая: включаем её сразу, иначе человек работает со старой до сворачивания
-      if (Date.now() - startedAt < FRESH_START_MS && !interacted && safeToReload()) location.reload()
+      if (Date.now() - startedAt < FRESH_START_MS && !interacted && safeToReload()) reload()
     }
-    // Клик по уведомлению о начале задачи — открыть её
-    if (msg?.type === 'tt-open-card' && msg.id) openCardFromNotification(msg.id)
+    // Клик по уведомлению — открыть задачу или раздел
+    if (msg?.type === 'tt-open-card') openTarget(msg)
   })
+  void takePendingOpen()
 
   const register = () => {
     navigator.serviceWorker
@@ -39,11 +73,14 @@ export function setupServiceWorker(): void {
         let lastCheck = Date.now()
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'hidden') {
-            if (updateReady && safeToReload()) location.reload()
-          } else if (updateReady && safeToReload()) {
+            if (updateReady && safeToReload()) reload()
+            return
+          }
+          void takePendingOpen()
+          if (updateReady && safeToReload()) {
             // Свёрнутое приложение не перезагрузилось (WebView мог не сообщить
             // о сворачивании) — включаем новую версию при возврате
-            location.reload()
+            reload()
           } else if (Date.now() - lastCheck > UPDATE_CHECK_MS) {
             lastCheck = Date.now()
             reg.update().catch(() => {})

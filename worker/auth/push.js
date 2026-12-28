@@ -8,7 +8,7 @@
 //
 // Шифрование — RFC 8291 (aes128gcm), подпись — VAPID (RFC 8292, ES256).
 
-import { notificationMessage } from '../../src/notificationText.ts'
+import { notificationMessage, reminderMessage } from '../../src/notificationText.ts'
 
 const MAX_SUBS = 10
 const REMIND_BEFORE_MIN = 10
@@ -195,7 +195,8 @@ function upcoming(env, data, now) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date) || !/^\d{1,2}:\d{2}$/.test(c.start)) continue
     const at = startMs(env, c.date, c.start)
     if (at < now - 60000 || at > now + 26 * 3600 * 1000) continue
-    out.push({ id: c.id, title: (c.title || '').trim(), at, start: c.start, meeting: c.kind === 'meeting', to: c.assigneeIds })
+    const board = (data.boards || []).find((b) => b.id === c.boardId)?.name
+    out.push({ id: c.id, title: (c.title || '').trim(), at, start: c.start, meeting: c.kind === 'meeting', to: c.assigneeIds, ...(board ? { board } : {}) })
   }
   return out
 }
@@ -251,10 +252,8 @@ export async function runScheduled(env) {
     if (state.reminded[key] || now < u.at - REMIND_BEFORE_MIN * 60000 || now > u.at) continue
     state.reminded[key] = u.at
     changed = true
-    const mins = Math.max(1, Math.round((u.at - now) / 60000))
     const msg = {
-      title: u.title || (u.meeting ? 'Встреча' : 'Задача'),
-      body: `${u.meeting ? 'Встреча' : 'Задача'} начнётся через ${mins} мин, в ${u.start}`,
+      ...reminderMessage(u, Math.round((u.at - now) / 60000)),
       cardId: u.id,
       tag: `tt-r-${u.id}`,
     }

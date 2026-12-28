@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { reminderMessage } from '../src/notificationText'
 
 // Тесты идут в демо-режиме (?demo=1): вместо GitHub — localStorage.
 // Каждый тест начинается с чистого состояния.
@@ -1020,6 +1021,43 @@ test('уведомления: плашка просит разрешение, в
   await expect.poll(async () => (await shown()).map((n) => n.title)).toContain('Созвон с командой')
   await expect(prompt).toBeHidden()
   expect((await shown()).find((n) => n.title === 'Созвон с командой')?.body).toMatch(/^Встреча начинается · \d\d:\d\d–\d\d:\d\d$/)
+})
+
+test('уведомления: ссылка из уведомления открывает раздел, текст напоминания — как в Android', async ({ page }) => {
+  await createIdentity(page)
+  await expect(page).toHaveTitle('Моя доска | Задачи')
+  for (const [view, name] of [['focus', 'Фокус'], ['calendar', 'Календарь']]) {
+    await page.evaluate((v) => (location.hash = `view=${v}`), view)
+    await expect(page).toHaveTitle(`${name} | Задачи`)
+    expect(await page.evaluate(() => location.hash)).toBe('')
+  }
+  expect(reminderMessage({ title: 'Планёрка', meeting: true, start: '14:30', board: 'BASE40' }, 10)).toEqual({
+    title: 'Встреча: Планёрка',
+    body: 'Начнётся через 10 минут, в 14:30\nДоска BASE40',
+  })
+  expect(reminderMessage({ title: 'Отчёт', meeting: false, start: '9:00' }, 3).body).toBe('Начало через 3 минуты, в 9:00')
+})
+
+test('уведомления: сотрудник включает их из колокольчика', async ({ page }) => {
+  await page.addInitScript(() => {
+    class FakeNotification {
+      static permission = 'default'
+      static async requestPermission() {
+        return (FakeNotification.permission = 'granted')
+      }
+      close() {}
+    }
+    ;(window as unknown as { Notification: unknown }).Notification = FakeNotification
+  })
+  await page.goto('?demo=1')
+  await createIdentity(page)
+  // Плашку закрыли — включить всё ещё можно
+  await page.locator('.notify-prompt').getByRole('button', { name: 'Не сейчас' }).click()
+  await page.locator('.notif-bell > button').click()
+  const row = page.locator('.notif-device')
+  await expect(row).toContainText('Выключены')
+  await row.getByRole('button', { name: 'Включить' }).click()
+  await expect(row).toHaveCount(0)
 })
 
 test('заголовок вкладки: «Доска | Задачи», значок — цвета доски', async ({ page }) => {
