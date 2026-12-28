@@ -488,6 +488,15 @@
   font-weight: 600;
   color: var(--text);
 }
+.notif-device {
+  border-bottom: 0;
+}
+.notif-device-text {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  color: var(--text-soft);
+}
 .notif-digest label {
   display: inline-flex;
   align-items: center;

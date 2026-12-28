@@ -82,4 +82,22 @@ export function notificationMessage(n: AppNotification, data: BoardData): { titl
   }
 }
 
+/** Напоминание о встрече или задаче со временем: «Встреча: Планёрка» —
+ *  «Начнётся через 10 минут, в 14:30» / «Доска BASE40» (в Android — ReminderReceiver.java) */
+export function reminderMessage(r: { title: string; meeting: boolean; start: string; board?: string }, minutes: number): { title: string; body: string } {
+  const when = minutes <= 0 ? (r.meeting ? 'Начинается прямо сейчас' : 'Начало прямо сейчас') : `${r.meeting ? 'Начнётся' : 'Начало'} через ${minutes} ${minutesWord(minutes)}`
+  return {
+    title: r.title ? (r.meeting ? `Встреча: ${r.title}` : r.title) : r.meeting ? 'Встреча' : 'Задача',
+    body: `${when}, в ${r.start}${r.board ? `\nДоска ${r.board}` : ''}`,
+  }
+}
+
+/** «1 минуту», «3 минуты», «10 минут» */
+function minutesWord(n: number): string {
+  const d = n % 10
+  const h = n % 100
+  if (d === 1 && h !== 11) return 'минуту'
+  return d >= 2 && d <= 4 && (h < 12 || h > 14) ? 'минуты' : 'минут'
+}
+
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

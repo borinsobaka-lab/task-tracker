@@ -28,6 +28,11 @@ function sameKey(sub: PushSubscription, key: Uint8Array): boolean {
   return a.length === key.length && a.every((b, i) => b === key[i])
 }
 
+/** Устройство может получать push: вошли по почте и браузер это умеет */
+export function canUsePush(): boolean {
+  return pushSupported() && !!getCachedAuthApi() && !!getSession()
+}
+
 /** Подписать устройство (тихо ничего не делает, если push недоступен) */
 export async function ensurePushSubscription(): Promise<boolean> {
   const api = getCachedAuthApi()
@@ -63,12 +68,13 @@ export async function ensurePushSubscription(): Promise<boolean> {
 export async function dropPushSubscription(): Promise<void> {
   const endpoint = localStorage.getItem(LS_KEY)
   localStorage.removeItem(LS_KEY)
+  // До первого await: при выходе сессию стирают сразу после вызова
+  const api = getCachedAuthApi()
+  const session = getSession()
   if (!pushSupported()) return
   try {
     const reg = await navigator.serviceWorker.getRegistration()
     const sub = await reg?.pushManager.getSubscription()
-    const api = getCachedAuthApi()
-    const session = getSession()
     if (api && session && (sub || endpoint)) {
       await fetchWithTimeout(`${api}/push/unsubscribe`, {
         method: 'POST',

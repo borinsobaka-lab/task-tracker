@@ -42,23 +42,19 @@ export async function requestNotifyPermission(): Promise<NotifyPermission> {
   }
 }
 
-/** Открыть задачу по клику на уведомление — через тот же диплинк, что у виджета. */
-export function openCardFromNotification(cardId: string): void {
-  window.focus()
-  location.hash = `card=${encodeURIComponent(cardId)}`
-}
-
 interface ShowOptions {
   title: string
   body: string
   /** Одинаковый tag заменяет уведомление, а не дублирует (несколько вкладок) */
   tag: string
   cardId?: string
+  /** Раздел, который открыть по нажатию (если это не про задачу) */
+  view?: 'focus'
   /** Висеть, пока не закроют (по умолчанию да) */
   sticky?: boolean
 }
 
-async function show({ title, body, tag, cardId, sticky = true }: ShowOptions): Promise<void> {
+async function show({ title, body, tag, cardId, view, sticky = true }: ShowOptions): Promise<void> {
   if (notifyPermission() !== 'granted') return
   const icon = `${import.meta.env.BASE_URL}icon-192.png`
   // Висит, пока не закроют, — чтобы не пропустить, если отошли от компьютера.
@@ -67,22 +63,27 @@ async function show({ title, body, tag, cardId, sticky = true }: ShowOptions): P
     tag,
     icon,
     requireInteraction: sticky,
-    data: cardId ? { cardId } : undefined,
+    data: { cardId, view },
+  }
+  // Сначала — через service worker: на iPhone и в Chrome на Android new Notification
+  // не работает, а нажатие так обрабатывается одинаково с push (src/serviceWorker.js)
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration()
+    if (reg?.active) {
+      await reg.showNotification(title, options)
+      return
+    }
+  } catch {
+    // не вышло — обычным способом
   }
   try {
     const n = new Notification(title, options)
     n.onclick = () => {
       n.close()
-      if (cardId) openCardFromNotification(cardId)
-      else window.focus()
+      window.focus()
+      if (cardId) location.hash = `card=${encodeURIComponent(cardId)}`
+      else if (view) location.hash = `view=${view}`
     }
-    return
-  } catch {
-    // Chrome на Android: new Notification запрещён — только через service worker
-  }
-  try {
-    const reg = await navigator.serviceWorker?.getRegistration()
-    await reg?.showNotification(title, options)
   } catch {
     /* не получилось — останется звуковой сигнал */
   }
@@ -105,7 +106,7 @@ export function notifyTaskStart(card: Card): void {
 export function notifyTest(): void {
   void show({
     title: 'Уведомления включены',
-    body: 'В начале задачи или встречи здесь появится напоминание.',
+    body: 'Здесь появятся события ваших задач и напоминания о встречах.',
     tag: 'tt-test',
   })
 }
@@ -123,5 +124,5 @@ export function notifyEvent(id: string, title: string, body: string, cardId: str
 
 /** Уведомление фокус-таймера: помидор или перерыв закончился */
 export function notifyFocus(title: string, body: string): void {
-  void show({ title, body, tag: 'tt-focus', sticky: false })
+  void show({ title, body, tag: 'tt-focus', view: 'focus', sticky: false })
 }

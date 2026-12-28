@@ -168,7 +168,7 @@ export async function runDigest(env, fresh, fetchBoard) {
     const d = digestFor(data, m.id, todayKey, Number(env.TZ_OFFSET_MIN || 180))
     if (!d.total) continue
     try {
-      if (wantPush) await pushToMember(env, m.id, { title: `План на сегодня, ${weekday} ${dayLabel(todayKey)}`, body: pushText(d), tag: `tt-digest-${todayKey}` }, subsCache)
+      if (wantPush) await pushToMember(env, m.id, { title: `План на сегодня, ${weekday} ${dayLabel(todayKey)}`, body: pushText(d), tag: `tt-digest-${todayKey}`, view: 'calendar' }, subsCache)
       if (wantMail) await sendEmail(env, m.email, emailParts(env, m.name, d, todayKey))
     } catch (e) {
       console.log('digest failed', m.id, String(e && e.message ? e.message : e))

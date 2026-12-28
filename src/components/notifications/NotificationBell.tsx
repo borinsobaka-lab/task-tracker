@@ -11,7 +11,11 @@ import { boardAccentOf } from '../../boardBackgrounds'
 import { fmtDayMonth, parseDateKey, toDateKey } from '../../utils'
 import { IcoBell, IcoCheckCircle, IcoChevronDown, IcoClock } from '../../icons'
 import { AssistantAvatar, Avatar, actorName } from '../Avatar'
-import { IconButton, Popover, Switch, useAnchoredPopover } from '../../ui'
+import { Button, IconButton, Popover, Switch, useAnchoredPopover } from '../../ui'
+import { getNotifyOn, setNotifyOn } from '../../config'
+import { iosNeedsHomeScreen, notifyPermission, notifyTest, requestNotifyPermission } from '../../notify'
+import { canUsePush, ensurePushSubscription, isPushActive } from '../../pushClient'
+import { nativeCanNotify } from '../../nativeBridge'
 import { fmtEventTime } from './format'
 import './notifications.css'
 
@@ -86,6 +90,7 @@ export function NotificationBell({ onOpenCard }: { onOpenCard: (id: ID) => void 
               Отметить все как прочитанное
             </button>
           </div>
+          <DeviceNotifications />
           <DigestSettings />
           <div className="notif-list">
             {shown.length === 0 ? (
@@ -101,6 +106,51 @@ export function NotificationBell({ onOpenCard }: { onOpenCard: (id: ID) => void 
         </Popover>
       )}
     </span>
+  )
+}
+
+/**
+ * Системные уведомления на этом устройстве, если они не работают: включить или
+ * подсказать, что мешает. Когда всё включено — ничего не показываем. Настройки
+ * открывает только владелец, поэтому сотруднику включить их можно здесь.
+ */
+function DeviceNotifications() {
+  const [permission, setPermission] = useState(() => notifyPermission())
+  const [on, setOn] = useState(() => getNotifyOn() && permission === 'granted' && (!canUsePush() || isPushActive()))
+  const [failed, setFailed] = useState(false)
+  if (on || nativeCanNotify()) return null
+  const ios = iosNeedsHomeScreen()
+  if (permission === 'unsupported' && !ios) return null
+
+  const enable = async () => {
+    const p = await requestNotifyPermission() // клик — жест: появится запрос разрешения
+    setPermission(p)
+    if (p !== 'granted') return
+    setNotifyOn(true)
+    const ok = !canUsePush() || (await ensurePushSubscription())
+    setFailed(!ok)
+    setOn(ok)
+    if (ok) notifyTest()
+  }
+  const text = ios
+    ? 'Чтобы приходили на iPhone: «Поделиться» → «На экран „Домой“», откройте приложение оттуда и войдите по почте.'
+    : permission === 'denied'
+      ? 'Запрещены. Разрешите их для «Задач» в настройках телефона или браузера.'
+      : failed
+        ? 'Не удалось подключиться. Проверьте интернет и попробуйте ещё раз.'
+        : 'Выключены: при закрытом приложении ничего не придёт.'
+  return (
+    <div className="notif-digest notif-device">
+      <span className="notif-digest-title">
+        Уведомления на этом устройстве
+        <span className="notif-device-text">{text}</span>
+      </span>
+      {!ios && permission !== 'denied' && (
+        <Button variant="primary" size="sm" onClick={() => void enable()}>
+          Включить
+        </Button>
+      )}
+    </div>
   )
 }
 

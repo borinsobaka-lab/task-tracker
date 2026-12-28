@@ -108,7 +108,8 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
   const cards = useCardDrafts(store)
   useShellEffects(store, view)
 
-  // Диплинки из виджета Android: ...#card=<id> открывает задачу, ...#new — новая задача.
+  // Диплинки из виджета Android: ...#card=<id> открывает задачу, ...#new — новая задача;
+  // из уведомлений — ещё и ...#view=focus|calendar (раздел).
   const deepLink = useRef<() => void>(() => {})
   deepLink.current = () => {
     if (!store) return
@@ -120,6 +121,11 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
         cards.openCard(id)
         clearHash()
       }
+    } else if (/^#view=(focus|calendar)$/.test(location.hash)) {
+      const v = location.hash.slice('#view='.length) as ViewKind
+      clearHash()
+      cards.closeCard()
+      startTransition(() => setView(v))
     } else if (location.hash === '#new') {
       clearHash()
       if (cards.createDraft(boardForNewTask(store, boardSel, new Set()))) setView('board')
