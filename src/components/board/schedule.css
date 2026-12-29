@@ -1,0 +1,242 @@
+/* Виды «Гант» и «Таймлайн» раздела «Доска»: шкала дней и панель «Без даты».
+   Сама шкала — calendar/gantt.css. */
+.bsch {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.bsch > .gantt-root {
+  min-width: 0;
+}
+
+/* ---------- Таймлайн: дорожки ответственных ---------- */
+.btl .gantt-body {
+  min-height: calc(100% - 60px);
+}
+.btl-lane {
+  position: relative;
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+.btl-who-in {
+  position: sticky;
+  top: 60px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 8px;
+}
+.btl-who-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.btl-who-name {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.btl-who-count {
+  font-size: var(--fs-2xs);
+  color: var(--text-soft);
+}
+.btl-overdue {
+  color: var(--danger);
+}
+.btl-track {
+  position: relative;
+  flex-shrink: 0;
+}
+.btl-bar {
+  height: 26px;
+  justify-content: flex-start;
+  touch-action: auto;
+}
+.btl-bar.late {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+.btl-bar-text {
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  pointer-events: none;
+}
+.btl-time {
+  margin-right: 5px;
+  opacity: 0.75;
+}
+.btl-label {
+  position: absolute;
+  height: 26px;
+  line-height: 26px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text);
+  pointer-events: none;
+}
+.btl-label.done {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+.btl-empty {
+  height: 60vh;
+}
+.btl-empty-text {
+  position: sticky;
+  left: 0;
+  width: min(100vw, 520px);
+  padding: 48px 24px 0 calc(var(--gantt-left-w) + 24px);
+}
+
+/* ---------- Панель «Без даты» ---------- */
+.bsch-side {
+  width: 264px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+}
+.bsch-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 6px 6px 14px;
+}
+.bsch-side-title {
+  padding: 6px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+}
+.bsch-side.collapsed {
+  width: 44px;
+}
+.bsch-side.collapsed .bsch-side-head {
+  flex-direction: column-reverse;
+  padding: 6px 0;
+  gap: 8px;
+}
+.bsch-side.collapsed .bsch-side-title {
+  writing-mode: vertical-rl;
+}
+.bsch-side-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 10px 12px;
+}
+.bsch-side-hint,
+.bsch-side-empty {
+  padding: 0 4px 4px;
+  font-size: var(--fs-xs);
+}
+.bsch-side-stage {
+  margin: 10px 4px 6px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-soft);
+}
+.bsch-side-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: grab;
+}
+.bsch-side-card:hover {
+  background: var(--surface-2);
+}
+.bsch-side-card.dragging {
+  opacity: 0.4;
+}
+.bsch-side-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bsch-ghost {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  font-size: var(--fs-xs);
+  color: var(--text);
+  pointer-events: none;
+}
+.bsch-ghost span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Переключатель вида — на тёмной панели доски */
+.subheader-board .board-modes {
+  flex-shrink: 0;
+  background: var(--fill-on-dark);
+}
+.subheader-board .board-modes .tab:not(.is-active) {
+  color: var(--on-color);
+}
+.app-shell.bg-light .subheader-board .board-modes {
+  background: var(--fill);
+}
+.app-shell.bg-light .subheader-board .board-modes .tab:not(.is-active) {
+  color: var(--text);
+}
+
+@media (max-width: 720px) {
+  .bsch {
+    flex-direction: column;
+  }
+  .bsch-side,
+  .bsch-side.collapsed {
+    width: auto;
+    max-height: 45%;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+  .bsch-side.collapsed .bsch-side-head {
+    flex-direction: row;
+    padding: 2px 6px 2px 14px;
+  }
+  .bsch-side.collapsed .bsch-side-title {
+    writing-mode: horizontal-tb;
+  }
+  .bsch-side-toggle {
+    transform: rotate(90deg);
+  }
+  .bsch-side-hint {
+    display: none; /* перетаскивание — только мышью; нажатие открывает задачу */
+  }
+  .btl-who-in {
+    padding: 10px 6px 8px;
+    gap: 6px;
+  }
+}

@@ -13,7 +13,7 @@ import { SubHeader } from '../SubHeader'
 import { describeRule } from '../../recurrence'
 import { addDays, clamp, parseDateKey, fmtDayMonth, fmtWeekday, inBoardFilter, minToTime, startOfWeek, toDateKey } from '../../utils'
 import { GanttView } from './GanttView'
-import type { GanttHandle } from './GanttView'
+import type { DayScaleHandle } from './dayScale'
 import { DAY_MIN, HOUR_H, SNAP, layoutDay, rangeTitle, yToMin } from './calendarLayout'
 import { projectRecurring } from './projections'
 import { useCalendarDrag } from './useCalendarDrag'
@@ -101,7 +101,7 @@ export function CalendarView({
   // Сколько дней показывать: 1 / 3 / 7, и режим «Гант» — выбор пользователя
   const [nDays, setNDays] = usePersisted(getCalDays, setCalDays)
   const [gantt, setGantt] = usePersisted(getCalGantt, setCalGantt)
-  const ganttRef = useRef<GanttHandle>(null)
+  const ganttRef = useRef<DayScaleHandle>(null)
   const [anchor, setAnchor] = useState<Date>(() => new Date())
   // На телефоне запоминаем состояние панели «Без даты»; на десктопе всегда открыта.
   const [panelOpen, setPanelOpen] = useState<boolean>(() => (isMobileViewport() ? getCalPanelOpen(false) : true))

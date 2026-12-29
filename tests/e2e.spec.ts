@@ -1060,6 +1060,78 @@ test('уведомления: сотрудник включает их из ко
   await expect(row).toHaveCount(0)
 })
 
+test('доска: виды «Гант» и «Таймлайн» — те же задачи по датам, «Без даты» перетаскивается на день', async ({ page }) => {
+  await createIdentity(page)
+  await page.waitForFunction(() => (JSON.parse(localStorage.getItem('tt.local.data') ?? '{}').members ?? []).length > 0)
+  const day = (n: number) => {
+    const d = new Date(Date.now() + n * 864e5)
+    return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow' }).format(d)
+  }
+  await page.evaluate(
+    ([past, today, plus3, old]) => {
+      const data = JSON.parse(localStorage.getItem('tt.local.data')!)
+      const ts = new Date().toISOString()
+      const me = data.members[0].id
+      data.members.push({ id: 'nastya', name: 'Настя', color: '#ec4899', createdAt: ts, updatedAt: ts })
+      const add = (id: string, title: string, extra: object) => {
+        const col = data.columns[0]
+        data.cards[id] = { id, title, description: '', columnId: col.id, boardId: col.boardId, assigneeIds: [], checklist: [], attachments: [], createdAt: ts, updatedAt: ts, ...extra }
+        col.cardIds.push(id)
+      }
+      add('both', 'Общая многодневная', { assigneeIds: [me, 'nastya'], date: today, endDate: plus3 })
+      add('one', 'Однодневная с длинным названием', { assigneeIds: ['nastya'], date: today, start: '10:00', durationMin: 30 })
+      add('late', 'Очень старая', { date: old })
+      add('gone', 'Сделана давно', { assigneeIds: [me], date: past, done: true })
+      add('free', 'Без срока', { assigneeIds: [me] })
+      localStorage.setItem('tt.local.data', JSON.stringify(data))
+      localStorage.setItem('tt.local.rev', '99')
+    },
+    [day(-5), day(0), day(3), day(-400)],
+  )
+  await page.reload()
+
+  // Таймлайн: задача с двумя ответственными — у обоих; без ответственного — своя дорожка
+  await page.getByRole('tab', { name: 'Таймлайн' }).click()
+  const lane = (name: string) => page.locator(`.btl-lane[data-lane="${name}"]`)
+  await expect(lane('Борис').locator('[data-card-id]')).toHaveCount(1)
+  await expect(lane('Настя').locator('[data-card-id]')).toHaveCount(2)
+  await expect(lane('')).toContainText('Очень старая') // за краем шкалы — метка у края
+  await expect(page.locator('.bsch')).not.toContainText('Сделана давно')
+
+  // Перетаскивание полосы на два дня вправо
+  const saved = (id: string) => page.evaluate((k) => { const c = JSON.parse(localStorage.getItem('tt.local.data')!).cards[k]; return [c.date, c.endDate ?? ''] }, id)
+  const bar = lane('Борис').locator('[data-card-id="both"]')
+  const b = (await bar.boundingBox())!
+  await page.mouse.move(b.x + 60, b.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(b.x + 60 + 92, b.y + 10, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(() => saved('both')).toEqual([day(2), day(5)])
+  await expect(page.locator('.modal-overlay')).toHaveCount(0) // перенос — не нажатие
+
+  // Задача без даты — на сегодняшний день
+  const free = page.locator('.bsch-side-card', { hasText: 'Без срока' })
+  const f = (await free.boundingBox())!
+  const t = (await page.locator('.gantt-day.today').boundingBox())!
+  await page.mouse.move(f.x + 20, f.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(t.x + t.width / 2, t.y + 120, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(() => saved('free')).toEqual([day(0), ''])
+  await expect(free).toHaveCount(0)
+
+  // Гант — клавишей G; вид запоминается; нажатие открывает задачу
+  await page.keyboard.press('g')
+  await expect(page.locator('.gantt-row')).toHaveCount(4)
+  await page.reload()
+  await expect(page.getByRole('tab', { name: 'Гант' })).toHaveAttribute('aria-selected', 'true')
+  await page.locator('.gantt-task-title', { hasText: 'Однодневная' }).click()
+  await expect(page.getByRole('button', { name: 'Действия с задачей' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('d')
+  await expect(page.getByText('Добавить карточку').first()).toBeVisible()
+})
+
 test('заголовок вкладки: «Доска | Задачи», значок — цвета доски', async ({ page }) => {
   await createIdentity(page)
   await expect(page).toHaveTitle('Моя доска | Задачи')

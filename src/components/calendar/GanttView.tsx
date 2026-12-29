@@ -2,40 +2,20 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import { DEFAULT_TASK_COLOR, calColor, textOnColor } from '../../calendarColors'
 import { useBoard } from '../../store'
 import type { Card, ID, Member } from '../../types'
-import { addDays, clamp, parseDateKey, toDateKey } from '../../utils'
+import { parseDateKey, toDateKey } from '../../utils'
 import { AvatarStack, BoardAvatar } from '../Avatar'
 import { IcoCalendarDays, IcoMeeting } from '../../icons'
 import { EmptyState } from '../../ui'
-import './gantt.css'
+import { DAY_W, DayGrid, DayHeader, OutOfRange, dragSpan, useDayScale, useDayScroll, useSpanDrag } from './dayScale'
+import type { DayScaleHandle } from './dayScale'
 
 /** Диаграмма Ганта: строки-задачи слева (доска + ответственный + название),
  *  справа — временная шкала по дням с полосой от даты начала до даты окончания.
  *  Полосу можно двигать и растягивать на несколько дней (меняет date/endDate).
  *  А протянув от кружка на краю полосы к другой задаче — задать зависимость. */
-export interface GanttHandle {
-  scrollToToday: () => void
-}
-
-const DAY_W = 46 // ширина колонки-дня, px (должна совпадать с --gantt-day-w в CSS)
 const ROW_H = 40 // высота дорожки задачи, px (совпадает с .gantt-track height)
 const ROW_PITCH = ROW_H // шаг между строками (у .gantt-row нет границ/отступов)
 const BAR_CY = 20 // центр полосы по вертикали внутри дорожки (top 8 + высота 24 / 2)
-const MAX_DAYS = 180
-const WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб']
-const MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
-
-type DragMode = 'move' | 'resize-l' | 'resize-r'
-interface Drag {
-  cardId: ID
-  mode: DragMode
-  pointerId: number
-  startX: number
-  origStart: number
-  origEnd: number
-  curStart: number
-  curEnd: number
-  moved: boolean
-}
 
 // Протягивание зависимости: тянем от кружка на краю полосы к другой задаче.
 interface Connect {
@@ -47,13 +27,21 @@ interface Connect {
   overId: ID | null // задача под курсором (цель связи)
 }
 
-export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (id: ID) => void }>(
-  function GanttView({ cards, onOpenCard }, ref) {
+export const GanttView = forwardRef<
+  DayScaleHandle,
+  {
+    cards: Card[]
+    onOpenCard: (id: ID) => void
+    /** Гант открытой доски: её значок в строках не нужен, а пустая шкала остаётся — на неё бросают задачи без даты */
+    boardId?: ID
+  }
+>(
+  function GanttView({ cards, onOpenCard, boardId }, ref) {
     const store = useBoard()
     const memberById = useMemo(() => new Map(store.members.map((m) => [m.id, m])), [store.members])
     const assigneesOf = (c: Card): Member[] =>
       c.assigneeIds.map((id) => memberById.get(id)).filter((m): m is Member => !!m)
-    const projectOf = (c: Card) => (c.kind === 'block' ? undefined : store.tagOf(c)) // доска задачи (у личного события — нет)
+    const projectOf = (c: Card) => (c.kind === 'block' || (boardId && c.boardId === boardId) ? undefined : store.tagOf(c)) // доска задачи (у личного события — нет)
     const isMeeting = (c: Card) => c.kind === 'meeting'
     // Задачи — белые (как карточки во всех разделах), встречи — чёрные,
     // готовые — тёмно-зелёные со штриховкой
@@ -77,15 +65,10 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
     const scrollRef = useRef<HTMLDivElement>(null)
     const svgRef = useRef<SVGSVGElement>(null)
     const today = toDateKey(new Date())
-    const [drag, setDrag] = useState<Drag | null>(null)
-    const dragRef = useRef<Drag | null>(null)
-    dragRef.current = drag
+    const { drag, begin: beginDrag, isClick } = useSpanDrag(store.setCardSpan)
     const [connect, setConnect] = useState<Connect | null>(null)
     const connectRef = useRef<Connect | null>(null)
     connectRef.current = connect
-    // Гасим клик, который браузер шлёт сразу после перетаскивания (иначе открывалась бы карточка)
-    const suppressClickRef = useRef(false)
-
     // Строки — только задачи/встречи с датой (без блоков), по возрастанию даты и времени
     const rows = useMemo(
       () =>
@@ -98,58 +81,12 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
     )
     const rowIndex = useMemo(() => new Map(rows.map((c, i) => [c.id, i])), [rows])
 
-    // Диапазон дней: охватывает все даты (включая окончания) и сегодня, с запасом
-    const { days, dayKeys } = useMemo(() => {
-      const starts = rows.map((r) => r.date!)
-      const ends = rows.map((r) => r.endDate ?? r.date!)
-      let startKey = today
-      let endKey = today
-      if (rows.length) {
-        const min = starts.reduce((a, b) => (a < b ? a : b))
-        const max = ends.reduce((a, b) => (a > b ? a : b))
-        startKey = min < today ? min : today
-        endKey = max > today ? max : today
-      }
-      const start = addDays(parseDateKey(startKey), -1)
-      const end = addDays(parseDateKey(endKey), 2)
-      let count = Math.round((end.getTime() - start.getTime()) / 86400000) + 1
-      if (count < 14) count = 14
-      if (count > MAX_DAYS) count = MAX_DAYS
-      const ds = Array.from({ length: count }, (_, i) => addDays(start, i))
-      return { days: ds, dayKeys: ds.map(toDateKey) }
-    }, [rows, today])
-
-    const lastIdx = days.length - 1
-    const todayIdx = dayKeys.indexOf(today)
-    const idxOf = (key: string) => dayKeys.indexOf(key)
-    const gridW = days.length * DAY_W
-    const weekendIdx = useMemo(
-      () => days.map((d, i) => (d.getDay() === 0 || d.getDay() === 6 ? i : -1)).filter((i) => i >= 0),
-      [days],
-    )
-
-    const centerToday = () => {
-      const el = scrollRef.current
-      if (!el || todayIdx < 0) return
-      el.scrollLeft = Math.max(0, todayIdx * DAY_W - el.clientWidth / 2)
-    }
-    useImperativeHandle(ref, () => ({ scrollToToday: centerToday }))
-    useEffect(() => {
-      centerToday()
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
-
-    // Подписи месяцев над шкалой
-    const monthSegments = useMemo(() => {
-      const segs: { label: string; span: number }[] = []
-      days.forEach((d) => {
-        const label = `${MON[d.getMonth()]} ${d.getFullYear() % 100}`
-        const last = segs[segs.length - 1]
-        if (last && last.label === label) last.span += 1
-        else segs.push({ label, span: 1 })
-      })
-      return segs
-    }, [days])
+    const scale = useDayScale(rows, today)
+    const { gridW } = scale
+    const idxOf = scale.idx
+    const lastIdx = scale.days.length - 1
+    const scroll = useDayScroll(scrollRef, scale)
+    useImperativeHandle(ref, () => scroll)
 
     // Связи-зависимости: рисуем, только если обе задачи есть на диаграмме
     const connectors = useMemo(() => {
@@ -163,7 +100,7 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
           const blocker = rows[bi]
           const bEnd = idxOf(blocker.endDate ?? blocker.date!)
           const kStart = idxOf(blocked.date!)
-          if (bEnd < 0 || kStart < 0) continue
+          if (bEnd < 0 || kStart < 0 || bEnd > lastIdx || kStart > lastIdx) continue
           out.push({
             key: blockerId + '>' + blocked.id,
             from: blockerId,
@@ -178,72 +115,7 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
       }
       return out
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [rows, rowIndex, dayKeys])
-
-    // ---------- Перетаскивание/растягивание полосы ----------
-    const beginDrag = (c: Card, mode: DragMode) => (e: React.PointerEvent) => {
-      if (e.button !== 0) return
-      e.preventDefault()
-      e.stopPropagation()
-      const s = idxOf(c.date!)
-      const en = idxOf(c.endDate ?? c.date!)
-      if (s < 0) return
-      const end = en < 0 ? s : en
-      ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-      setDrag({ cardId: c.id, mode, pointerId: e.pointerId, startX: e.clientX, origStart: s, origEnd: end, curStart: s, curEnd: end, moved: false })
-    }
-    const onDragMove = (e: React.PointerEvent) => {
-      const d = dragRef.current
-      if (!d || e.pointerId !== d.pointerId) return
-      const delta = Math.round((e.clientX - d.startX) / DAY_W)
-      let curStart = d.origStart
-      let curEnd = d.origEnd
-      if (d.mode === 'move') {
-        const dd = clamp(delta, -d.origStart, lastIdx - d.origEnd)
-        curStart = d.origStart + dd
-        curEnd = d.origEnd + dd
-      } else if (d.mode === 'resize-l') {
-        curStart = clamp(d.origStart + delta, 0, d.origEnd)
-      } else {
-        curEnd = clamp(d.origEnd + delta, d.origStart, lastIdx)
-      }
-      if (curStart === d.curStart && curEnd === d.curEnd && (d.moved || delta === 0)) return
-      setDrag({ ...d, curStart, curEnd, moved: d.moved || delta !== 0 })
-    }
-    const endDrag = (e: React.PointerEvent) => {
-      const d = dragRef.current
-      if (!d || e.pointerId !== d.pointerId) return
-      e.stopPropagation()
-      if (d.moved) suppressClickRef.current = true
-      setDrag(null)
-      if (d.moved && (d.curStart !== d.origStart || d.curEnd !== d.origEnd)) {
-        store.setCardSpan(d.cardId, dayKeys[d.curStart], dayKeys[d.curEnd])
-      }
-    }
-    // Страховка на уровне window — если capture потеряется, drag не зависнет
-    useEffect(() => {
-      const release = (e: PointerEvent) => {
-        const d = dragRef.current
-        if (!d || e.pointerId !== d.pointerId) return
-        setTimeout(() => {
-          const d2 = dragRef.current
-          if (d2 && d2.pointerId === e.pointerId) {
-            if (d2.moved) suppressClickRef.current = true
-            if (e.type === 'pointerup' && d2.moved && (d2.curStart !== d2.origStart || d2.curEnd !== d2.origEnd)) {
-              store.setCardSpan(d2.cardId, dayKeys[d2.curStart], dayKeys[d2.curEnd])
-            }
-            setDrag(null)
-          }
-        }, 0)
-      }
-      window.addEventListener('pointerup', release)
-      window.addEventListener('pointercancel', release)
-      return () => {
-        window.removeEventListener('pointerup', release)
-        window.removeEventListener('pointercancel', release)
-      }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [dayKeys])
+    }, [rows, rowIndex, scale])
 
     // ---------- Протягивание зависимости ----------
     const beginConnect = (c: Card, fromEnd: 'start' | 'end') => (e: React.PointerEvent) => {
@@ -310,11 +182,11 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
       const x = connect.fromEnd === 'end' ? (idxOf(c.endDate ?? c.date!) + 1) * DAY_W : idxOf(c.date!) * DAY_W
       return { x, y: i * ROW_PITCH + BAR_CY }
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [connect, rows, rowIndex, dayKeys])
+    }, [connect, rows, rowIndex, scale])
 
     const totalH = rows.length * ROW_PITCH
 
-    if (rows.length === 0) {
+    if (rows.length === 0 && !boardId) {
       return (
         <EmptyState className="gantt-empty" icon={<IcoCalendarDays size={40} color="#f97316" />} title="Нет запланированных задач">
           Добавьте задачам даты — и они появятся на диаграмме.
@@ -344,46 +216,12 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
         style={{ ['--gantt-day-w' as string]: `${DAY_W}px` }}
       >
         <div className="gantt-inner">
-          {/* Подписи месяцев */}
-          <div className="gantt-months">
-            <div className="gantt-left gantt-corner" />
-            <div className="gantt-months-track" style={{ width: gridW }}>
-              {monthSegments.map((s, i) => (
-                <div key={i} className="gantt-month" style={{ width: s.span * DAY_W }}>
-                  {s.label}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Дни */}
-          <div className="gantt-head">
-            <div className="gantt-left gantt-corner">Задача</div>
-            <div className="gantt-days" style={{ width: gridW }}>
-              {days.map((d, i) => {
-                const weekend = d.getDay() === 0 || d.getDay() === 6
-                return (
-                  <div
-                    key={dayKeys[i]}
-                    className={'gantt-day' + (dayKeys[i] === today ? ' today' : '') + (weekend ? ' weekend' : '')}
-                  >
-                    <div className="gantt-day-wd">{WD[d.getDay()]}</div>
-                    <div className="gantt-day-num">{d.getDate()}</div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
+          <DayHeader scale={scale} corner="Задача" />
 
           {/* Строки-задачи */}
           <div className="gantt-body">
-            {/* Подложка: белые колонки, сетка по дням, выходные, «сегодня». Под связями. */}
-            <div className="gantt-grid-bg" style={{ width: gridW, height: totalH }}>
-              {weekendIdx.map((i) => (
-                <div key={'we' + i} className="gantt-weekend" style={{ left: i * DAY_W }} />
-              ))}
-              {todayIdx >= 0 && <div className="gantt-today-line" style={{ left: todayIdx * DAY_W }} />}
-            </div>
+            {/* Подложка — под связями */}
+            <DayGrid scale={scale} height={rows.length ? totalH : '60vh'} />
 
             {/* Слой связей — под дорожками (стрелки проходят ПОД задачами и их названиями) */}
             <svg
@@ -416,25 +254,28 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
               const project = projectOf(c)
               const assignees = assigneesOf(c)
               const dr = drag && drag.cardId === c.id ? drag : null
-              const startIdx = dr ? dr.curStart : idxOf(c.date!)
-              const endIdx = dr ? dr.curEnd : idxOf(c.endDate ?? c.date!)
-              const has = startIdx >= 0 && endIdx >= 0
+              const span = dr ? dragSpan(dr) : { from: c.date!, to: c.endDate ?? c.date! }
+              // Начало или конец за краем шкалы — полоса обрезана по краю
+              const startIdx = Math.max(0, idxOf(span.from))
+              const endIdx = Math.min(lastIdx, idxOf(span.to))
+              const has = startIdx <= endIdx
               const isTarget = connect?.overId === c.id
               return (
                 <div key={c.id} className="gantt-row">
                   <div className="gantt-left">
                     {project && <BoardAvatar board={project} size="xs" />}
                     {assignees.length > 0 && <AvatarStack members={assignees} size="xs" />}
-                    <span className={'gantt-task-title' + (dim(c) ? ' done' : '')} title={c.title}>
+                    <button type="button" className={'gantt-task-title' + (dim(c) ? ' done' : '')} title={c.title} onClick={() => onOpenCard(c.id)}>
                       {isMeeting(c) && (
                         <span className="inline-ico" aria-hidden>
                           <IcoMeeting size={13} />
                         </span>
                       )}
                       {c.title}
-                    </span>
+                    </button>
                   </div>
                   <div className="gantt-track" style={{ width: gridW }}>
+                    {!has && <OutOfRange card={c} scale={scale} onOpen={() => onOpenCard(c.id)} top={8} />}
                     {has && (
                       <>
                         <div
@@ -456,16 +297,7 @@ export const GanttView = forwardRef<GanttHandle, { cards: Card[]; onOpenCard: (i
                           }}
                           title={c.title}
                           onPointerDown={beginDrag(c, 'move')}
-                          onPointerMove={onDragMove}
-                          onPointerUp={endDrag}
-                          onPointerCancel={endDrag}
-                          onClick={() => {
-                            if (suppressClickRef.current) {
-                              suppressClickRef.current = false
-                              return
-                            }
-                            if (!dragRef.current && !connectRef.current) onOpenCard(c.id)
-                          }}
+                          onClick={() => isClick() && !connectRef.current && onOpenCard(c.id)}
                         >
                           <span
                             className="gantt-handle gantt-handle-l"
