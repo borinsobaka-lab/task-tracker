@@ -2,7 +2,7 @@
 // поэтому работают и в русской раскладке. Не срабатывают, когда курсор в поле
 // ввода, открыто окно или меню, или зажаты Ctrl/Alt/⌘.
 
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { hasOpenLayer } from './ui/layers'
 
 /** Ключ обработчика: код клавиши, с «Shift+» — при зажатом Shift (например 'KeyN', 'Shift+Slash') */
@@ -14,7 +14,8 @@ const isTyping = (t: EventTarget | null) =>
 export function useHotkeys(active: boolean, map: HotkeyMap) {
   const ref = useRef(map)
   ref.current = map
-  useEffect(() => {
+  // До отрисовки: раздел уже на экране — значит, и клавиши работают
+  useLayoutEffect(() => {
     if (!active) return
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
@@ -57,6 +58,10 @@ export const HOTKEY_GROUPS: { title: string; items: { keys: string[]; text: stri
     title: 'Доска',
     items: [
       { keys: ['1…9'], text: 'В окне выбора доски — открыть доску с этим номером' },
+      { keys: ['D'], text: 'Вид «Доска»' },
+      { keys: ['G'], text: 'Вид «Гант»' },
+      { keys: ['L'], text: 'Вид «Таймлайн»' },
+      { keys: ['T'], text: 'Сегодня (в Ганте и таймлайне)' },
       { keys: ['A'], text: 'Архив и корзина' },
       { keys: ['F'], text: 'Фильтры по участникам' },
     ],

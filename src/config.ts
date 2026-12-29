@@ -128,6 +128,16 @@ export function setBoardSel(sel: string): void {
   if (sel) pushRecentBoard(sel)
 }
 
+/** Как показывать доску: этапы с карточками, Гант или таймлайн (на этом устройстве) */
+export type BoardMode = 'board' | 'gantt' | 'timeline'
+export function getBoardMode(): BoardMode {
+  const v = localStorage.getItem('tt.boardMode')
+  return v === 'gantt' || v === 'timeline' ? v : 'board'
+}
+export function setBoardMode(v: BoardMode): void {
+  localStorage.setItem('tt.boardMode', v)
+}
+
 /** Недавно открытые доски на этом устройстве (свежие первыми) */
 export function getRecentBoards(): string[] {
   try {

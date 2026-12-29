@@ -27,7 +27,7 @@
 .view-pane[hidden] {
   display: none;
 }
-.app-main:has(> .view-pane:not([hidden]) > .board) {
+.app-main:has(> .view-pane:not([hidden]) > .board, > .view-pane:not([hidden]) > .bsch) {
   background: transparent;
 }
 
